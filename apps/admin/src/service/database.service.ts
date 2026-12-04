@@ -94,7 +94,7 @@ const WEBSITE_DB_NAME_PATTERN = /^website(-staging|-test|-qa|-e2e)?$/;
  *
  * The optional suffix accepts `-staging`, `-test`, `-qa`, and `-e2e` (in
  * addition to bare, i.e. production) — this deliberately WIDENS the original
- * `(-staging)?` shape to match `.claude/config.json`'s `qa.env.*.dbNameAllow`
+ * `(-staging)?` shape to match `yoke.config.json`'s `qa.env.*.dbNameAllow`
  * exactly, so the QA harness's contract and this assertion agree on what
  * counts as a legitimate database name (post-review widening, ICR-166).
  * ACCEPTED TRADEOFF: this is a real widening, not a strictly safer change — a

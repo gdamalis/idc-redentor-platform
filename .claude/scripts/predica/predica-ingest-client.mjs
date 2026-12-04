@@ -92,9 +92,9 @@ export function formatBytes(bytes) {
   return `${bytes} B`;
 }
 
-/** Reads `.claude/config.json` -> `predica.ingest` with safe defaults. */
+/** Reads `yoke.config.json` -> `predica.ingest` with safe defaults. */
 export function loadPredicaIngestConfig(repoRoot = REPO_ROOT) {
-  const configPath = path.join(repoRoot, ".claude", "config.json");
+  const configPath = path.join(repoRoot, "yoke.config.json");
   try {
     const raw = JSON.parse(readFileSync(configPath, "utf8"));
     const ingest = raw?.predica?.ingest;

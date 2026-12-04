@@ -102,7 +102,7 @@ custom environment whose `NEXT_PUBLIC_VERCEL_ENV`/`VERCEL_ENV` resolve to `"prev
 any ordinary PR preview. Without the explicit override, staging would be indistinguishable from a PR
 preview in the Sentry UI. Setting `NEXT_PUBLIC_SENTRY_ENVIRONMENT=staging` **only** on that one
 deployment (see trap 2 above) is what makes staging show up as its own environment. See
-`docs/architecture/deployments.md` and the project's `stagingUrl` in `.claude/config.json`
+`docs/architecture/deployments.md` and the project's `stagingUrl` in `yoke.config.json`
 for how the Vercel `staging` custom environment is wired.
 
 Resolution order, in full:

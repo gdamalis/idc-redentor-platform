@@ -217,32 +217,7 @@
       "maxIterations": 3,
       "maxMergesPerRun": 2,
       "confidenceThreshold": 80,
-      "sensitivePaths": [
-        "apps/web/src/service/**",
-        "apps/web/src/templates/**",
-        "apps/web/src/app/api/**",
-        "apps/web/src/proxy.ts",
-        "apps/web/src/i18n/**",
-        "apps/web/lib/content/**",
-        "apps/web/config/headers.js",
-        "apps/web/config/**",
-        "apps/web/next.config.*",
-        "apps/web/package.json",
-        "package.json",
-        "pnpm-lock.yaml",
-        "turbo.json",
-        "pnpm-workspace.yaml",
-        ".env*",
-        ".github/**",
-        "apps/admin/src/app/**",
-        "apps/admin/src/proxy.ts",
-        "apps/admin/src/service/**",
-        "apps/admin/src/lib/auth/**",
-        "apps/admin/src/lib/firebase/**",
-        "apps/admin/**/permissions*",
-        "apps/admin/package.json",
-        "apps/admin/next.config.*"
-      ]
+      "sensitivePathsNote": "Moved to risk.sensitivePaths (ICR-233). autoMerge stays the supervised kill switch."
     },
     "deploy": {
       "provider": "vercel",
@@ -291,6 +266,86 @@
       }
     }
   },
+  "production": {
+    "_note": "What an agent could use to reach production besides the release deploy command. Production deploys come only from the owner-approved release (scripts/deploy-prod.sh, docs/architecture/deployments.md); no workflow deploys (Vercel git integration tracks production-hold, which is in release.forbiddenBranches). The guard refuses these under autonomy: full.",
+    "reach": {
+      "deployWorkflows": [],
+      "vendorCommands": [
+        "vercel",
+        "npx vercel",
+        "pnpm dlx vercel",
+        "pnpm exec vercel",
+        "firebase deploy",
+        "npx firebase deploy"
+      ],
+      "connectorServers": [
+        "plugin_playwright_playwright",
+        "playwright_playwright",
+        "playwright"
+      ]
+    },
+    "reachNote": "vendorCommands blocks every vercel CLI call in autonomous runs (deploy, promote, rollback, env changes), including vercel env pull, so the QA database read command stays an owner/supervised tool. connectorServers is an allowlist: only the Playwright browser for QA; the Vercel and Mongo connectors are refused."
+  },
+  "risk": {
+    "_note": "Moved from qa.autoMerge.sensitivePaths (ICR-233), every old entry kept, plus sign-in and roles (admin auth, RBAC, QA sign-in), admin API routes and scripts (data migrations, seeding), the content schemas both apps trust, AI prompts (the predica agents and command), the production ingest client, the deploy script and hosting config, and this file.",
+    "sensitivePaths": [
+      "apps/web/src/service/**",
+      "apps/web/src/templates/**",
+      "apps/web/src/app/api/**",
+      "apps/web/src/proxy.ts",
+      "apps/web/src/i18n/**",
+      "apps/web/lib/content/**",
+      "apps/web/config/headers.js",
+      "apps/web/config/**",
+      "apps/web/next.config.*",
+      "apps/web/package.json",
+      "package.json",
+      "pnpm-lock.yaml",
+      "turbo.json",
+      "pnpm-workspace.yaml",
+      ".env*",
+      ".github/**",
+      "apps/admin/src/app/**",
+      "apps/admin/src/proxy.ts",
+      "apps/admin/src/service/**",
+      "apps/admin/src/lib/auth/**",
+      "apps/admin/src/lib/firebase/**",
+      "apps/admin/**/permissions*",
+      "apps/admin/package.json",
+      "apps/admin/next.config.*",
+      "apps/admin/src/lib/rbac/**",
+      "apps/admin/src/lib/qa-auth/**",
+      "apps/admin/src/lib/qa-db/**",
+      "apps/admin/src/app/api/**",
+      "apps/admin/scripts/**",
+      "apps/web/vercel.json",
+      "apps/admin/vercel.json",
+      "packages/content/**",
+      "scripts/**",
+      ".claude/agents/**",
+      ".claude/commands/**",
+      ".claude/scripts/predica/predica-ingest-client.mjs",
+      "yoke.config.json"
+    ],
+    "testPaths": [
+      "apps/*/src/**/*.test.ts",
+      "apps/*/src/**/*.test.tsx",
+      "apps/*/e2e/**",
+      "packages/*/src/**/*.test.ts",
+      "apps/admin/scripts/*.test.mjs"
+    ],
+    "docPaths": ["docs/**/*.md", "README.md", "apps/*/e2e/README.md"]
+  },
+  "ci": {
+    "_note": "Hosted PR checks that count when they run. None: under full autonomy the local checks record (commands.*) gates merges; docs/architecture/local-checks.md maps every hosted step to its local command.",
+    "requiredChecks": []
+  },
+  "declarations": {
+    "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation: previews and staging use the staging cluster databases (website-staging, ministry-admin-staging) and the staging Firebase project (idcr-admin-staging); production uses website, ministry-admin and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md).",
+    "mergingDoesNotDeployProduction": true,
+    "productionBranch": "production-hold",
+    "stagingIsolatedFromProduction": true
+  },
   "branchPrefixByType": {
     "feat": "feat/",
     "fix": "fix/",
@@ -319,12 +374,12 @@
   "commands": {
     "typecheck": "pnpm type-check",
     "lint": "pnpm lint",
-    "test": "pnpm test",
-    "build": "pnpm build",
+    "test": "pnpm test:local",
+    "build": "pnpm build:local",
     "dev": "pnpm dev",
     "e2e": "pnpm e2e"
   },
-  "commandsNote": "typecheck maps to ICR's actual 'type-check' script (hyphen). 'test' = vitest run (single-pass; package.json 'test' is 'vitest run', never watch). 'e2e' = playwright test (config present, no specs in Phase 1). lint = eslint . If a script is absent at runtime, verifier/qa-runner reports it rather than inventing one.",
+  "commandsNote": "typecheck maps to the hyphenated 'type-check' script. test = pnpm test:local: vitest single run in every package (turbo run test), the review-guard fixture test and the offline predica smoke. build = pnpm build:local: both production builds and the admin PDF worker trace check. Together they cover every hosted pull-request step (docs/architecture/local-checks.md, ICR-238). e2e = playwright test. If a script is absent at runtime, verifier/qa-runner reports it rather than inventing one.",
   "playwrightProjectMap": {
     "_note": "Monorepo: the public site is at apps/web. ICR uses apps/web/src/app/[locale]/<segment> (NO route groups) plus apps/web/src/app/api/<route>. Phase 1 has NO e2e suite — qa-runner authors specs per-ticket on heavy depth. This map tells qa-runner which e2e project/tag to target for a given changed path.",
     "apps/web/src/app/[locale]/page.tsx": ["e2ePublic"],

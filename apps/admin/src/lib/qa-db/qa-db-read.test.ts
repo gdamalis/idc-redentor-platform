@@ -562,10 +562,10 @@ describe("scrubbing", () => {
   });
 });
 
-describe(".claude/config.json", () => {
+describe("yoke.config.json", () => {
   const config = JSON.parse(
     readFileSync(
-      new URL("../../../../../.claude/config.json", import.meta.url),
+      new URL("../../../../../yoke.config.json", import.meta.url),
       "utf8",
     ),
   ) as {

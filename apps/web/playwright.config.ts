@@ -3,9 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Playwright is configured but the e2e suite is authored per-ticket by the `qa-runner` agent
  * (heavy QA depth). Phase 1 ships zero specs. Tests run against a Vercel PREVIEW deployment
- * via the BASE_URL env var (never production — see qaLoop.env.preview in .claude/config.json).
+ * via the BASE_URL env var (never production — see qaLoop.env.preview in yoke.config.json).
  *
- * Project names mirror .claude/config.json → playwrightProjectMap:
+ * Project names mirror yoke.config.json → playwrightProjectMap:
  *   e2ePublic · e2eBlog · apiForms · apiLikes
  */
 const baseURL = process.env.BASE_URL ?? "http://localhost:3000";

@@ -2,7 +2,7 @@
 
 QA agents read saved records in the **staging/test databases** with one committed, strictly
 read-only command. It replaces the `mongoMcp: "mongodb-localhost"` entry that used to sit in
-`.claude/config.json` (no such tool exists in agent sessions). Contract id: `yoke/qa-db-read@1`.
+`yoke.config.json` (no such tool exists in agent sessions). Contract id: `yoke/qa-db-read@1`.
 
 ## Which tool
 
@@ -48,7 +48,7 @@ The command never falls back to `test`.
 
 `YOKE_QA_DB_ENV` is required (no default): `preview` → `^(website|ministry-admin)-(test|qa|e2e)$`;
 `previewAdmin`, `staging`, `stagingAdmin` → `^(website|ministry-admin)-(staging|test|qa|e2e)$`. These
-equal `qa.env.<env>.dbNameAllow` in `.claude/config.json` (a test keeps them in sync). Bare `website`,
+equal `qa.env.<env>.dbNameAllow` in `yoke.config.json` (a test keeps them in sync). Bare `website`,
 `ministry-admin`, `test`, `admin`, `local`, `config` and every production name are refused **before** a
 connection is made. Collections are default-deny (list in `qaDb.collections`); other verbs, `$out`, `$merge`,
 `$unionWith`, `$graphLookup`, `$function`, `$where`, `$accumulator` and every unlisted operator are refused.
@@ -70,7 +70,7 @@ unmasked personal data into a ticket.
 ## Harness discovery
 
 The canon schema keeps `qa.env.<name>` closed, so the QA runner finds the command through the per-env
-`dbReadNote` and the `qaDb` block in `.claude/config.json`. Follow-up: a first-class `qa.db` field the runner
+`dbReadNote` and the `qaDb` block in `yoke.config.json`. Follow-up: a first-class `qa.db` field the runner
 receives in its env block.
 
 ## Code map

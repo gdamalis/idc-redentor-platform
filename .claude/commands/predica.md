@@ -36,7 +36,7 @@ The **★ HUMAN GATE ★** steps stay in this conversation — never delegate or
 
 ## 0. Pre-flight
 
-1. Read `.claude/config.json` → pin `config.predica` (audioInbox, artifactsDir, ingest, locales,
+1. Read `yoke.config.json` → pin `config.predica` (audioInbox, artifactsDir, ingest, locales,
    whatsappLocale, siteBaseUrl, scriptureVersion, whisper, audio, pdf, featured, payloadBuilder,
    ingestClient, agents, voices, voiceCoach, gates). Resolve `MAIN_REPO_ROOT`
    (`git rev-parse --show-toplevel`).

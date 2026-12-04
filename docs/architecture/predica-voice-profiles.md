@@ -224,7 +224,7 @@ transcribe → ★ Gate 1 (human corrects transcript) ★ → [2.5 voice-coach] 
 | `.claude/agents/predica-voice-coach.md`                                   | The coach agent (step 2.5).                                                                               |
 | `.claude/commands/predica.md`                                             | Pre-flight derives `preacherSlug` + `voiceProfilePath`; §2.5 dispatch; writer dispatch forwards the path. |
 | `.claude/agents/predica-writer.md`                                        | Reads `voiceProfilePath` (optional input + editorial rule #1).                                            |
-| `.claude/config.json` → `predica.{agents.voiceCoach, voices, voiceCoach}` | Agent name, profiles dir, step config.                                                                    |
+| `yoke.config.json` → `predica.{agents.voiceCoach, voices, voiceCoach}` | Agent name, profiles dir, step config.                                                                    |
 | `tasks/predicas/_voices/<preacher-slug>.md`                               | The per-preacher profile (local-only, gitignored).                                                        |
 | `apps/web/src/utils/predica/voiceProfile.ts`                              | The voice-learn guard (canonical, typed, unit-tested).                                                    |
 | `.claude/scripts/predica/check-voice-learn.mjs`                           | The twin the orchestrator executes at step 2.5 (exit 0 = learn, 3 = refuse).                              |

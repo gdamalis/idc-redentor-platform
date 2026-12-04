@@ -1,7 +1,7 @@
 /**
  * ICR-222 — QA sign-in command for the admin app (`yoke/qa-auth@1`).
  *
- * Declared in `.claude/config.json` → `qa.auth.commands.signIn`. Only the
+ * Declared in `yoke.config.json` → `qa.auth.commands.signIn`. Only the
  * `sign-in` verb exists: the QA account is a standing one, so there is nothing
  * to provision or destroy per run.
  *

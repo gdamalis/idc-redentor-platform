@@ -3,7 +3,7 @@
 > **Last reviewed:** 2026-11-21 (ICR-224). The deploy mechanics here are in place today. The
 > release bookkeeping (Linear release, runbook ticket, approval phrase) arrives with the yoke
 > release command once it runs releases separately from ticket status; until then the
-> `release` block is deliberately absent from `.claude/config.json`.
+> `release` block is deliberately absent from `yoke.config.json`.
 
 ## The short version
 

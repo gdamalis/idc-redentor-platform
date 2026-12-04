@@ -8,7 +8,7 @@
 
 export const QA_DB_CONTRACT = "yoke/qa-db-read@1";
 
-/** Mirrors `.claude/config.json` → `qa.env.<env>.dbNameAllow` (a test keeps them equal). */
+/** Mirrors `yoke.config.json` → `qa.env.<env>.dbNameAllow` (a test keeps them equal). */
 export const DB_NAME_ALLOW = {
   preview: /^(website|ministry-admin)-(test|qa|e2e)$/,
   previewAdmin: /^(website|ministry-admin)-(staging|test|qa|e2e)$/,

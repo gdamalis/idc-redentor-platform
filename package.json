@@ -13,6 +13,8 @@
     "test:watch": "turbo run test:watch",
     "e2e": "turbo run e2e",
     "predica:smoke": "node .claude/scripts/predica/__smoke__.mjs",
+    "test:local": "turbo run test && bash .github/scripts/assert-review-posted.test.sh && pnpm predica:smoke",
+    "build:local": "turbo run build && pnpm --filter @idcr/admin verify:trace",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
