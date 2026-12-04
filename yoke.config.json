@@ -329,6 +329,12 @@
     "_note": "Hosted PR checks that count when they run. None: under full autonomy the local checks record (commands.*) gates merges; docs/architecture/local-checks.md maps every hosted step to its local command.",
     "requiredChecks": []
   },
+  "declarations": {
+    "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation: previews and staging use the staging cluster databases (website-staging, ministry-admin-staging) and the staging Firebase project (idcr-admin-staging); production uses website, ministry-admin and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md).",
+    "mergingDoesNotDeployProduction": true,
+    "productionBranch": "production-hold",
+    "stagingIsolatedFromProduction": true
+  },
   "branchPrefixByType": {
     "feat": "feat/",
     "fix": "fix/",
