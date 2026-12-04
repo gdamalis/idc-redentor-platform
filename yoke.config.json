@@ -217,32 +217,7 @@
       "maxIterations": 3,
       "maxMergesPerRun": 2,
       "confidenceThreshold": 80,
-      "sensitivePaths": [
-        "apps/web/src/service/**",
-        "apps/web/src/templates/**",
-        "apps/web/src/app/api/**",
-        "apps/web/src/proxy.ts",
-        "apps/web/src/i18n/**",
-        "apps/web/lib/content/**",
-        "apps/web/config/headers.js",
-        "apps/web/config/**",
-        "apps/web/next.config.*",
-        "apps/web/package.json",
-        "package.json",
-        "pnpm-lock.yaml",
-        "turbo.json",
-        "pnpm-workspace.yaml",
-        ".env*",
-        ".github/**",
-        "apps/admin/src/app/**",
-        "apps/admin/src/proxy.ts",
-        "apps/admin/src/service/**",
-        "apps/admin/src/lib/auth/**",
-        "apps/admin/src/lib/firebase/**",
-        "apps/admin/**/permissions*",
-        "apps/admin/package.json",
-        "apps/admin/next.config.*"
-      ]
+      "sensitivePathsNote": "Moved to risk.sensitivePaths (ICR-233). autoMerge stays the supervised kill switch."
     },
     "deploy": {
       "provider": "vercel",
@@ -290,6 +265,69 @@
         "packages": ["staging", "stagingAdmin"]
       }
     }
+  },
+  "production": {
+    "_note": "What an agent could use to reach production besides the release deploy command. Production deploys come only from the owner-approved release (scripts/deploy-prod.sh, docs/architecture/deployments.md); no workflow deploys (Vercel git integration tracks production-hold, which is in release.forbiddenBranches). The guard refuses these under autonomy: full.",
+    "reach": {
+      "deployWorkflows": [],
+      "vendorCommands": ["vercel", "firebase deploy"],
+      "connectorServers": ["plugin_playwright_playwright", "playwright_playwright", "playwright"]
+    },
+    "reachNote": "vendorCommands blocks every vercel CLI call in autonomous runs (deploy, promote, rollback, env changes), including vercel env pull, so the QA database read command stays an owner/supervised tool. connectorServers is an allowlist: only the Playwright browser for QA; the Vercel and Mongo connectors are refused."
+  },
+  "risk": {
+    "_note": "Moved from qa.autoMerge.sensitivePaths (ICR-233), every old entry kept, plus sign-in and roles (admin auth, RBAC, QA sign-in), admin API routes and scripts (data migrations, seeding), the content schemas both apps trust, AI prompts (the predica agents and command), the production ingest client, the deploy script and hosting config, and this file.",
+    "sensitivePaths": [
+      "apps/web/src/service/**",
+      "apps/web/src/templates/**",
+      "apps/web/src/app/api/**",
+      "apps/web/src/proxy.ts",
+      "apps/web/src/i18n/**",
+      "apps/web/lib/content/**",
+      "apps/web/config/headers.js",
+      "apps/web/config/**",
+      "apps/web/next.config.*",
+      "apps/web/package.json",
+      "package.json",
+      "pnpm-lock.yaml",
+      "turbo.json",
+      "pnpm-workspace.yaml",
+      ".env*",
+      ".github/**",
+      "apps/admin/src/app/**",
+      "apps/admin/src/proxy.ts",
+      "apps/admin/src/service/**",
+      "apps/admin/src/lib/auth/**",
+      "apps/admin/src/lib/firebase/**",
+      "apps/admin/**/permissions*",
+      "apps/admin/package.json",
+      "apps/admin/next.config.*",
+      "apps/admin/src/lib/rbac/**",
+      "apps/admin/src/lib/qa-auth/**",
+      "apps/admin/src/lib/qa-db/**",
+      "apps/admin/src/app/api/**",
+      "apps/admin/scripts/**",
+      "apps/web/vercel.json",
+      "apps/admin/vercel.json",
+      "packages/content/**",
+      "scripts/**",
+      ".claude/agents/**",
+      ".claude/commands/**",
+      ".claude/scripts/predica/predica-ingest-client.mjs",
+      "yoke.config.json"
+    ],
+    "testPaths": [
+      "apps/*/src/**/*.test.ts",
+      "apps/*/src/**/*.test.tsx",
+      "apps/*/e2e/**",
+      "packages/*/src/**/*.test.ts",
+      "apps/admin/scripts/*.test.mjs"
+    ],
+    "docPaths": ["docs/**/*.md", "README.md", "apps/*/e2e/README.md"]
+  },
+  "ci": {
+    "_note": "Hosted PR checks that count when they run. None: under full autonomy the local checks record (commands.*) gates merges; docs/architecture/local-checks.md maps every hosted step to its local command.",
+    "requiredChecks": []
   },
   "branchPrefixByType": {
     "feat": "feat/",
