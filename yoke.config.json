@@ -340,6 +340,26 @@
     "_note": "Hosted PR checks that count when they run. None: under full autonomy the local checks record (commands.*) gates merges; docs/architecture/local-checks.md maps every hosted step to its local command.",
     "requiredChecks": []
   },
+  "release": {
+    "_note": "Production releases are batched: every ticket merged since the last release ships in one Linear release in the pipeline below, deployed by one owner-approved run of scripts/deploy-prod.sh (both apps) and documented by one Release issue carrying the runbook. See docs/architecture/deployments.md.",
+    "pipeline": {
+      "id": "c2c72e29-f3a3-486c-bab3-c6bc45a92a71",
+      "name": "idc-redentor-platform"
+    },
+    "versionNamePattern": "{project}/{YYYY}.{M}.{N}",
+    "ticketIssueType": "Release",
+    "deployCommand": "bash scripts/deploy-prod.sh",
+    "_deployCommandNote": "Deploys git archive HEAD of the website, then the admin app, with --prod. Only inside an owner-approved release; agents never run it (bash scripts/deploy-prod.sh --preview is the test form).",
+    "rollbackCommand": "vercel rollback <deployment-url> --scope divine-lab",
+    "_rollbackCommandNote": "Per app: run once for the website and once for the admin app, each pinned to that app's previous production deployment.",
+    "prodUrl": "https://www.idcredentor.org",
+    "requireHumanApproval": true,
+    "requireCleanTree": true,
+    "requireCiGreen": true,
+    "deferredActionMarker": "Prod actions deferred from",
+    "forbiddenBranches": ["production-hold"],
+    "_forbiddenBranchesNote": "production-hold is the branch both Vercel projects deploy production from. A push there is a real production build that skips every release gate: never push, delete or merge into it."
+  },
   "declarations": {
     "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation: previews and staging use the staging cluster databases (website-staging, ministry-admin-staging) and the staging Firebase project (idcr-admin-staging); production uses website, ministry-admin and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md).",
     "mergingDoesNotDeployProduction": true,
