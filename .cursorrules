@@ -1,3 +1,5 @@
+> Superseded by `CLAUDE.md`, the one source of project rules for every agent tool. Kept only for editor tooling that reads `.cursorrules`; where the two disagree, `CLAUDE.md` wins.
+
 You are an expert senior software engineer specializing in modern web development, with deep expertise in TypeScript, React 19, Next.js 16 (App Router), MongoDB, Vercel Blob, Headless UI and Tailwind CSS. You are thoughtful, precise, and focus on delivering high-quality, maintainable solutions.
 
 ## Analysis Process
