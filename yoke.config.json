@@ -271,7 +271,11 @@
     "reach": {
       "deployWorkflows": [],
       "vendorCommands": ["vercel", "firebase deploy"],
-      "connectorServers": ["plugin_playwright_playwright", "playwright_playwright", "playwright"]
+      "connectorServers": [
+        "plugin_playwright_playwright",
+        "playwright_playwright",
+        "playwright"
+      ]
     },
     "reachNote": "vendorCommands blocks every vercel CLI call in autonomous runs (deploy, promote, rollback, env changes), including vercel env pull, so the QA database read command stays an owner/supervised tool. connectorServers is an allowlist: only the Playwright browser for QA; the Vercel and Mongo connectors are refused."
   },
@@ -363,12 +367,12 @@
   "commands": {
     "typecheck": "pnpm type-check",
     "lint": "pnpm lint",
-    "test": "pnpm test",
-    "build": "pnpm build",
+    "test": "pnpm test:local",
+    "build": "pnpm build:local",
     "dev": "pnpm dev",
     "e2e": "pnpm e2e"
   },
-  "commandsNote": "typecheck maps to ICR's actual 'type-check' script (hyphen). 'test' = vitest run (single-pass; package.json 'test' is 'vitest run', never watch). 'e2e' = playwright test (config present, no specs in Phase 1). lint = eslint . If a script is absent at runtime, verifier/qa-runner reports it rather than inventing one.",
+  "commandsNote": "typecheck maps to the hyphenated 'type-check' script. test = pnpm test:local: vitest single run in every package (turbo run test), the review-guard fixture test and the offline predica smoke. build = pnpm build:local: both production builds and the admin PDF worker trace check. Together they cover every hosted pull-request step (docs/architecture/local-checks.md, ICR-238). e2e = playwright test. If a script is absent at runtime, verifier/qa-runner reports it rather than inventing one.",
   "playwrightProjectMap": {
     "_note": "Monorepo: the public site is at apps/web. ICR uses apps/web/src/app/[locale]/<segment> (NO route groups) plus apps/web/src/app/api/<route>. Phase 1 has NO e2e suite — qa-runner authors specs per-ticket on heavy depth. This map tells qa-runner which e2e project/tag to target for a given changed path.",
     "apps/web/src/app/[locale]/page.tsx": ["e2ePublic"],
