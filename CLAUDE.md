@@ -237,6 +237,8 @@ The dev harness ships as the **yoke plugin** (Claude Code marketplace `DivineLab
 
 ### The two human gates
 
+In a project whose config says `autonomy: full`, the yoke charter replaces the gate rules in this file.
+
 1. A conditional **design gate** inside `/yoke:work` (brainstorm + spec for non-trivial or sensitive work — the six sensitive areas `email-services`, `form-pii-spam`, `likes-mongo`, `env-secrets`, `csp-headers`, `i18n-messages` always gate).
 2. The **merge** trigger — you say "merge"; `/yoke:merge` runs. Afterward **you** deploy prod and move the issue to **Done** (Done is human-only; no agent ever sets it).
 
@@ -245,6 +247,25 @@ The dev harness ships as the **yoke plugin** (Claude Code marketplace `DivineLab
 `/predica` and its `predica-*` agents are the local sermon pipeline (recording → transcript → bilingual `sermon.json` → branded PDFs + featured image → a `"Para revisar"` **draft** sent to the Ministry Admin Panel via `/api/predica/*` using a narrow service token — production by default, staging with `--test` → a WhatsApp text), with human gates (transcript correction, Gate 0 existing-sermon check, and review/publish in Admin at Gate 2). It is draft-only + send-only, holds no DB URI or Blob key locally, and is **not** part of the yoke plugin. See `docs/architecture/predica-usage.md` and the `docs/architecture/predica-*` docs.
 
 A human always merges the PR and closes the issue (transitions it to **Done**). Scratchpads live in `tasks/{todo.md,lessons.md}` (gitignored); specs in `tasks/specs/`.
+
+## Rules that hold in every agent tool
+
+This file is the one source of project rules for every agent tool (Claude Code, Antigravity, Cursor); `AGENTS.md` only points here. The rules below hold even in a tool where yoke's commands and guard do not run, and they are not approval gates, so full autonomy does not lift them.
+
+- **Production** (`docs/architecture/deployments.md`): merging to `main` deploys staging only. Production changes in batched releases, cut whenever the owner decides and separate from ticket status, each shipping **both** apps from one commit.
+  - Never deploy production, and never run `scripts/deploy-prod.sh` without `--preview`. Only the owner-approved release does that.
+  - Never push to, delete or merge into the `production-hold` branch: a push there is a real production build that skips every gate.
+- **Tracker:** never write to Linear through a connector. Tracker writes go through the yoke tracker script only. Workflow statuses: Backlog → Todo → In Progress → In Review → In Testing → Done.
+- **Git:** Conventional Commits, header ≤ 100 chars, enforced by commitlint through husky. Branches `<type>/ICR-N-<slug>`; PR titles `<type>(ICR-N): description`, validated in CI by `amannn/action-semantic-pull-request`. Package versions come from `.changeset/*.md` files (`docs/architecture/versioning.md`) and are not production releases.
+
+### Cloud and fresh-checkout setup (Cursor Cloud and similar)
+
+- **Setup is just `pnpm install`** at the repo root (Node 22.14.0 + pnpm from root `package.json` via `corepack`). The `prepare` script runs husky automatically.
+- **Per-app env files are not committed.** Before running either app: `cp apps/web/.env.example apps/web/.env.local` and `cp apps/admin/.env.example apps/admin/.env.local`. The examples ship with **blank** secret values.
+- **Both apps default to port 3000.** Run the second with `PORT=3001 pnpm dev` (the script hard-codes `next dev --turbopack`, so `pnpm dev -- -p 3001` is mis-parsed by Next as a project dir). Scope with `pnpm --filter @idcr/web <task>` / `pnpm --filter @idcr/admin <task>`.
+- **`apps/web` needs MongoDB credentials to render content pages.** With a blank `MONGODB_URI`, content routes fail to load data and `/api/likes` returns **HTTP 503** — expected without secrets, not a dev-env failure. Middleware/locale redirect, RSC execution and compilation still run.
+- **`apps/admin`** reads Firebase and MongoDB **lazily** (never at import), so it boots without credentials; auth, content authoring and media uploads need the `NEXT_PUBLIC_FIREBASE_*` / `FIREBASE_*`, `MONGODB_URI` / `WEBSITE_MONGODB_URI` and `BLOB_READ_WRITE_TOKEN` values in `apps/admin/.env.local`.
+- `pnpm lint`, `pnpm type-check` and `pnpm test` all pass offline with no secrets.
 
 ## Documentation
 
