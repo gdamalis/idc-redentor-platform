@@ -58,7 +58,7 @@ Admin previews have **no databases of their own**: on Vercel, `MONGODB_URI` and
 
 ## What QA may do with it
 
-Set in `.claude/config.json` → `qa.env.{previewAdmin,stagingAdmin}.liveIntegrationNote` (owner
+Set in `yoke.config.json` → `qa.env.{previewAdmin,stagingAdmin}.liveIntegrationNote` (owner
 decision, 2026-11-19):
 
 - **Allowed:** sign in, sign out, read-side QA, and **create, edit and delete roles whose name
@@ -195,7 +195,7 @@ file to the other workstation (never through git).
    user. (QA itself is forbidden from touching users.)
 2. Delete the Firebase user in the Firebase console (project `idcr-admin-staging`).
 3. Remove `adminQa` from `qa-env.json`, and remove `qa.auth` and the two `qa.env.*.auth` blocks
-   from `.claude/config.json`.
+   from `yoke.config.json`.
 
 ## Code map
 
@@ -206,7 +206,7 @@ file to the other workstation (never through git).
 | `apps/admin/src/lib/qa-auth/host-gate.ts`                                    | exact per-env host allowlist, production deny                        |
 | `apps/admin/scripts/qa-account.ts`                                           | process shell of `provision` / `rotate`                              |
 | `apps/admin/src/lib/qa-auth/qa-account.ts`                                   | DB guard, password generation, qa-env merge, provision/rotate        |
-| `.claude/config.json` → `qa.auth`, `qa.env.{previewAdmin,stagingAdmin}.auth` | the harness declaration                                              |
+| `yoke.config.json` → `qa.auth`, `qa.env.{previewAdmin,stagingAdmin}.auth` | the harness declaration                                              |
 
 ## Reading saved records
 

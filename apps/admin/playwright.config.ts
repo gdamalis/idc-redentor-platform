@@ -5,9 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Tests run against a Vercel PREVIEW (`previewAdmin`) or staging (`stagingAdmin`)
  * deployment via the BASE_URL env var — never production (see `qa.env.previewAdmin`
- * and `qa.env.stagingAdmin` in `.claude/config.json`).
+ * and `qa.env.stagingAdmin` in `yoke.config.json`).
  *
- * Project names mirror `.claude/config.json` -> `playwrightProjectMap`:
+ * Project names mirror `yoke.config.json` -> `playwrightProjectMap`:
  *   e2eAdmin · apiAdmin
  */
 const baseURL = process.env.BASE_URL ?? "http://localhost:3000";

@@ -358,14 +358,14 @@ changed). That replaces the "Preview: real sign-in BLOCKED" row above for email/
 Google sign-in stays manual. Account, sign-in command, probes and rotation:
 `docs/architecture/admin-qa-account.md`.
 
-`.claude/config.json`'s `qa.env.{preview,staging}.productionHostDeny` hard-denies both this app's
+`yoke.config.json`'s `qa.env.{preview,staging}.productionHostDeny` hard-denies both this app's
 production hosts (`idc-redentor-admin.vercel.app`, `ministerio.idcredentor.org`) in every QA
 environment — see the next section — so no QA run, pre- or post-merge, can ever accidentally target
 live admin production. `idc-redentor-admin` is a **separate Vercel project** from the public site
 (`idc-redentor-website`); its per-PR preview is the admin preview-QA target, resolved by the
 orchestrator per PR rather than hardcoded.
 
-## `.claude/config.json` hardening (R15)
+## `yoke.config.json` hardening (R15)
 
 `idc-redentor-admin.vercel.app` and `ministerio.idcredentor.org` were added to **both**
 `qa.env.preview.productionHostDeny` and `qa.env.staging.productionHostDeny` (ICR-127) — the same

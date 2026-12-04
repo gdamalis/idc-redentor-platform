@@ -9,7 +9,7 @@ strings**, each authenticating as its own single-database Atlas user.
 | `WEBSITE_MONGODB_URI` | `website` / `website-{staging,test,qa,e2e}`               | public content, likes, contact | `getContentDb()` |
 
 Both URIs set `authSource=admin` explicitly and `maxPoolSize=10`. The non-prod suffix set
-(`staging`/`test`/`qa`/`e2e`) exactly mirrors `.claude/config.json`'s
+(`staging`/`test`/`qa`/`e2e`) exactly mirrors `yoke.config.json`'s
 `qa.env.{preview,staging}.dbNameAllow` — see **Amendment** below.
 
 ## Why not a single URI
@@ -133,7 +133,7 @@ into docs, commits, or PRs.
 ## Amendment (2026-07-20, post-review): allowlists widened to match the QA contract
 
 A PR review on ICR-166 (Codex, P2, maintainer-approved) flagged that
-`.claude/config.json`'s `qa.env.{preview,staging}.dbNameAllow` sanctions
+`yoke.config.json`'s `qa.env.{preview,staging}.dbNameAllow` sanctions
 `{website,ministry-admin}-{staging,test,qa,e2e}` as QA-touchable databases, but the
 code allowlists above (as originally shipped) accepted only bare or `-staging` — two
 guards disagreeing on identical input. The maintainer decided to **widen the code

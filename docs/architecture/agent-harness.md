@@ -6,7 +6,7 @@
 > human-gated Linear automation (Backlog → Todo → In Progress → In Review → **In Testing** → Done, with
 > **Done human-only**), the branch/PR/merge conventions, the always-on type-aware QA on both the Vercel
 > preview and **staging**, the detached **post-PR review + CI loop**, and the user-triggered `/yoke:merge`.
-> **Harness brain:** `.claude/config.json` (canon-schema, validated by the `yoke:canon` skill) is the single
+> **Harness brain:** `yoke.config.json` (canon-schema, validated by the `yoke:canon` skill) is the single
 > source of truth — every command and agent reads it first. This doc narrates it; on any disagreement the JSON wins.
 > **Last reviewed:** 2026-11-15 (Jira → Linear move, ICR-212)
 
@@ -20,7 +20,7 @@ comments, run the squash-merge when asked, run staging QA, transition issues for
 _autonomously_ merges, and no agent ever moves an issue to Done.** The harness itself — the slash commands, the
 nine dev subagents, and the session/graph hooks — ships as the **yoke plugin** (Claude Code marketplace
 `DivineLab/divinelab-plugins`, enabled in `.claude/settings.json`). This repo carries only the **project facts**
-in `.claude/config.json` (canon-schema, validated by the plugin's `yoke:canon` skill) plus the local
+in `yoke.config.json` (canon-schema, validated by the plugin's `yoke:canon` skill) plus the local
 **`/predica` domain command + its `predica-*` agents + `.claude/scripts/predica/`** (not part of the plugin).
 
 > **What changed from v1.** v1 stopped at _"idea → reviewed PR"_ — it had a human merge every PR by hand and
@@ -30,7 +30,7 @@ in `.claude/config.json` (canon-schema, validated by the plugin's `yoke:canon` s
 > from the QA tester), the detached **post-PR loop**, and the user-triggered **`/yoke:merge`** command. Merge
 > is not "humans do it by hand" — the human _triggers_ `/yoke:merge`, which performs the squash. `autoMerge`
 > stays `false`; nothing merges autonomously. The generic harness now lives in the reusable **yoke plugin**
-> (shared across the Divine Lab projects); this repo supplies only the ICR-specific facts (`.claude/config.json`)
+> (shared across the Divine Lab projects); this repo supplies only the ICR-specific facts (`yoke.config.json`)
 > and the `/predica` domain pipeline, wiring the plugin to its `apps/web` + `apps/admin` monorepo, its MongoDB-backed
 > content platform, and its Vercel staging/prod split.
 
@@ -96,7 +96,7 @@ The roster ships in the **yoke plugin** (dispatched as `yoke:<name>` via the Tas
 
 The tracker is the Linear team **IdC Redentor** (key `ICR`) in the `divinelab` workspace
 (https://linear.app/divinelab/team/ICR). It moved from Jira on 2026-11-14 (ICR-212). The team key, the
-status names and the label names come from `.claude/config.json` → `tracker` — never inline literals.
+status names and the label names come from `yoke.config.json` → `tracker` — never inline literals.
 
 **Every tracker read and write goes through the yoke plugin's tracker script** (`tracker.mjs`: `get`,
 `transition`, `comment`, `evidence`, `create`, `update`, `link`). The plugin's guard hook refuses writes

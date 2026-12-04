@@ -2,7 +2,7 @@
  * ICR-222 — the host gate for the QA sign-in command.
  *
  * The harness already host-gates a base URL before it calls any auth verb
- * (`.claude/config.json` → `qa.env.<env>.baseUrlHostAllow` / `productionHostDeny`).
+ * (`yoke.config.json` → `qa.env.<env>.baseUrlHostAllow` / `productionHostDeny`).
  * This is the command's own, independent copy of that rule, so a caller that
  * skipped the harness gate still cannot sign the QA account in to production.
  *

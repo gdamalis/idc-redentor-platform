@@ -43,7 +43,7 @@ Baked into `composeImageBrief()` (and asserted by tests):
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `apps/web/src/utils/predica/featuredCard.ts`         | Pure, Vitest-tested helpers (`composeImageBrief`, `buildFeaturedCardHtml`, `deriveScripture`, `titleFontSize`) |
 | `.claude/scripts/predica/build-predica-featured.mjs` | Runtime generator + Gemini REST call + Playwright screenshot + graceful fallback                               |
-| `.claude/config.json` → `predica.featured`           | Script path, provider/model, `apiKeyEnv`, dimensions                                                           |
+| `yoke.config.json` → `predica.featured`           | Script path, provider/model, `apiKeyEnv`, dimensions                                                           |
 
 ## CLI
 

@@ -152,7 +152,7 @@ Distilled from `.cursorrules` (which `AGENTS.md` supersedes). Apply these by def
 
 Sessions are named after the active Linear ticket automatically.
 
-- **The naming is automatic; you don't (and can't) run `/rename` yourself.** The yoke plugin's `session-namer` hook derives the ticket from the git branch (`<type>/ICR-N-<slug>`) or worktree dir (`.claude/worktrees/ICR-N`) and sets the session title via the `sessionTitle` hook field on `SessionStart` and each `UserPromptSubmit`. Title = `ICR-N-<first ~4 kebab words of the slug>`. The prefix (`ICR`, plus the `IDCR` alias) comes from `.claude/config.json` → `project.ticketPrefix`.
+- **The naming is automatic; you don't (and can't) run `/rename` yourself.** The yoke plugin's `session-namer` hook derives the ticket from the git branch (`<type>/ICR-N-<slug>`) or worktree dir (`.claude/worktrees/ICR-N`) and sets the session title via the `sessionTitle` hook field on `SessionStart` and each `UserPromptSubmit`. Title = `ICR-N-<first ~4 kebab words of the slug>`. The prefix (`ICR`, plus the `IDCR` alias) comes from `yoke.config.json` → `project.ticketPrefix`.
 - The hook is idempotent and backs off once the live name carries the ticket, so a manual `/rename` is respected.
 - On `main` or any branch without an `ICR-N`, the hook stays silent.
 - **Do NOT emit "run `/rename …`" suggestions or apologise for being unable to rename** — the hook already handles it.
@@ -215,7 +215,7 @@ Sessions are named after the active Linear ticket automatically.
 
 ## Task Workflow
 
-The dev harness ships as the **yoke plugin** (Claude Code marketplace `DivineLab/divinelab-plugins`, enabled in `.claude/settings.json`) and runs an idea → merged → staging-verified pipeline against Linear. The generic commands, agents, and hooks (session-namer + graphify-hint) all live in the plugin; this repo carries only the **project facts** — `.claude/config.json` (canon-schema, validated by the plugin's `yoke:canon` skill) — plus the **`/predica` domain command, its `predica-*` agents, and `.claude/scripts/predica/`** (the local sermon pipeline; stays project-local). `.claude/config.json` is the single source of truth; `docs/architecture/agent-harness.md` is the full description.
+The dev harness ships as the **yoke plugin** (Claude Code marketplace `DivineLab/divinelab-plugins`, enabled in `.claude/settings.json`) and runs an idea → merged → staging-verified pipeline against Linear. The generic commands, agents, and hooks (session-namer + graphify-hint) all live in the plugin; this repo carries only the **project facts** — `yoke.config.json` (canon-schema, validated by the plugin's `yoke:canon` skill) — plus the **`/predica` domain command, its `predica-*` agents, and `.claude/scripts/predica/`** (the local sermon pipeline; stays project-local). `yoke.config.json` is the single source of truth; `docs/architecture/agent-harness.md` is the full description.
 
 ### Where work lives
 

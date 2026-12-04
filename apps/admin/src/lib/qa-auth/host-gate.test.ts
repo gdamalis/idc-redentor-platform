@@ -244,7 +244,7 @@ describe("checkQaHost", () => {
   );
 
   it("denies at least every production host the QA config denies", () => {
-    const configPath = resolve(__dirname, "../../../../../.claude/config.json");
+    const configPath = resolve(__dirname, "../../../../../yoke.config.json");
     const config = JSON.parse(readFileSync(configPath, "utf8")) as {
       qa: { env: Record<string, { productionHostDeny?: string[] }> };
     };
