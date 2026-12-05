@@ -155,9 +155,10 @@ Two reasons it works this way:
 
 1. **The literal was wrong outside production.** Until ICR-143 the name `"website"` was hardcoded at
    9 call sites across `like.service.ts`, `contact.service.ts`, `predica/pdfJobs.ts` and
-   `broadcast/broadcastLog.ts`. The staging cluster contains only `website-staging`, so every one of
-   those sites targeted a database that does not exist there. It surfaced first in `pdf_jobs` purely
-   because that is the only path calling `createIndex`, which fails loudly.
+   `broadcast/broadcastLog.ts`. Staging and production share one Atlas cluster, but each has its own
+   database (`website-staging` and `website`) and its own database user, so on staging every one of
+   those sites aimed at production's database name instead of staging's. It surfaced first in
+   `pdf_jobs` purely because that is the only path calling `createIndex`, which fails loudly.
 2. **The driver fails silently, so the check must fail loudly.** With no path segment in the URI,
    `client.db().databaseName` is `"test"` — a real database the driver will happily write to. The
    allowlist rejects `test`, the reserved `admin`/`local`/`config`, and near-misses like
