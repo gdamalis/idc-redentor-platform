@@ -1,5 +1,6 @@
 {
   "_monorepoNote": "pnpm + Turborepo workspace: the site lives under apps/web/ and the ministry admin app lives under apps/admin/. App paths in any descriptive note below (src/..., lib/..., public/..., config/..., .env.local) resolve under apps/web/ (e.g. apps/web/src/utils/predica/helpers.ts, apps/web/.env.local). Only .claude/, docs/, and tasks/ stay at the repo root. The script/output/dir paths actually executed by the harness (commands.*, predica.*.script, predica.*.logo, predica.voices.dir, etc.) are already correct as written; this note only governs the prose references.",
+  "autonomy": "full",
   "project": {
     "name": "idc-redentor-platform",
     "ticketPrefix": "ICR",
