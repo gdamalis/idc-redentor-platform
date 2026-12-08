@@ -7,7 +7,7 @@
 > SendGrid/Resend email adapter, the template engine, the publish→broadcast notification flow
 > (ICR-44), and the spam/PII discipline that applies because these are the only paths that handle
 > personal data.
-> **Last reviewed:** 2026-06-29
+> **Last reviewed:** 2026-12-08
 
 ## Two flows, one principle
 
@@ -112,6 +112,7 @@ src/service/mailing.service.ts          sendEmail(content) + FROM_EMAIL default
 - **`mailing.service.ts`** lazily constructs and caches the adapter on first `sendEmail`. If `MAIL_PROVIDER` is unset, or set to anything other than `sendgrid` / `resend`, it throws — fail loud rather than silently dropping mail.
 - The `from` address defaults to `process.env.FROM_EMAIL` (falling back to the hard-coded `no-reply@notifications.idcredentor.org` constant). Set `FROM_EMAIL` to a domain you've authenticated with the chosen provider (SPF/DKIM) or delivery will suffer.
 - Each adapter (`createSendGridAdapter` / `createResendAdapter`) throws on construction if its API key (`SENDGRID_API_KEY` / `RESEND_API_KEY`) is missing, and returns `false` from `sendEmail` on send failure (logged, never thrown back to the action).
+- The Resend client resolves API-level failures (refused sender, validation, quota) as `{ error }` instead of rejecting, so the Resend adapter checks `error`, logs only its `name` and `message` (never addresses or content) and returns `false`. A thrown error (e.g. network failure) is still logged in full and returns `false`. The contact form then logs `Email sending failed` and still reports success, since the message is already saved.
 - The shared contract is `EmailContent { to, from?, subject, text, html }` and `EmailAdapter { sendEmail(content): Promise<boolean> }` (`src/service/mailing/types.ts`). To add a provider, write one more adapter implementing `EmailAdapter` and add a `case` in `getEmailAdapter`.
 
 ## Template engine
