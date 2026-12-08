@@ -1,5 +1,12 @@
 # @idcr/web
 
+## 1.27.7
+
+### Patch Changes
+
+- ac1b06a: Report a contact-form notification the email provider rejects as a failed send, and log the
+  provider's error name and message.
+
 ## 1.27.6
 
 ### Patch Changes
