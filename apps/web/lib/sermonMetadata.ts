@@ -2,7 +2,7 @@ import { LOGO } from "@idcr/ui";
 import type { Metadata } from "next";
 import type { SermonView } from "@lib/content/types";
 import { buildLocaleAlternates } from "@src/i18n/config";
-import { DEFAULT_OG_IMAGE } from "./metadata";
+import { DEFAULT_OG_IMAGE, getLocalizedChurchName } from "./metadata";
 
 interface BuildSermonMetadataOptions {
   readonly sermon: SermonView;
@@ -118,7 +118,7 @@ export function buildSermonJsonLd(sermon: SermonView, locale: string) {
       : {}),
     publisher: {
       "@type": "Organization" as const,
-      name: "Iglesia de Cristo Redentor",
+      name: getLocalizedChurchName(locale),
       logo: {
         "@type": "ImageObject" as const,
         url: `${baseUrl}${LOGO.default}`,
