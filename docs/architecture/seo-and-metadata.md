@@ -3,7 +3,7 @@
 > **Monorepo note:** the site lives under **`apps/web/`**. App paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope to the site with `pnpm --filter @idcr/web <task>` / `pnpm -C apps/web <cmd>`.
 
 > **Purpose:** How per-page metadata is built — `lib/metadata.ts`, the MongoDB `seo_entries` collection (`getSeo`), OpenGraph/Twitter cards, the default OG image, locale alternates (hreflang), dynamic `sitemap.xml`, and the JSON-LD structured-data story (current + roadmap). This matters as much for AI assistants as for classic search; see also `docs/product/ai-era-strategy.md`.
-> **Last reviewed:** 2026-11-25
+> **Last reviewed:** 2026-12-09
 
 ## Where metadata comes from
 
@@ -81,6 +81,7 @@ Fetched by `lib/content/getSeo.ts`; stored in `website*.seo_entries` (`@idcr/con
 - Canonical URLs and es-AR/en-US hreflang alternates on every page.
 - `Article` JSON-LD available for blog posts via `buildArticleJsonLd`.
 - `sitemap.xml` + `robots.txt` with per-locale URLs (`src/app/sitemap.ts`, `src/app/robots.ts`) — see below.
+- PWA baseline (`src/app/manifest.ts`, branded PNG icons in `public/assets/img/`, and `viewport.themeColor` / `metadata.appleWebApp` / `apple-touch-icon` in `src/app/[locale]/layout.tsx`) — see below.
 
 **Roadmap (see `docs/product/ai-era-strategy.md`, prioritized):**
 
@@ -133,6 +134,31 @@ timestamps.
 `apps/web/src/app/sitemap.test.ts` asserts the `dynamic = "force-dynamic"` export, that a failed
 getter propagates rather than yielding a partial sitemap, and that static entries carry no
 `lastModified` — all three are silent at runtime and surface only as slow SEO decay.
+
+## Web app manifest & PWA baseline (ICR-22)
+
+- **`src/app/manifest.ts`** exports a Next.js `MetadataRoute.Manifest` served at
+  `/manifest.webmanifest` (fixed default `es-AR` strings because it sits above `[locale]` and
+  browsers fetch it without locale context): `name: "Iglesia de Cristo Redentor"`,
+  `short_name: "IDC Redentor"`, `start_url: "/"`, `display: "standalone"`,
+  `background_color: "#f9fafb"`, `theme_color: "#0059b3"`, and four PNG icon entries (separate
+  `any` and `maskable` entries at `192x192` and `512x512`). Next.js automatically emits
+  `<link rel="manifest" href="/manifest.webmanifest">` in `<head>`.
+- **Branded icon set (`public/assets/img/`)**: `icon-192.png`, `icon-512.png`,
+  `icon-192-maskable.png`, `icon-512-maskable.png`, and `apple-touch-icon.png` (180×180), matching
+  the light-background icon set used by `apps/admin`. `src/proxy.ts` bypasses `.webmanifest` and
+  `.png` via `isSafeAssetPath()` so neither the manifest nor icons are locale-redirected.
+- **Viewport & Apple web app metadata (`src/app/[locale]/layout.tsx`)**: exports
+  `viewport: Viewport` with `width: "device-width"`, `initialScale: 1`, and media-aware
+  `themeColor` (`#0059b3` light / `#0f172a` dark — kept out of `metadata` to avoid Next.js
+  deprecation warnings), alongside `metadata.appleWebApp`, `metadata.icons.apple`, and explicit
+  `metadata.other["apple-mobile-web-app-capable"]: "yes"` (Next.js 16.2.11 renders only
+  `mobile-web-app-capable` from `appleWebApp.capable`).
+- **Scope boundary**: service worker / offline caching remains deferred so revalidation via
+  `revalidateTag("site-content")` and the CSP `worker-src` surface stay untouched.
+- **Tests**: `src/app/manifest.test.ts`, `src/proxy.test.ts`, and
+  `src/app/[locale]/layout.metadata.test.ts` verify manifest fields, PNG signatures/IHDR
+  dimensions, proxy bypasses, and viewport/iOS metadata.
 
 ## Pitfalls
 

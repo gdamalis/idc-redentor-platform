@@ -15,7 +15,7 @@ import { isAlwaysDraftEnvironment } from "@src/lib/draft-headers";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GoogleTagManager } from "@next/third-parties/google";
-import { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { Outfit, Playfair_Display } from "next/font/google";
@@ -52,6 +52,15 @@ const playfairDisplay = Playfair_Display({
 
 export const dynamic = "force-dynamic";
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0059b3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+  ],
+};
+
 export const metadata: Metadata = {
   ...(process.env.NEXT_PUBLIC_BASE_URL
     ? { metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL) }
@@ -67,6 +76,25 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "IDC Redentor",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: [
+      {
+        url: "/assets/img/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  // Next.js 16.2.11 renders only `mobile-web-app-capable` from `appleWebApp.capable`;
+  // emitting `apple-mobile-web-app-capable` explicitly preserves iOS Safari standalone mode.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
   },
 };
 
@@ -99,7 +127,9 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased`}>
+      <body
+        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased`}
+      >
         <Script
           id="consent-defaults"
           strategy="beforeInteractive"
@@ -109,9 +139,7 @@ export default async function LocaleLayout({
         <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID!} />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           <NextIntlClientProvider messages={messages}>
-            {isEnabled && (
-              <PreviewBanner isAlwaysDraftEnv={isAlwaysDraftEnv} />
-            )}
+            {isEnabled && <PreviewBanner isAlwaysDraftEnv={isAlwaysDraftEnv} />}
             <NavbarWrapper
               menuItems={navMenu ?? []}
               hasPreviewBanner={isEnabled}
