@@ -1,5 +1,23 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import manifest from "./manifest";
+
+const PNG_SIGNATURE = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+
+function readPngDimensions(filePath: string): { width: number; height: number } {
+  const bytes = readFileSync(filePath);
+  expect(bytes.subarray(0, 8).equals(PNG_SIGNATURE)).toBe(true);
+  expect(bytes.subarray(12, 16).toString("ascii")).toBe("IHDR");
+  return {
+    width: bytes.readUInt32BE(16),
+    height: bytes.readUInt32BE(20),
+  };
+}
+
+const PUBLIC_DIR = path.resolve(__dirname, "../../public");
 
 describe("PWA manifest", () => {
   it("declares the fields Chromium requires to offer installation", () => {
@@ -11,17 +29,51 @@ describe("PWA manifest", () => {
     expect(result.display).toBe("standalone");
   });
 
-  it("ships both icon sizes Chromium requires", () => {
-    const sizes = (manifest().icons ?? []).map((icon) => icon.sizes);
+  it("declares separate any and maskable entries for both 192x192 and 512x512 icons", () => {
+    const icons = manifest().icons ?? [];
 
-    expect(sizes).toContain("192x192");
-    expect(sizes).toContain("512x512");
+    expect(icons).toEqual([
+      {
+        src: "/assets/img/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/assets/img/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/assets/img/icon-192-maskable.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "maskable",
+      },
+      {
+        src: "/assets/img/icon-512-maskable.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ]);
   });
 
-  it("points every icon at a real public path", () => {
+  it("points every icon at a real PNG on disk with IHDR dimensions matching its declared sizes", () => {
     for (const icon of manifest().icons ?? []) {
       expect(icon.src.startsWith("/assets/img/")).toBe(true);
       expect(icon.type).toBe("image/png");
+
+      const filePath = path.join(PUBLIC_DIR, icon.src);
+      expect(existsSync(filePath)).toBe(true);
+
+      const [expectedWidth, expectedHeight] = String(icon.sizes)
+        .split("x")
+        .map(Number);
+      const { width, height } = readPngDimensions(filePath);
+      expect(width).toBe(expectedWidth);
+      expect(height).toBe(expectedHeight);
     }
   });
 

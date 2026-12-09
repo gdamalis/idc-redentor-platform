@@ -1,6 +1,7 @@
+import { ServiceWorkerRegister } from "@src/components/pwa/service-worker-register";
 import { ThemeProvider } from "@src/components/theme/theme-provider";
 import { routing } from "@src/i18n/routing";
-import { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { Outfit, Playfair_Display } from "next/font/google";
@@ -17,6 +18,16 @@ const playfairDisplay = Playfair_Display({
   variable: "--font-playfair",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0059b3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+  ],
+};
+
 export const metadata: Metadata = {
   // Guarded, not defaulted: NEXT_PUBLIC_ADMIN_BASE_URL is unset until ICR-141
   // provisions the Vercel project env. `new URL(undefined)` throws at build time,
@@ -30,6 +41,25 @@ export const metadata: Metadata = {
     default: "Ministry Admin Panel",
   },
   description: "Internal ministry admin panel for Iglesia de Cristo Redentor.",
+  appleWebApp: {
+    capable: true,
+    title: "IDCR Admin",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: [
+      {
+        url: "/assets/img/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  // Next.js 16.2.11 renders only `mobile-web-app-capable` from `appleWebApp.capable`;
+  // emitting `apple-mobile-web-app-capable` explicitly preserves iOS Safari standalone mode.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 export function generateStaticParams() {
@@ -65,6 +95,7 @@ export default async function LocaleLayout({
           disableTransitionOnChange
         >
           <NextIntlClientProvider messages={messages}>
+            <ServiceWorkerRegister />
             {children}
           </NextIntlClientProvider>
         </ThemeProvider>

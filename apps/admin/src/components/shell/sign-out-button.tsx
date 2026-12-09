@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { signOut } from "firebase/auth";
 import { useRouter } from "@src/i18n/routing";
 import { getFirebaseAuth } from "@src/lib/firebase/client";
+import { clearAdminRuntimeCaches } from "@src/lib/pwa/cache-cleanup";
 import { Button } from "@src/components/ui/button";
 
 /**
@@ -70,6 +71,15 @@ export function SignOutButton() {
       await signOut(getFirebaseAuth());
     } catch (error) {
       console.error("[sign-out] Failed to end the Firebase client session", error);
+    }
+
+    // Best-effort cleanup of app-owned runtime Cache Storage entries
+    // (`idcr-admin-runtime-*`). Preserves `idcr-admin-precache-*` so the public
+    // offline shell still works on `/login`, and never blocks navigation.
+    try {
+      await clearAdminRuntimeCaches();
+    } catch (error) {
+      console.error("[sign-out] Failed to clear runtime Cache Storage", error);
     }
 
     router.push("/login");
