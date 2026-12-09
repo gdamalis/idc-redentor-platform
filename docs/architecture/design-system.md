@@ -42,12 +42,16 @@ yet (nothing blocks it — see that comment for the concrete follow-up).
 ## 2. The token contract
 
 The palette lives in exactly one place: `packages/ui/src/tokens.css`. Both `apps/web/src/app/globals.css`
-and `apps/admin/src/app/globals.css` are **byte-identical** and import it the same way:
+and `apps/admin/src/app/globals.css` are **byte-identical** and import it the same way, then point
+Tailwind's class scanner at `@idcr/ui` (ICR-240, see §6):
 
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
+@source "../../../../packages/ui";
 ```
+
+`apps/{admin,web}/src/design-tokens.test.ts` assert the `@source` line is present in each file.
 
 `tokens.css` is **not** fully self-contained — two things it relies on from the outside, which every
 consumer (including a future third app) must satisfy:
@@ -63,10 +67,13 @@ consumer (including a future third app) must satisfy:
    `apps/admin/public/assets/img/community_redentor_camp.jpeg`. A consumer missing the file at that
    exact path gets a silent broken image, not a build error.
 
-## 3. Derived tokens to add to `tokens.css`
+## 3. Derived tokens (shipped in `tokens.css` since ICR-240)
 
-The design uses a handful of tokens that don't exist in `tokens.css` yet. The follow-up code ticket
-must add them:
+The design uses a handful of tokens beyond the shadcn base palette. ICR-240 added them to
+`packages/ui/src/tokens.css` (`:root`, `.dark`, and a `--color-<name>` mapping in `@theme inline`, so
+`text-gold`, `bg-status-active-bg` and so on are real utilities), with the values below unchanged.
+`tasks/specs/design-system/styles.css` mirrors them, and `verify-artifacts.mjs`'s
+`checkTokensCssParity` fails if the two files drift:
 
 | Token                  | Light                   | Dark                  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | ----------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,7 +96,16 @@ Findings from the same post-PR vigil that produced §3's status tokens (`tasks/s
 | Light button: `--destructive-foreground` on `--destructive` | 3.59:1 (fail)                  | `--destructive` darkened `60.2%L`->`46%L` (same hue/sat) -> **4.987:1**                     |
 | Dark button: `--destructive-foreground` on `--destructive`  | 9.564:1 (already passes)       | unchanged, recorded only                                                                    |
 | Light text: `--destructive` on `--card`                     | 3.76:1 (fail)                  | new `--destructive-text: 0 84.2% 40%` -> **6.526:1** on `--card`, 6.240:1 on `--background` |
-| Dark text: `--destructive` on `--card`                      | 1.67-1.79:1 (fail, unreadable) | new `--destructive-text: 0 84.2% 65%` -> **5.081:1** on `--card`, 5.429:1 on `--background` |
+| Dark text: `--destructive` on `--card`                      | 1.67-1.79:1 (fail, unreadable) | new `--destructive-text: 0 84.2% 68%` -> **5.576:1** on `--card`, 5.958:1 on `--background` |
+
+**ICR-240: dark `--destructive-text` lifted `65%L` -> `68%L`.** ICR-240 moved every foreground
+`text-destructive` in `apps/admin` (25 lines, including `hover:` / `focus:` variants) to
+`text-destructive-text`. One of those is a ghost button (`hover:bg-accent`) whose hover text sits on
+dark `--accent`: at `65%L` that pair was 4.429:1, below AA. At `68%L` it is **4.861:1**, and every other
+pair improves (was 5.081:1 on `--card`, 5.429:1 on `--background`). The light value is unchanged and
+already 5.960:1 on `--accent`. `apps/admin/src/design-tokens.test.ts` now fails on any unsafe
+`text-destructive` in the admin source tree; `apps/web/src/design-tokens.test.ts` does the same for
+the website.
 
 `--destructive-text` is a dedicated pair for small FOREGROUND text (field errors, destructive menu items) — `--destructive` itself stays background-only. Added to `packages/ui/src/tokens.css` (both `@theme inline` as `--color-destructive-text` and the `:root`/`.dark` blocks) and mirrored verbatim in `tasks/specs/design-system/styles.css`. App-level rewires (genuine small-foreground-text usages of the old `text-destructive` utility, found by grepping both apps for `destructive` as a Tailwind text class — background usages on `Button`/`toast` were left alone):
 
@@ -138,8 +154,8 @@ scan only proves nothing is _missing_, not that a base is right.
 | `sidebar-foreground` on `sidebar`                                                      | 9.992:1                      | 16.125:1 | pass                                                                                      |
 | `sidebar-primary-foreground` on `sidebar-primary`                                      | 16.960:1                     | 6.713:1  | pass                                                                                      |
 | `sidebar-accent-foreground` on `sidebar-accent`                                        | 16.125:1                     | 13.548:1 | pass                                                                                      |
-| `destructive-text` on `card`                                                           | 6.526:1                      | 5.081:1  | pass — new token, §3a (F2)                                                                |
-| `destructive-text` on `background`                                                     | 6.240:1                      | 5.429:1  | pass — new token, §3a (F2)                                                                |
+| `destructive-text` on `card`                                                           | 6.526:1                      | 5.576:1  | pass — new token, §3a (F2); dark lifted to 68%L by ICR-240                                |
+| `destructive-text` on `background`                                                     | 6.240:1                      | 5.958:1  | pass — new token, §3a (F2); dark lifted to 68%L by ICR-240                                |
 | `gold` on `card` (graphical, 3:1)                                                      | 3.636:1 (fixed, was 2.293:1) | 6.464:1  | pass — fixed above (§3)                                                                   |
 | `gold` on `background` (graphical, 3:1)                                                | 3.476:1 (fixed, was 2.193:1) | 6.907:1  | pass — fixed above (§3)                                                                   |
 | `status-active-fg` on `status-active-bg` (over `card`)                                 | 4.765:1                      | 6.785:1  | pass (Codex round-4 P2, pre-vigil)                                                        |
@@ -152,6 +168,67 @@ scan only proves nothing is _missing_, not that a base is right.
 | `foreground` on `accent` — `.kebab:hover`                                              | 16.347:1                     | 13.945:1 | pass, round 7                                                                             |
 | `.nav-item.active`: `primary` on `primary`/0.1 light /0.18 dark, over `sidebar`        | 5.590:1                      | 4.573:1  | pass, thin margin dark — round 7, codex's flagged example, not a live failure             |
 | `.avatar`: `primary` on `primary`/.12, over `card`                                     | 5.644:1                      | 4.714:1  | pass, thin margin dark — round 7; also verified over `sidebar` context: 5.416:1 / 5.056:1 |
+
+**ICR-240 additions.** The pairs the admin app now renders with the §3d tokens, also in
+`CONTRAST_PAIRS` and in `packages/ui/src/tokens.test.ts` (which computes them from `tokens.css`
+itself):
+
+| Pair                                                                                       | Light         | Dark          | Status                                          |
+| ------------------------------------------------------------------------------------------ | ------------- | ------------- | ----------------------------------------------- |
+| `info-fg` on `info-bg`, over `card` / `background`                                         | 7.121 / 6.826 | 6.469 / 6.963 | pass — `Notice` info, `StatusChip` changed      |
+| `warning-fg` on `warning-bg`, over `card` / `background`                                   | 6.282 / 6.034 | 7.478 / 8.040 | pass — `Notice` warning, draft, `MissingEnChip` |
+| `success-fg` on `success-bg`, over `card` / `background`                                   | 5.955 / 5.714 | 7.340 / 7.918 | pass — `Notice` success, published              |
+| `review-fg` on `review-bg`, over `card` / `background`                                     | 7.420 / 7.110 | 6.184 / 6.632 | pass — `NeedsReviewChip`                        |
+| `chart-1..5` on `card` / `background` (graphical, 3:1)                                     | see §3d       | see §3d       | pass, all ten pairs in both themes              |
+| `Notice` error: `destructive-text` on `destructive`/.1 light, /.15 dark, over `background` | 5.278:1       | 5.736:1       | pass                                            |
+| `Notice` error: same, over `card`                                                          | 5.511:1       | 5.411:1       | pass                                            |
+| `ActionMenu` focus: `destructive-text` on `destructive`/.1, over `popover`                 | 5.511:1       | 5.822:1       | pass                                            |
+| Ghost hover: `destructive-text` on `accent`                                                | 5.960:1       | 4.861:1       | pass — needed the 68%L lift (§3a)               |
+
+Status-chip dots use the fg token, so their 3:1 is covered by the fg-on-bg rows. Feedback borders are
+decorative (the wash, icon and text identify a `Notice` or chip), so WCAG 1.4.11 does not gate them.
+
+## 3d. Semantic feedback tokens and chart palette (ICR-240)
+
+**Feedback tokens.** Four variants — `info`, `warning`, `success`, `review` — each with `-fg` (text),
+`-bg` and `-border` (translucent washes, the same pattern as `--status-*-bg`). They switch with
+`.dark` on their own, so a consumer writes `border-info-border bg-info-bg text-info-fg` with no
+`dark:` classes. Every fg-on-bg pair clears 4.5:1 over both `--card` and `--background`, in both
+themes (ratios in §3c). Consumers today: `apps/admin`'s `Notice` (info/warning/success),
+`StatusChip` (draft = warning, changed = info, published = success), `NeedsReviewChip` (review) and
+`MissingEnChip` (warning).
+
+| Token              | Light                | Dark                 |
+| ------------------ | -------------------- | -------------------- |
+| `--info-fg`        | `214 80% 34%`        | `214 90% 74%`        |
+| `--info-bg`        | `214 90% 50% / 0.1`  | `214 90% 55% / 0.16` |
+| `--info-border`    | `214 90% 50% / 0.35` | `214 90% 60% / 0.4`  |
+| `--warning-fg`     | `32 85% 28%`         | `38 90% 66%`         |
+| `--warning-bg`     | `38 92% 50% / 0.14`  | `38 92% 50% / 0.16`  |
+| `--warning-border` | `38 92% 45% / 0.45`  | `38 92% 55% / 0.4`   |
+| `--success-fg`     | `160 70% 24%`        | `160 60% 62%`        |
+| `--success-bg`     | `160 60% 40% / 0.12` | `160 60% 45% / 0.16` |
+| `--success-border` | `160 60% 36% / 0.4`  | `160 60% 50% / 0.4`  |
+| `--review-fg`      | `270 55% 40%`        | `270 80% 78%`        |
+| `--review-bg`      | `270 70% 55% / 0.1`  | `270 70% 60% / 0.18` |
+| `--review-border`  | `270 60% 50% / 0.35` | `270 70% 65% / 0.4`  |
+
+The `Notice` **error** variant does not use these: it keeps the `--destructive` wash
+(`bg-destructive/10`, `dark:bg-destructive/15`) under `text-destructive-text` (§3a).
+
+**Chart palette.** `.dark` now overrides `--chart-1..5` (before ICR-240 it had none, so dark charts
+rendered the light hues on navy). The dark hues follow the shadcn dark chart set, with chart-1 lifted
+to 55%L. Light chart-1/-4/-5 were darkened, lightness only, because they were below 3:1 on
+`--background` (2.97, 1.60 and 1.95:1). No app uses `chart-*` yet, so no rendered pixel changed.
+Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and `--background`:
+
+| Token       | Light                   | Light card / bg | Dark          | Dark card / bg |
+| ----------- | ----------------------- | --------------- | ------------- | -------------- |
+| `--chart-1` | `12 76% 56%` (was 61%L) | 3.572 / 3.415   | `220 70% 55%` | 3.681 / 3.933  |
+| `--chart-2` | `173 58% 39%`           | 3.318 / 3.172   | `160 60% 45%` | 6.624 / 7.078  |
+| `--chart-3` | `197 37% 24%`           | 9.935 / 9.499   | `30 80% 55%`  | 6.575 / 7.025  |
+| `--chart-4` | `43 74% 40%` (was 66%L) | 3.309 / 3.164   | `280 65% 60%` | 4.152 / 4.436  |
+| `--chart-5` | `27 87% 46%` (was 67%L) | 3.422 / 3.272   | `340 75% 55%` | 3.994 / 4.268  |
 
 ## 4. Target architecture (binding end-state)
 
@@ -264,8 +341,8 @@ contained deprecation.
 
 ## 6. Implementation prerequisites for the code ticket
 
-- **The `@source` directive is the silent breaker.** Once `@idcr/ui` ships class-name-bearing
-  components, **both** `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css` need:
+- **The `@source` directive is the silent breaker — done (ICR-240).** Both
+  `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css` now carry:
 
   ```css
   @source "../../../../packages/ui";
@@ -274,10 +351,11 @@ contained deprecation.
   Tailwind resolves `@source` relative to the CSS file that declares it. Both `globals.css` files
   sit at `apps/<app>/src/app/`, so reaching repo-root `packages/ui` takes **four** `../` levels
   (`app` → `src` → `web`/`admin` → `apps` → repo root) — three levels resolves to the non-existent
-  `apps/packages/ui` instead. Verified: it is currently **absent from both** files. Without it, Tailwind's v4 automatic content
-  scanner never walks into `packages/ui`, the utility classes referenced by the new components are
-  never generated, and the components render **completely unstyled — with no error and no warning**.
-  See `monorepo-packages.md` §8 for why it isn't added yet (there's nothing to scan today).
+  `apps/packages/ui` instead. Without it, Tailwind's v4 automatic content scanner never walks into
+  `packages/ui`, so any utility class referenced only there is never generated and the component
+  renders **completely unstyled — with no error and no warning**. Gitignored paths (`node_modules`)
+  are still skipped. The `design-tokens.test.ts` files in both apps guard the line; see
+  `monorepo-packages.md` §8.
 
 - **`transpilePackages` needs no change.** Verified present in both apps already:
   `apps/web/next.config.ts:8` and `apps/admin/next.config.ts:7`, both `["@idcr/ui"]`. (An earlier
@@ -302,14 +380,16 @@ contained deprecation.
 
 ## 7. Known defects for the code ticket
 
-- **`packages/ui/src/tokens.css:56-60`** declares five tokens under dead Tailwind **v3** namespaces:
-  `--letter-spacing-snug`, `--font-size-2xs`, `--font-size-3xl`, `--font-size-4xl`,
-  `--line-height-tighter`. Tailwind v4 reads `--tracking-*`, `--text-*`, `--leading-*` instead — these
-  five are silently ignored. Verified: zero consumers reference them today, so fixing the namespace
-  changes no rendered pixel.
-- **`packages/ui/src/tokens.css`** defines `--chart-1` through `--chart-5` in `:root` (5 declarations)
-  but never overrides them in `.dark` (0 declarations, verified). Any future data-visualization
-  component renders light-mode chart hues on the dark navy background until this is fixed.
+Fixed by ICR-240 and removed from this list: the five dead Tailwind v3 type tokens (now
+`--tracking-snug`, `--text-2xs`, `--text-3xl`, `--text-4xl`, `--leading-tighter`; see §8 for the
+type-size deviation) and the missing `.dark` chart overrides (§3d). **Correction:** this section used
+to say the dead tokens had "zero consumers", so renaming them "changes no rendered pixel". That was
+wrong for `--font-size-3xl` / `--font-size-4xl`: the check grepped for the CSS variables, not the
+Tailwind utilities. About 12 `text-3xl` / `text-4xl` usages exist (`apps/web` Typography h1/h2,
+`SectionHeader`, `BlogSection`, the error pages, the `apps/admin` dashboard h1). They rendered
+Tailwind's defaults only because the v3 names were ignored, so live v4 tokens at the design values
+would have resized every one of them.
+
 - **`apps/web/src/components/ui/divider/Divider.tsx:18`** gives the `vertical` variant the classes
   `mx-2 h-full` on an `<hr>` that otherwise only carries border-_colour_ classes
   (`border-gray-200 dark:border-gray-700`) — no `w-*` utility anywhere in the component. The result is
@@ -345,6 +425,15 @@ decision, not a silent drift:
   mark is now a small polish item against **shipped** code, not a forward-looking build note; treat
   `sign-in.html` as a design reference to reconcile against that real implementation, not a
   greenfield target.
+- **Type scale: `--text-3xl` / `--text-4xl` keep the Tailwind defaults (ICR-240).**
+  `foundations.html` labels h1 as `--text-4xl` at `2.5rem` and h2 as `--text-3xl` at `1.75rem`. The
+  shipped tokens are `2.25rem` and `1.875rem`, Tailwind v4's defaults, so no heading on either app
+  changed size when the dead v3 names were renamed (§7). Decided by the product ruling of
+  2026-12-09 on ICR-240 ("dead v3 type tokens keep Tailwind default sizes"), because ICR-240 requires
+  no visual change on the public site. Moving to the design values is a deliberate visual change to
+  about 12 headings (36px → 40px for `text-4xl`, 30px → 28px for `text-3xl`) and belongs in its own
+  ticket. `--tracking-snug` (`-0.011em`), `--text-2xs` (`0.625rem`) and `--leading-tighter` (`1.1`)
+  ship at their design values: nothing used them, so they change no pixel.
 
 ## 9. i18n
 

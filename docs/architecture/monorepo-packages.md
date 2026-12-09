@@ -247,23 +247,27 @@ Neither is fixed in this ticket — documenting the contract was the deliberate 
 define both `next/font` variables and ship that background image at the same path, or override the
 two tokens after importing `@idcr/ui/tokens.css`.
 
-## 8. Tailwind class scanning — deliberately not set up yet
+## 8. Tailwind class scanning — `@source` is set up in both apps (ICR-240)
 
-`@idcr/ui` currently emits **zero** Tailwind class names — it exports a `cn()` string-merging
-utility, a plain object of path constants, and a CSS token file with no `@apply`/utility classes
-in it. Tailwind v4's automatic content scanning walks from `apps/web` outward; `packages/ui` sits
-outside that walk and holds no class names to find, so no `@source` directive is needed today.
-
-**If `@idcr/ui` ever ships components that use Tailwind utility classes**, `apps/web/src/app/globals.css`
-will need an explicit source directive so Tailwind's scanner reaches into the package:
+Tailwind v4's automatic content scanning starts from each app's own directory, so it never walks
+into `packages/ui`. Both `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css`
+(byte-identical) therefore declare an explicit source right after the two `@import` lines:
 
 ```css
 @source "../../../../packages/ui";
 ```
 
-This is intentionally **not** added now. Adding a scan path with nothing yet to scan would be
-exactly the kind of dead configuration this ticket deleted in §4 — add it in the same change that
-first adds a class-name-bearing component to `@idcr/ui`.
+The path resolves relative to the stylesheet: four `../` levels from `apps/<app>/src/app/` reach the
+repo root (three would point at the non-existent `apps/packages/ui`). It names the package root, so
+`CHANGELOG.md` is scanned too, which can add a stray utility at most; gitignored paths
+(`node_modules`) are skipped by default.
+
+**Why now.** This section used to say the directive was deliberately left out, because `@idcr/ui`
+emitted no class names and a scan path with nothing to scan is dead configuration (§4). ICR-240
+added it ahead of the first class-name-bearing component (the sibling P-ICR-6 tickets), with the token work, so
+that the first shared component cannot ship unstyled: a class used only inside `packages/ui` and
+never generated renders with **no error and no warning**. `apps/{admin,web}/src/design-tokens.test.ts`
+fail if the line is removed. See `design-system.md` §2 and §6.
 
 ## See also
 

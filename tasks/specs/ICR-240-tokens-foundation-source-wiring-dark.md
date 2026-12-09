@@ -53,10 +53,10 @@ A translucent background is composited over the named base first.
    - **The 5 dead Tailwind v3 tokens are renamed** to the v4 namespaces (checked against the current
      Tailwind v4 docs, `tailwindcss.com/docs/theme`: `--text-*`, `--tracking-*`, `--leading-*`):
      `--tracking-snug: -0.011em`, `--text-2xs: 0.625rem`, `--leading-tighter: 1.1`, plus
-     `--text-3xl` / `--text-4xl`. The values of `--text-3xl` / `--text-4xl` are **pending a product
-     ruling**. The default, used until a ruling says otherwise, is the Tailwind defaults
-     `1.875rem` / `2.25rem`, which changes no rendered pixel (see Assumptions and the open
-     question).
+     `--text-3xl` / `--text-4xl`. **Decided** by the product ruling of 2026-12-09 ("dead v3 type
+     tokens keep Tailwind default sizes", `owner-brief-pending.md`): `--text-3xl` / `--text-4xl` take
+     the Tailwind defaults `1.875rem` / `2.25rem`, which changes no rendered pixel. The design values
+     are recorded as a deviation in `design-system.md` §8 (see Assumptions and the ruling below).
    - **Dark `--destructive-text` moves from `0 84.2% 65%` to `0 84.2% 68%`.** With the AC3 swap,
      ghost buttons (`hover:bg-accent`) would put `hover:text-destructive-text` on dark `--accent` at
      4.429:1, below AA. At 68%L that pair is 4.861:1. Every other pair improves: 5.576:1 on card,
@@ -185,7 +185,8 @@ A translucent background is composited over the named base first.
 
 ## Assumptions
 
-- **The type-scale default is "no rendered pixel changes", pending the ruling below.** `--text-3xl`
+- **The type-scale choice is "no rendered pixel changes", decided by the 2026-12-09 ruling below.**
+  `--text-3xl`
   is `1.875rem` and `--text-4xl` is `2.25rem` (the Tailwind v4 defaults).
   - 12 `text-3xl` / `text-4xl` usages exist today. Examples: `apps/web` Typography h1/h2,
     SectionHeader, BlogSection, the error pages, and the `apps/admin` dashboard h1. All of them
@@ -194,7 +195,7 @@ A translucent background is composited over the named base first.
     the namespaces "changes no rendered pixel".
   - `foundations.html`'s labels "h1 · --text-4xl (2.5rem, custom)" and "h2 · --text-3xl (1.75rem,
     custom)" become a recorded deviation in `design-system.md` §8.
-  - Settled by AC5 and `design-system.md` §7. A ruling may reverse it.
+  - Settled by AC5, `design-system.md` §7 and the 2026-12-09 ruling.
 - **The light chart colours are darkened as well as the dark ones overridden.** AC4 requires every
   chart pair to pass "in both light and dark modes", but light `--chart-1/-4/-5` are 2.97, 1.60 and
   1.95:1 on `--background` today. No app uses `chart-*` (grep: zero consumers), so no rendered pixel
@@ -234,7 +235,7 @@ A translucent background is composited over the named base first.
   no `.dark` toggle. Settled by `owner-brief-pending.md` (2026-12-09 ICR-240 entry) and the
   ticket's Out of scope.
 
-## Open question (for a product-judge ruling)
+## Ruling on the type sizes (decided 2026-12-09)
 
 **Do `--text-3xl` / `--text-4xl` take the design-system values or the Tailwind defaults?**
 
@@ -245,8 +246,10 @@ A translucent background is composited over the named base first.
 - **Reading B:** `1.875rem` / `2.25rem`, the Tailwind defaults. The tokens move to valid v4
   namespaces with no pixel change, and the design spec records a deviation.
 
-The spec and plan use **Reading B** by default. The choice is confined to plan checkpoint 2, so a
-ruling for Reading A changes two values and the docs only.
+**Ruling: Reading B.** Recorded in `.yoke/runs/_project/owner-brief-pending.md` (2026-12-09 ICR-240,
+"dead v3 type tokens keep Tailwind default sizes"): the tokens are renamed to `--text-3xl` /
+`--text-4xl` at `1.875rem` / `2.25rem`, the design values are recorded as a deviation in
+`design-system.md` §8, and the wrong "zero consumers" claim in §7 is corrected.
 
 ## Documents to update
 
@@ -260,7 +263,7 @@ ruling for Reading A changes two values and the docs only.
   - §6: `@source` is done.
   - §7: remove the two fixed defects (the dead v3 tokens and the missing chart `.dark`), and correct
     the "zero consumers" claim for `text-3xl` / `text-4xl`.
-  - §8: record the type-scale deviation (or the change, if the ruling picks Reading A).
+  - §8: record the type-scale deviation (Reading B, per the 2026-12-09 ruling).
 - **`docs/architecture/monorepo-packages.md` §8**: rewrite "Tailwind class scanning — deliberately not
   set up yet" to say that `@source` is set up in both apps, and why.
 - **`docs/architecture/code-patterns-and-conventions.md` §3.3**: add a status note. Feedback and status
