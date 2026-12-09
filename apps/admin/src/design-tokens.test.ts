@@ -1,0 +1,67 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// ICR-240 source-tree invariants (docs/architecture/design-system.md §3a/§3d):
+// - `text-destructive` is a BACKGROUND colour and unsafe as foreground text;
+//   foreground text uses `text-destructive-text` (any variant prefix).
+// - Feedback/status colour uses the semantic info/warning/success/review
+//   tokens, never raw palette classes.
+// - Tailwind v4 scans @idcr/ui through `@source` in globals.css.
+
+const SRC_DIR = __dirname;
+const SELF = path.resolve(__filename);
+
+const UNSAFE_TEXT_DESTRUCTIVE =
+  /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
+const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
+const SOURCE_LINE = '@source "../../../../packages/ui";';
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const abs = path.join(dir, entry);
+    if (statSync(abs).isDirectory()) out.push(...sourceFiles(abs));
+    else if (/\.(ts|tsx)$/.test(entry) && abs !== SELF) out.push(abs);
+  }
+  return out;
+}
+
+function matchesIn(file: string, re: RegExp): string[] {
+  const hits: string[] = [];
+  readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      for (const m of line.matchAll(re)) {
+        hits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
+      }
+    });
+  return hits;
+}
+
+describe("admin design-token usage (ICR-240)", () => {
+  it("scans a non-empty source tree", () => {
+    expect(sourceFiles(SRC_DIR).length).toBeGreaterThan(50);
+  });
+
+  it("never uses text-destructive as foreground text", () => {
+    const hits = sourceFiles(SRC_DIR).flatMap((f) =>
+      matchesIn(f, UNSAFE_TEXT_DESTRUCTIVE),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it.each(["components/ui/notice.tsx", "components/content/status-chip.tsx"])(
+    "%s uses semantic feedback tokens, not raw palette classes",
+    (rel) => {
+      expect(matchesIn(path.join(SRC_DIR, rel), RAW_FEEDBACK_PALETTE)).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("scans @idcr/ui with Tailwind v4 @source", () => {
+    const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
+    expect(globals).toContain(SOURCE_LINE);
+  });
+});
