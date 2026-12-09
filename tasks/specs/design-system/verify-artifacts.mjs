@@ -11,6 +11,8 @@
 //     exempt from) a static .dark variant block, the print artifact's @page rule
 //   - Foundations token-inventory: every styles.css :root custom property renders
 //     a swatch in foundations.html (or is explicitly allowlisted)
+//   - tokens.css PARITY (ICR-240): every token declared in both styles.css and
+//     packages/ui/src/tokens.css, in :root or .dark, has the same value
 //   - token CONTRAST: every declared pair in CONTRAST_PAIRS clears its WCAG
 //     threshold (4.5:1 text, 3:1 graphical), computed directly from the HSL
 //     values in styles.css — genuinely static, unlike geometry (below), since
@@ -415,6 +417,58 @@ const CONTRAST_PAIRS = [
     "card",
     0.55,
   ],
+  // ICR-240 (design-system.md §3c/§3d): the semantic feedback tokens that
+  // apps/admin's Notice and StatusChip use. Each -bg is a translucent wash,
+  // so it is composited over both surfaces it renders on.
+  ...["info", "warning", "success", "review"].flatMap((v) =>
+    ["card", "background"].map((base) => [
+      `${v}-fg on (${v}-bg over ${base})`,
+      `${v}-fg`,
+      `${v}-bg`,
+      4.5,
+      base,
+    ]),
+  ),
+  // ICR-240: chart series are graphical objects (WCAG 1.4.11, 3:1), checked
+  // on both surfaces a chart can sit on, in both themes.
+  ...[1, 2, 3, 4, 5].flatMap((n) =>
+    ["card", "background"].map((bg) => [
+      `chart-${n} on ${bg} (graphical)`,
+      `chart-${n}`,
+      bg,
+      3.0,
+      null,
+    ]),
+  ),
+  // ICR-240: the admin Notice error variant keeps a --destructive wash
+  // (bg-destructive/10, dark:bg-destructive/15) under --destructive-text.
+  ...["background", "card"].map((base) => [
+    `Notice error: destructive-text on (destructive wash over ${base})`,
+    "destructive-text",
+    "destructive",
+    4.5,
+    base,
+    { light: 0.1, dark: 0.15 },
+  ]),
+  // ICR-240: admin ActionMenu destructive item, focused
+  // (focus:bg-destructive/10 focus:text-destructive-text), in a popover.
+  [
+    "ActionMenu focus: destructive-text on (destructive/.1 over popover)",
+    "destructive-text",
+    "destructive",
+    4.5,
+    "popover",
+    0.1,
+  ],
+  // ICR-240: a ghost button (hover:bg-accent) with
+  // hover:text-destructive-text, e.g. the admin "Remove" buttons.
+  [
+    "ghost hover: destructive-text on accent",
+    "destructive-text",
+    "accent",
+    4.5,
+    null,
+  ],
 ];
 
 // ===== Completeness pass (PR #112 thread 3662285579): this header comment
@@ -680,6 +734,54 @@ function checkFoundationsTokenValues(cssBlocks) {
     }
   }
   return problems.map((p) => `foundations/foundations.html: ${p}`);
+}
+
+// ICR-240: styles.css claims to mirror packages/ui/src/tokens.css verbatim
+// (README.md), but nothing enforced it, so the two drifted (the derived and
+// feedback tokens, dark --destructive-text). Fail when a token declared in
+// BOTH files, in the same theme block (:root or .dark), has a different value.
+// Tokens declared in only one file are not compared: tokens.css also carries
+// @theme mappings, and styles.css may hold artifact-only tokens.
+const TOKENS_CSS_PATH = join(
+  ROOT,
+  "..",
+  "..",
+  "..",
+  "packages",
+  "ui",
+  "src",
+  "tokens.css",
+);
+
+function normalizeTokenValue(v) {
+  return v.replace(/\s+/g, " ").trim();
+}
+
+function checkTokensCssParity(cssBlocks) {
+  if (!existsSync(TOKENS_CSS_PATH))
+    return [`tokens.css parity: ${TOKENS_CSS_PATH} is missing`];
+  const tokensBlocks = parseCssBlocks(readFileSync(TOKENS_CSS_PATH, "utf8"));
+  const problems = [];
+  let compared = 0;
+  for (const selector of [":root", ".dark"]) {
+    const ours = extractThemeTokens(cssBlocks, selector);
+    const theirs = extractThemeTokens(tokensBlocks, selector);
+    for (const [name, value] of Object.entries(ours)) {
+      if (!(name in theirs)) continue;
+      compared++;
+      if (normalizeTokenValue(value) !== normalizeTokenValue(theirs[name])) {
+        problems.push(
+          `${selector} --${name}: styles.css "${normalizeTokenValue(value)}" but tokens.css "${normalizeTokenValue(theirs[name])}"`,
+        );
+      }
+    }
+  }
+  // A negative assertion must first prove it observed something (lesson ICR-144).
+  if (compared === 0)
+    problems.push(
+      "no token was compared — could not parse :root/.dark from both files",
+    );
+  return problems.map((p) => `styles.css (tokens.css parity): ${p}`);
 }
 
 function checkHtml(abs) {
@@ -1008,6 +1110,7 @@ const staticFailures = [
   ...checkStyles(cssBlocks, cssSrc),
   ...checkFoundationsTokenCoverage(cssBlocks),
   ...checkFoundationsTokenValues(cssBlocks),
+  ...checkTokensCssParity(cssBlocks),
   ...files.flatMap(checkHtml),
 ];
 
