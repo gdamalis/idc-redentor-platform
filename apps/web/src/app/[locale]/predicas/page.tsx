@@ -1,8 +1,10 @@
 import { shouldUseDraftMode } from "@lib/content/draft-mode";
 import { getAllSermons } from "@lib/content/getSermons";
+import { buildBreadcrumbJsonLd } from "@lib/metadata";
 import { buildLocaleAlternates } from "@src/i18n/config";
 import { SermonSection } from "@src/components/features/sermon-section";
 import { Header } from "@src/components/shared/header";
+import { JsonLd } from "@src/components/shared/json-ld";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -34,12 +36,22 @@ export default async function PredicasPage({
   setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "Sermons" });
+  const tCommon = await getTranslations({ locale, namespace: "common" });
   const isEnabled = await shouldUseDraftMode();
 
   const sermons = await getAllSermons(locale, { isDraftMode: isEnabled });
 
   return (
     <main>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: tCommon("home"), path: "" },
+            { name: tCommon("sermons"), path: "predicas" },
+          ],
+          locale,
+        )}
+      />
       <Header
         titlePath="Sermons.header-title"
         variant="gradient"

@@ -2,7 +2,11 @@ import { shouldUseDraftMode } from "@lib/content/draft-mode";
 import { getContactForm } from "@lib/content/getContactForm";
 import { getEventBanner } from "@lib/content/getEventBanner";
 import { getTextBlockComponent } from "@lib/content/getTextBlockComponent";
-import { buildEventJsonLd, buildPageMetadata } from "@lib/metadata";
+import {
+  buildBreadcrumbJsonLd,
+  buildEventJsonLd,
+  buildPageMetadata,
+} from "@lib/metadata";
 import { CommunityEvent } from "@src/components/features/community-event";
 import { ContactForm } from "@src/components/features/contact-form";
 import { InfoConnect } from "@src/components/features/info-connect/InfoConnect";
@@ -33,6 +37,7 @@ export default async function ComeMeetUsPage({
   setRequestLocale(locale);
 
   const t = await getTranslations("Connect");
+  const tCommon = await getTranslations({ locale, namespace: "common" });
   const isEnabled = await shouldUseDraftMode();
 
   const infoContact = await getTextBlockComponent(
@@ -49,6 +54,15 @@ export default async function ComeMeetUsPage({
 
   return (
     <main>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: tCommon("home"), path: "" },
+            { name: tCommon("come-meet-us"), path: "come-meet-us" },
+          ],
+          locale,
+        )}
+      />
       {eventSundayMeetings && (
         <JsonLd data={buildEventJsonLd(eventSundayMeetings, locale)} />
       )}

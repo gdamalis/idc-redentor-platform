@@ -1,11 +1,13 @@
 import { shouldUseDraftMode } from "@lib/content/draft-mode";
 import { getChurchInfoTopic } from "@lib/content/getChurchInfoTopic";
 import { articlePreset, renderRichText } from "@lib/content/rich-text";
+import { buildBreadcrumbJsonLd } from "@lib/metadata";
+import { JsonLd } from "@src/components/shared/json-ld";
 import { Container } from "@src/components/ui/container";
 import { Typography } from "@src/components/ui/typography";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 type TopicPageParams = {
   locale: string;
@@ -50,6 +52,8 @@ export default async function TopicPage({ params }: TopicPageProps) {
     notFound();
   }
 
+  const tCommon = await getTranslations({ locale, namespace: "common" });
+
   let richTextContent = null;
   if (topicData.body) {
     try {
@@ -61,6 +65,15 @@ export default async function TopicPage({ params }: TopicPageProps) {
 
   return (
     <main>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: tCommon("home"), path: "" },
+            { name: topicData.name, path: topicData.slug },
+          ],
+          locale,
+        )}
+      />
       <section className="relative pt-32 pb-10 bg-muted/30">
         <Container size="sm">
           <Typography

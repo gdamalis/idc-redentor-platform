@@ -59,4 +59,21 @@ describe("locale message files", () => {
     expect(esAR.Connect["map-title"]).toContain("Iglesia de Cristo Redentor");
     expect(enUS.Connect["map-title"]).toContain("Redentor Church of Christ");
   });
+
+  it("expose plain-text breadcrumb labels common.come-meet-us and common.who-is-jesus in both locales (ICR-41)", () => {
+    for (const messages of [esAR, enUS]) {
+      const keys = flattenKeys(messages);
+      expect(keys).toContain("common.come-meet-us");
+      expect(keys).toContain("common.who-is-jesus");
+
+      const common = messages.common as Record<string, string>;
+      for (const key of ["come-meet-us", "who-is-jesus"] as const) {
+        const value = common[key];
+        expect(typeof value).toBe("string");
+        expect(value.trim().length).toBeGreaterThan(0);
+        expect(value).not.toContain("<highlight>");
+        expect(value).not.toContain("</highlight>");
+      }
+    }
+  });
 });
