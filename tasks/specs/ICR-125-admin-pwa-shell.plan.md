@@ -107,12 +107,15 @@ Spec: `tasks/specs/ICR-125-admin-pwa-shell.md`. Worktree `.claude/worktrees/ICR-
   - `apps/admin/e2e/admin/pwa.smoke.spec.ts` (new)
 - **Steps:**
   1. Add `apps/admin/e2e/api/pwa-assets.smoke.spec.ts` (`apiAdmin`) verifying unauthenticated HTTP 200 and headers/dimensions for `/manifest.webmanifest`, all 4 manifest icons (`any` + `maskable`, 192/512 PNG IHDR dimensions), `/assets/img/apple-touch-icon.png` (180×180), `/sw.js` (`Content-Type`, `Cache-Control`, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `worker-src 'self'`, `nosniff`, `Referrer-Policy`), and `/offline/{es-AR,en-US}`.
-  2. Add `apps/admin/e2e/admin/pwa.smoke.spec.ts` (`e2eAdmin`) verifying `<head>` PWA tags on `/es-AR/login` and `/en-US/login`, clean `/sw.js` registration with zero console/CSP errors, offline navigation (`context.setOffline(true)`) showing the styled bilingual fallback with retry button in both `es-AR` and `en-US`, and Cache Storage containing zero HTML/RSC/`/api/*` entries.
+  2. Add `apps/admin/e2e/admin/pwa.smoke.spec.ts` (`e2eAdmin`) verifying:
+     - Rendered `<head>` PWA tags on both `/es-AR/login` and `/en-US/login`: `<link rel="manifest" href="/manifest.webmanifest">`, `viewport` containing `viewport-fit=cover`, `theme-color`, `apple-mobile-web-app-capable`, and `<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">`.
+     - Browser PWA installability pass via Playwright CDP (`const cdp = await page.context().newCDPSession(page)`): invoke `Page.getAppManifest` asserting a valid `/manifest.webmanifest` URL and `errors: []`, and invoke `Page.getInstallabilityErrors` asserting `installabilityErrors: []` (replacing Lighthouse's removed PWA audit category in Lighthouse 12+ with Chromium's real DevTools installability checks; runs cleanly on secure contexts — `http://localhost` locally and HTTPS on `previewAdmin` / `stagingAdmin` QA).
+     - Clean `/sw.js` registration with zero console/CSP errors, offline navigation (`context.setOffline(true)`) showing the styled bilingual fallback with retry button in both `es-AR` and `en-US`, and Cache Storage containing zero HTML/RSC/`/api/*` entries.
 - **Verify:**
   - `pnpm --filter @idcr/admin build`
-  - Start local production server (`PORT=3015 pnpm --filter @idcr/admin start` temporarily in background, tear down after) and run `BASE_URL=http://localhost:3015 pnpm --filter @idcr/admin e2e -- e2e/api/pwa-assets.smoke.spec.ts e2e/admin/pwa.smoke.spec.ts`.
+  - Start local production server (`PORT=3015 pnpm --filter @idcr/admin start` temporarily in background, tear down after) and run `BASE_URL=http://localhost:3015 pnpm --filter @idcr/admin e2e -- e2e/api/pwa-assets.smoke.spec.ts e2e/admin/pwa.smoke.spec.ts` (`http://localhost` satisfies Chromium's secure-context requirement for `Page.getInstallabilityErrors`, matching HTTPS `previewAdmin` / `stagingAdmin` QA).
   - `pnpm --filter @idcr/admin type-check` and `pnpm --filter @idcr/admin lint`.
-- **Commit:** `test(ICR-125): add Playwright PWA asset, header, and offline shell smoke specs`
+- **Commit:** `test(ICR-125): add Playwright PWA asset, installability, header, and offline smoke specs`
 
 ## Checkpoint 6 — Documents, changeset, and lessons (before the first gate)
 
