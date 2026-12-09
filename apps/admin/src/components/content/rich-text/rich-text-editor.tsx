@@ -325,7 +325,7 @@ function ActiveLinkBar({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-xs text-destructive hover:text-destructive"
+            className="h-6 px-2 text-xs text-destructive-text hover:text-destructive-text"
             onClick={() =>
               editor.chain().focus().extendMarkRange("link").unsetLink().run()
             }

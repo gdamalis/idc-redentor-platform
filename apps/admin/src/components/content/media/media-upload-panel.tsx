@@ -673,7 +673,7 @@ export function MediaUploadPanel({
             <p className="truncate font-medium text-foreground">
               {stage.file.name}
             </p>
-            <p className="text-xs text-destructive">{stage.message}</p>
+            <p className="text-xs text-destructive-text">{stage.message}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Button

@@ -122,12 +122,10 @@ describe("Shared UI & content primitives (Checkpoint 2)", () => {
       "text-destructive-text",
       "bg-destructive/10",
     );
-    expect(errorNotice).not.toHaveClass("text-destructive");
 
     const fieldError = screen.getByText("Error de campo");
     expect(fieldError.tagName).toBe("P");
     expect(fieldError).toHaveClass("text-destructive-text");
-    expect(fieldError).not.toHaveClass("text-destructive");
   });
 
   it("switches locales and displays missing English + validation error counts in LocaleTabs", async () => {

@@ -76,7 +76,7 @@ export function ActionMenu({
               className={cn(
                 "relative flex cursor-pointer select-none flex-col rounded-sm px-2.5 py-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
                 item.variant === "destructive" &&
-                  "text-destructive focus:bg-destructive/10 focus:text-destructive",
+                  "text-destructive-text focus:bg-destructive/10 focus:text-destructive-text",
               )}
             >
               <span>{item.label}</span>

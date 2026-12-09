@@ -140,10 +140,10 @@ export function SermonPdfStatusCard({
           {state === "failed" && (
             <>
               <AlertCircle
-                className="size-4 shrink-0 text-destructive"
+                className="size-4 shrink-0 text-destructive-text"
                 aria-hidden="true"
               />
-              <span className="text-destructive">{t("failed")}</span>
+              <span className="text-destructive-text">{t("failed")}</span>
             </>
           )}
           {state === "none" && (

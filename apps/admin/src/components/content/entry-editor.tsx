@@ -1004,7 +1004,7 @@ export function EntryEditor<TFields extends object>({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        <span className="text-destructive" aria-hidden="true">
+        <span className="text-destructive-text" aria-hidden="true">
           *
         </span>{" "}
         {t("errors.requiredMark")}

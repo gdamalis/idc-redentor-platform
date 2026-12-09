@@ -197,7 +197,7 @@ function RoleColumnForm({ role }: { readonly role: MatrixRole }) {
           <span className="text-xs text-muted-foreground">{tMatrix("saved")}</span>
         )}
         {errorKey && (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-xs text-destructive-text">
             {tErrors(errorKey)}
           </span>
         )}
