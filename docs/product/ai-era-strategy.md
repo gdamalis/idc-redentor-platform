@@ -3,7 +3,7 @@
 > **Monorepo note:** the site moved to **`apps/web/`**. App paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) now live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope to the site with `pnpm --filter @idcr/web <task>` / `pnpm -C apps/web <cmd>`.
 
 > **Purpose:** The opinionated thesis for how the IDC Redentor website should be found and understood in the AI era — by people, search engines, and AI assistants. This is the lens the `product-manager` agent uses to rank discovery/SEO ideas.
-> **Last reviewed:** 2026-07-14
+> **Last reviewed:** 2026-12-09
 
 ---
 
@@ -27,16 +27,16 @@ The content needed for great structured data already lives in MongoDB (`website*
 - **Sermons** — `sermons` (title, `sermonDate`, thesis, main points, TipTap rich-text body, `durationSeconds`, a self-hosted `audio` Vercel Blob asset, a `pdfSummary`, `preacher` → `authors`) with **structured** `bible_verses` scripture references (`book`, `chapter`, `fromVerse`, `toVerse`, `bibleVersion`). _Already serialized: `lib/sermonMetadata.ts#buildSermonJsonLd` emits an `Article` with a nested `AudioObject` (contentUrl + duration) on `/predicas/[slug]`. Treat sermons as **done** for structured data._
 - **Per-page metadata** — `seo_entries` collection (`getSeo`) and per-entry SEO fields on `posts`, `sermons`, and `topics`.
 
-**The serialization is DONE.** As of 2026-07-14 the JSON-LD this site needs already ships — `buildOrganizationJsonLd` (site-wide, from `[locale]/layout.tsx`), `buildEventJsonLd` (come-meet-us), `buildArticleJsonLd` → `BlogPosting` (blog detail), and `buildSermonJsonLd` → `Article` + `AudioObject` (sermon detail). **Of the originally-planned types, only `BreadcrumbList` remains.** Do not file "add JSON-LD" tickets — check `lib/metadata.ts` + `lib/sermonMetadata.ts` first, then rank the genuinely-remaining work below.
+**The serialization is DONE.** The full JSON-LD set this site needs is shipped (all rendered via XSS-safe `<JsonLd />`) — `buildOrganizationJsonLd` → `Church` (site-wide, from `[locale]/layout.tsx`), `buildEventJsonLd` → `Event` with ISO-8601 `-03:00` `startDate` and derived `byDay` (come-meet-us), `buildArticleJsonLd` → `BlogPosting` (blog detail), `buildSermonJsonLd` → `Article` + `AudioObject` (sermon detail), and `buildBreadcrumbJsonLd` → `BreadcrumbList` (all 8 nested routes). Do not file "add JSON-LD" tickets — check `lib/metadata.ts` + `lib/sermonMetadata.ts` first, then rank the genuinely-remaining work below.
 
 ## Priorities, in order
 
-1. **JSON-LD — ✅ mostly SHIPPED. Do not re-ticket it.** What already renders today:
-   - ✅ `Organization` — `buildOrganizationJsonLd` (name, `address` from `LocationComponent`, `geo`, `sameAs` from `Footer`), emitted **site-wide** from `[locale]/layout.tsx`.
-   - ✅ `Event` — `buildEventJsonLd`, on come-meet-us (fed by `EventBanner` → `Event` + `LocationComponent`).
-   - ✅ `BlogPosting` — `buildArticleJsonLd`, on `/blog/[slug]`.
-   - ✅ `Article` + `AudioObject` — `buildSermonJsonLd`, on `/predicas/[slug]` (with a real duration).
-   - ❌ **`BreadcrumbList` on nested routes — the only JSON-LD gap left.** This is the one card worth filing.
+1. **JSON-LD — ✅ SHIPPED. Do not re-ticket it.** What renders today (via `<JsonLd />`):
+   - ✅ `Church` (`Organization`) — `buildOrganizationJsonLd` (localized name, `address`, `geo`, `sameAs`), emitted **site-wide** from `[locale]/layout.tsx`.
+   - ✅ `Event` — `buildEventJsonLd`, on `/come-meet-us` (with ISO-8601 `-03:00` `startDate`, derived `eventSchedule.byDay` for recurring services, and `LocationComponent`).
+   - ✅ `BlogPosting` — `buildArticleJsonLd`, on `/blog/[slug]` (localized publisher + `LOGO.default`).
+   - ✅ `Article` + `AudioObject` — `buildSermonJsonLd`, on `/predicas/[slug]` (with ISO duration, localized publisher + `LOGO.default`).
+   - ✅ `BreadcrumbList` — `buildBreadcrumbJsonLd`, on all 8 nested routes (`community`, `come-meet-us`, `who-is-jesus`, `blog`, `blog/[slug]`, `predicas`, `predicas/[slug]`, `[topic]`).
      _(Verify against `lib/metadata.ts` and `lib/sermonMetadata.ts` before ticketing anything here.)_
 2. **OG / Twitter cards on every page.** Extend `lib/metadata.ts` so every route emits complete OpenGraph + Twitter tags with a real per-page image (default 1200×630). Shared links should look right in WhatsApp, Instagram, and search previews — the channels a church actually uses.
 3. **Crawlability.** A correct `sitemap.xml` (blog slugs come from `getAllBlogPostSlugs`), a sensible `robots.txt`, stable **canonical** URLs, and correct **hreflang** alternates for es-AR / en-US so the right language surfaces for the right person.

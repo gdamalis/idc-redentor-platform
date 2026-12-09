@@ -1,13 +1,15 @@
 import { shouldUseDraftMode } from "@lib/content/draft-mode";
 import { getSermon, getLatestSermons } from "@lib/content/getSermons";
 import { getCtaComponent } from "@lib/content/getCtaComponent";
+import { buildBreadcrumbJsonLd } from "@lib/metadata";
 import { buildSermonMetadata, buildSermonJsonLd } from "@lib/sermonMetadata";
 import { SermonDetails } from "@src/components/features/sermon-details";
 import { ComponentCta } from "@src/components/features/component-cta";
+import { JsonLd } from "@src/components/shared/json-ld";
 import { getLikes } from "@src/service/like.service";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 type SermonDetailsPageParams = {
   slug: string;
@@ -65,14 +67,24 @@ export default async function SermonDetailsPage({
     ? { count: likesOutcome.count, hasLiked: likesOutcome.hasLiked }
     : undefined;
 
+  const tCommon = await getTranslations({ locale, namespace: "common" });
   const jsonLd = buildSermonJsonLd(sermon, locale);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: tCommon("home"), path: "" },
+      { name: tCommon("sermons"), path: "predicas" },
+      {
+        name: sermon.title?.trim() ? sermon.title : sermon.seoTitle,
+        path: `predicas/${sermon.slug}`,
+      },
+    ],
+    locale,
+  );
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
       <SermonDetails
         sermon={sermon}
         relatedSermons={relatedSermons}

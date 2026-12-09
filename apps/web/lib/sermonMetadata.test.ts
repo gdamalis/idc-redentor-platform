@@ -220,10 +220,15 @@ describe("buildSermonJsonLd", () => {
     expect(ld.author).toMatchObject({ "@type": "Person", name: "Juan García" });
   });
 
-  it("sets publisher logo to redentor_logo.png (not og-default.jpeg)", () => {
-    const ld = buildSermonJsonLd(FULL_SERMON, "es-AR");
-    expect(ld.publisher.logo.url).toContain("redentor_logo.png");
-    expect(ld.publisher.logo.url).not.toContain("og-default.jpeg");
+  it("sets publisher logo to redentor_logo.png (not og-default.jpeg) and localizes publisher.name", () => {
+    const ldEs = buildSermonJsonLd(FULL_SERMON, "es-AR");
+    expect(ldEs.publisher.name).toBe("Iglesia de Cristo Redentor");
+    expect(ldEs.publisher.logo.url).toBe(`${BASE_URL}/assets/img/redentor_logo.png`);
+    expect(ldEs.publisher.logo.url).not.toContain("og-default.jpeg");
+
+    const ldEn = buildSermonJsonLd(FULL_SERMON, "en-US");
+    expect(ldEn.publisher.name).toBe("Redentor Church of Christ");
+    expect(ldEn.publisher.logo.url).toBe(`${BASE_URL}/assets/img/redentor_logo.png`);
   });
 
   it("includes AudioObject with ISO duration when audio and durationSeconds present", () => {

@@ -4,13 +4,18 @@ import {
   getLatestBlogPostPages,
 } from "@lib/content/getBlogPostPages";
 import { getCtaComponent } from "@lib/content/getCtaComponent";
-import { buildArticleJsonLd, buildArticleMetadata } from "@lib/metadata";
+import {
+  buildArticleJsonLd,
+  buildArticleMetadata,
+  buildBreadcrumbJsonLd,
+} from "@lib/metadata";
 import BlogPostDetails from "@src/components/features/blog-post-details/BlogPostDetails";
 import { ComponentCta } from "@src/components/features/component-cta";
+import { JsonLd } from "@src/components/shared/json-ld";
 import { getLikes } from "@src/service/like.service";
 import { Metadata } from "next";
 import { cookies } from "next/headers";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 type PostDetailsPageParams = {
   slug: string;
@@ -73,14 +78,24 @@ export default async function PostDetailsPage({
     ? { count: likesOutcome.count, hasLiked: likesOutcome.hasLiked }
     : undefined;
 
+  const tCommon = await getTranslations({ locale, namespace: "common" });
   const jsonLd = buildArticleJsonLd(post, locale);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: tCommon("home"), path: "" },
+      { name: tCommon("blog"), path: "blog" },
+      {
+        name: post.title?.trim() ? post.title : post.seoTitle,
+        path: `blog/${post.slug}`,
+      },
+    ],
+    locale,
+  );
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
       <BlogPostDetails
         post={post}
         relatedPosts={latestPosts}
