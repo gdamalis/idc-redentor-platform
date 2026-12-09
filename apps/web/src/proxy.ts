@@ -5,38 +5,45 @@ import { applyDraftResponseHeaders } from "./lib/draft-headers";
 
 const intlMiddleware = createMiddleware(routing);
 
+// `webmanifest` MUST stay in this list: the matcher below catches
+// `/manifest.webmanifest`, and without a bypass browsers fetching the manifest
+// get locale-rewritten/redirected instead of receiving the manifest directly.
+const SAFE_ASSET_EXTENSIONS = [
+  "ico",
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "svg",
+  "webp",
+  "css",
+  "js",
+  "json",
+  "webmanifest",
+  "xml",
+  "txt",
+  "woff",
+  "woff2",
+  "ttf",
+  "eot",
+] as const;
+
+export function isSafeAssetPath(pathname: string): boolean {
+  const extension = pathname.split(".").pop()?.toLowerCase();
+  if (!extension || extension === pathname.toLowerCase()) {
+    return false;
+  }
+  return (SAFE_ASSET_EXTENSIONS as readonly string[]).includes(extension);
+}
+
 export function proxy(request: NextRequest) {
   // Handle CORS preflight requests
   if (request.method === "OPTIONS") {
     return new NextResponse(null, { status: 200 });
   }
 
-  // Extract file extension if present
-  const pathname = request.nextUrl.pathname;
-  const fileExtension = pathname.split(".").pop()?.toLowerCase();
-
-  // Common safe assets to bypass middleware
-  const safeExtensions = [
-    "ico",
-    "png",
-    "jpg",
-    "jpeg",
-    "gif",
-    "svg",
-    "webp",
-    "css",
-    "js",
-    "json",
-    "xml",
-    "txt",
-    "woff",
-    "woff2",
-    "ttf",
-    "eot",
-  ];
-
   // Skip middleware for safe asset extensions
-  if (fileExtension && safeExtensions.includes(fileExtension)) {
+  if (isSafeAssetPath(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
@@ -51,4 +58,3 @@ export const config = {
     "/((?!_next|_vercel|api|trpc|monitoring).*)",
   ],
 };
-
