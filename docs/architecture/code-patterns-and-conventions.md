@@ -238,7 +238,7 @@ Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 
 ✅ `Portal` = mounted-gate + `createPortal` to `#portal` (falls back to `document.body`).
 
-> **Status 2026-07-20:** all §4 idioms HOLD (`useSyncExternalStore` ×2, hand-rolled `LikeButton` optimistic, `Portal`); `useOptimistic` is still not adopted anywhere. Separately, the ShareButton `useSyncExternalStore` hydration mismatch (React #418) is tracked in **ICR-99**.
+> **Status 2026-07-20:** all §4 idioms HOLD (`useSyncExternalStore` ×2, hand-rolled `LikeButton` optimistic, `Portal`); `useOptimistic` is still not adopted anywhere. **ICR-99 (2026-12-09):** the suspected ShareButton `useSyncExternalStore` hydration mismatch (React #418) is not one. The idiom is hydration-safe: React hydrates with the server snapshot (`false`), so the first client render matches the SSR markup, and only then re-renders with the client snapshot (`!!navigator.share`). `ShareButton.test.tsx` now proves it with `renderToString` → `hydrateRoot` tests (both locales, with and without `navigator.share`, plus a harness control that must see a mismatch) and covers native share vs the desktop dialog. A 16-load staging matrix (blog + sermon detail, es-AR/en-US, UTC/Buenos Aires, desktop/mobile) showed no hydration errors. The #418s seen in ICR-39/46 QA were runtime-zone dates, fixed by ICR-103.
 
 ---
 
