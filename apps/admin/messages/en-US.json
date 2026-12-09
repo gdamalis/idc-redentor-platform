@@ -13,6 +13,12 @@
     "description": "The page you're looking for doesn't exist or was moved.",
     "backToHome": "Back to home"
   },
+  "offline": {
+    "title": "Offline",
+    "heading": "No internet connection",
+    "description": "We couldn't reach the server. Check your connection and try again.",
+    "retry": "Try again"
+  },
   "dashboard": {
     "title": "Admin Panel",
     "subtitle": "Coming soon: manage people, families, and activities."

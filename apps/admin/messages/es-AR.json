@@ -13,6 +13,12 @@
     "description": "La página que buscás no existe o fue movida.",
     "backToHome": "Volver al inicio"
   },
+  "offline": {
+    "title": "Sin conexión",
+    "heading": "Sin conexión a internet",
+    "description": "No pudimos conectarnos con el servidor. Revisá tu conexión y volvé a intentarlo.",
+    "retry": "Reintentar"
+  },
   "dashboard": {
     "title": "Panel de Administración",
     "subtitle": "Próximamente: gestión de personas, familias y actividades."

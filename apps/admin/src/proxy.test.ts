@@ -22,7 +22,7 @@ vi.mock("@src/lib/auth/session", () => ({
   verifySession: verifySessionMock,
 }));
 
-import { isSafeAssetPath, proxy } from "./proxy";
+import { isPublicOfflinePath, isSafeAssetPath, proxy } from "./proxy";
 
 const makeRequest = (path: string, cookieHeader?: string) =>
   new NextRequest(`http://localhost:3000${path}`, {
@@ -43,6 +43,11 @@ describe("proxy", () => {
     "/assets/img/redentor_logo_100.png",
     "/assets/svg/logo.svg",
     "/styles/theme.css",
+    "/sw.js",
+    "/offline-retry.js",
+    "/assets/img/apple-touch-icon.png",
+    "/assets/img/icon-192-maskable.png",
+    "/assets/img/icon-512-maskable.png",
   ])(
     "bypasses the intl middleware for a static asset path (%s) — no locale redirect",
     async (path) => {
@@ -52,6 +57,31 @@ describe("proxy", () => {
       expect(verifySessionMock).not.toHaveBeenCalled();
       expect(response.status).not.toBe(307);
       expect(response.headers.get("location")).toBeNull();
+    },
+  );
+
+  it.each(["/offline/es-AR", "/offline/en-US"])(
+    "bypasses auth and intl middleware for the public offline route %s without mutating locale",
+    async (path) => {
+      const response = await proxy(makeRequest(path));
+
+      expect(intlMiddlewareMock).not.toHaveBeenCalled();
+      expect(verifySessionMock).not.toHaveBeenCalled();
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    },
+  );
+
+  it.each(["/offline", "/offline/fr-FR"])(
+    "still redirects unknown offline path %s to login when unauthenticated",
+    async (path) => {
+      const response = await proxy(makeRequest(path));
+
+      expect(intlMiddlewareMock).not.toHaveBeenCalled();
+      expect([307, 308]).toContain(response.status);
+      expect(response.headers.get("location")).toBe(
+        `http://localhost:3000/es-AR/login?callbackUrl=${encodeURIComponent(path)}`,
+      );
     },
   );
 
@@ -159,5 +189,15 @@ describe("isSafeAssetPath", () => {
 
   it("is case-insensitive about the extension", () => {
     expect(isSafeAssetPath("/LOGO.PNG")).toBe(true);
+  });
+});
+
+describe("isPublicOfflinePath", () => {
+  it("matches only exact locale offline routes", () => {
+    expect(isPublicOfflinePath("/offline/es-AR")).toBe(true);
+    expect(isPublicOfflinePath("/offline/en-US")).toBe(true);
+    expect(isPublicOfflinePath("/offline")).toBe(false);
+    expect(isPublicOfflinePath("/offline/fr-FR")).toBe(false);
+    expect(isPublicOfflinePath("/offline/es-AR/extra")).toBe(false);
   });
 });

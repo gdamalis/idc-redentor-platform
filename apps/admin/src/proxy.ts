@@ -59,6 +59,17 @@ function isPublicAuthPath(appPath: string): boolean {
   return PUBLIC_AUTH_PATHS.some((publicPath) => appPath.startsWith(publicPath));
 }
 
+// Exact unauthenticated static offline fallback paths precached by `/sw.js`.
+// Bypassing both auth and `intlMiddleware` ensures SW install precaching never
+// mutates the visitor's `NEXT_LOCALE` cookie and avoids opening `.html` globally.
+const PUBLIC_OFFLINE_PATHS: readonly string[] = routing.locales.map(
+  (locale) => `/offline/${locale}`,
+);
+
+export function isPublicOfflinePath(pathname: string): boolean {
+  return PUBLIC_OFFLINE_PATHS.includes(pathname);
+}
+
 // See docs/architecture/admin-navigation.md
 // `webmanifest` MUST stay in this list: the matcher below catches
 // `/manifest.webmanifest`, and without a bypass an unauthenticated browser
@@ -100,8 +111,8 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // Skip middleware for safe asset extensions
-  if (isSafeAssetPath(pathname)) {
+  // Skip middleware for safe asset extensions and exact public offline shells
+  if (isSafeAssetPath(pathname) || isPublicOfflinePath(pathname)) {
     return NextResponse.next();
   }
 
