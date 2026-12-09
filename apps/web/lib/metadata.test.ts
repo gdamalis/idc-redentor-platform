@@ -523,6 +523,55 @@ describe("buildEventJsonLd", () => {
     }
   });
 
+  it("uses the start time (applying trailing AM/PM when omitted on start) for time ranges", () => {
+    const now = new Date("2026-04-19T12:00:00Z"); // Sunday 09:00-03:00
+
+    const rangeCases = [
+      { time: "5:00 - 7:00 PM", expected: "2026-04-19T17:00:00-03:00" },
+      { time: "5:00–7:00 PM", expected: "2026-04-19T17:00:00-03:00" },
+      { time: "5 - 7 PM", expected: "2026-04-19T17:00:00-03:00" },
+      { time: "5:00 a 7:00 PM", expected: "2026-04-19T17:00:00-03:00" },
+      { time: "11:00 AM - 1:00 PM", expected: "2026-04-19T11:00:00-03:00" },
+      { time: "17:00 - 19:00", expected: "2026-04-19T17:00:00-03:00" },
+      { time: "Culto - 5:00 PM", expected: "2026-04-19T17:00:00-03:00" },
+    ];
+
+    for (const testCase of rangeCases) {
+      const banner = {
+        ...FAKE_EVENT_BANNER,
+        eventInfo: { ...FAKE_EVENT_BANNER.eventInfo, time: testCase.time },
+      };
+      const ld = buildEventJsonLd(banner, "es-AR", { now });
+      expect(ld.startDate, `time="${testCase.time}"`).toBe(testCase.expected);
+    }
+  });
+
+  it("ignores Object.prototype property names in dayOfWeek without emitting NaN startDate", () => {
+    const now = new Date("2026-04-19T12:00:00Z");
+
+    for (const dayOfWeek of [
+      "constructor",
+      "El constructor",
+      "toString",
+      "valueOf",
+      "hasOwnProperty",
+    ]) {
+      const banner = {
+        ...FAKE_EVENT_BANNER,
+        eventInfo: {
+          ...FAKE_EVENT_BANNER.eventInfo,
+          date: null,
+          dayOfWeek,
+          time: "17:00",
+        },
+      };
+      expect(() => buildEventJsonLd(banner, "es-AR", { now })).not.toThrow();
+      const ld = buildEventJsonLd(banner, "es-AR", { now });
+      expect(ld.startDate, `dayOfWeek="${dayOfWeek}"`).toBeUndefined();
+      expect(ld.eventSchedule?.byDay, `dayOfWeek="${dayOfWeek}"`).toBeUndefined();
+    }
+  });
+
   it("fails soft without fabricating Sunday when dayOfWeek is unparseable", () => {
     const unparseableBanner = {
       ...FAKE_EVENT_BANNER,

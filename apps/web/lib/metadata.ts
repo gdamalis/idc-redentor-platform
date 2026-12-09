@@ -209,6 +209,8 @@ const TIME_12H_RE =
   /(?:^|[^\d:])(\d{1,2})(?::(\d{2})(?::(\d{2}))?)?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i;
 const TIME_24H_COLON_RE = /(?:^|[^\d:])(\d{1,2}):(\d{2})(?::(\d{2}))?(?![\d:])/;
 const TIME_24H_COMPACT_RE = /(?:^|[^\d:])(\d{1,2})\s*(?:hs?\.?|hrs?\.?)(?![a-z])/i;
+const TIME_RANGE_SEP_RE = /\s*[-–—]\s*|\s+(?:a|to|hasta)\s+(?=\d)/i;
+const BARE_HOUR_RE = /^(?:(?:de|from|a\s+las)\s+)?(\d{1,2})$/i;
 const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/;
 const FULL_ISO_DATETIME_RE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -251,26 +253,30 @@ function parseDayOfWeek(raw: string): ParsedDayOfWeek | null {
   const tokens = normalized.split(/[^a-z]+/).filter(Boolean);
 
   for (const token of tokens) {
-    const match = DAY_OF_WEEK_MAP[token as keyof typeof DAY_OF_WEEK_MAP];
-    if (match) {
-      return match;
+    if (Object.hasOwn(DAY_OF_WEEK_MAP, token)) {
+      return DAY_OF_WEEK_MAP[token as keyof typeof DAY_OF_WEEK_MAP];
     }
   }
   return null;
 }
 
-function parseEventTime(raw: string): ParsedEventTime | null {
-  const trimmed = raw?.trim() ?? "";
-  if (!trimmed) {
-    return null;
+function convert12hTo24h(rawHours: number, period: string): number {
+  const isPm = period.toLowerCase().startsWith("p");
+  if (isPm) {
+    return rawHours === 12 ? 12 : rawHours + 12;
   }
+  return rawHours === 12 ? 0 : rawHours;
+}
 
-  const match12 = TIME_12H_RE.exec(trimmed);
+function parseSingleEventTime(
+  segment: string,
+  inheritedPeriod?: string,
+): ParsedEventTime | null {
+  const match12 = TIME_12H_RE.exec(segment);
   if (match12) {
     const rawHours = Number(match12[1]);
     const minutes = match12[2] !== undefined ? Number(match12[2]) : 0;
     const seconds = match12[3] !== undefined ? Number(match12[3]) : 0;
-    const period = match12[4].toLowerCase();
 
     if (
       rawHours < 1 ||
@@ -283,27 +289,22 @@ function parseEventTime(raw: string): ParsedEventTime | null {
       return null;
     }
 
-    const isPm = period.startsWith("p");
-    const hours = isPm
-      ? rawHours === 12
-        ? 12
-        : rawHours + 12
-      : rawHours === 12
-        ? 0
-        : rawHours;
-
-    return { hours, minutes, seconds };
+    return {
+      hours: convert12hTo24h(rawHours, match12[4]),
+      minutes,
+      seconds,
+    };
   }
 
-  const match24 = TIME_24H_COLON_RE.exec(trimmed);
+  const match24 = TIME_24H_COLON_RE.exec(segment);
   if (match24) {
-    const hours = Number(match24[1]);
+    const rawHours = Number(match24[1]);
     const minutes = Number(match24[2]);
     const seconds = match24[3] !== undefined ? Number(match24[3]) : 0;
 
     if (
-      hours < 0 ||
-      hours > 23 ||
+      rawHours < 0 ||
+      rawHours > 23 ||
       minutes < 0 ||
       minutes > 59 ||
       seconds < 0 ||
@@ -312,10 +313,15 @@ function parseEventTime(raw: string): ParsedEventTime | null {
       return null;
     }
 
+    const hours =
+      inheritedPeriod && rawHours >= 1 && rawHours <= 12
+        ? convert12hTo24h(rawHours, inheritedPeriod)
+        : rawHours;
+
     return { hours, minutes, seconds };
   }
 
-  const matchCompact = TIME_24H_COMPACT_RE.exec(trimmed);
+  const matchCompact = TIME_24H_COMPACT_RE.exec(segment);
   if (matchCompact) {
     const hours = Number(matchCompact[1]);
     if (hours < 0 || hours > 23) {
@@ -324,7 +330,47 @@ function parseEventTime(raw: string): ParsedEventTime | null {
     return { hours, minutes: 0, seconds: 0 };
   }
 
+  if (inheritedPeriod) {
+    const bareMatch = BARE_HOUR_RE.exec(segment.trim());
+    if (bareMatch) {
+      const rawHours = Number(bareMatch[1]);
+      if (rawHours >= 1 && rawHours <= 12) {
+        return {
+          hours: convert12hTo24h(rawHours, inheritedPeriod),
+          minutes: 0,
+          seconds: 0,
+        };
+      }
+    }
+  }
+
   return null;
+}
+
+function parseEventTime(raw: string): ParsedEventTime | null {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) {
+    return null;
+  }
+
+  const rangeParts = trimmed.split(TIME_RANGE_SEP_RE);
+  if (rangeParts.length > 1) {
+    const lead = rangeParts[0].trim();
+    const trailingPeriod = TIME_12H_RE.exec(rangeParts[1])?.[4];
+    const leadParsed = parseSingleEventTime(lead, trailingPeriod);
+    if (leadParsed) {
+      return leadParsed;
+    }
+    if (
+      TIME_12H_RE.test(lead) ||
+      TIME_24H_COLON_RE.test(lead) ||
+      TIME_24H_COMPACT_RE.test(lead)
+    ) {
+      return null;
+    }
+  }
+
+  return parseSingleEventTime(trimmed);
 }
 
 function computeEventStartDate(
