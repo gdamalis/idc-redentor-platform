@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildAdminSecurityHeaders } from "./securityHeaders";
+import {
+  buildAdminSecurityHeaders,
+  buildServiceWorkerHeaders,
+} from "./securityHeaders";
 
 const find = (hs: Array<{ key: string; value: string }>, k: string) =>
   hs.find((h) => h.key.toLowerCase() === k.toLowerCase());
@@ -36,5 +39,19 @@ describe("buildAdminSecurityHeaders (ICR-196 AC8 / ICR-188)", () => {
     expect(grab("img-src")).toContain("blob:");
     expect(grab("media-src")).toContain("https://*.public.blob.vercel-storage.com");
     expect(grab("media-src")).toContain("blob:");
+    expect(grab("worker-src")).toBe("worker-src 'self'");
+  });
+});
+
+describe("buildServiceWorkerHeaders (ICR-125)", () => {
+  it("sets strict non-caching JavaScript headers and root scope allowance", () => {
+    const hs = buildServiceWorkerHeaders();
+    expect(find(hs, "Content-Type")?.value).toBe(
+      "application/javascript; charset=utf-8",
+    );
+    expect(find(hs, "Cache-Control")?.value).toBe(
+      "no-cache, no-store, must-revalidate",
+    );
+    expect(find(hs, "Service-Worker-Allowed")?.value).toBe("/");
   });
 });

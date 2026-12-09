@@ -21,6 +21,21 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    files: ["public/sw.js"],
+    languageOptions: {
+      globals: {
+        self: "readonly",
+        caches: "readonly",
+        clients: "readonly",
+        fetch: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+        Headers: "readonly",
+        URL: "readonly",
+      },
+    },
+  },
 ];
 
 export default eslintConfig;

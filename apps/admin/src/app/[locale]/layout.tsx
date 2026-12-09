@@ -1,3 +1,4 @@
+import { ServiceWorkerRegister } from "@src/components/pwa/service-worker-register";
 import { ThemeProvider } from "@src/components/theme/theme-provider";
 import { routing } from "@src/i18n/routing";
 import type { Metadata, Viewport } from "next";
@@ -94,6 +95,7 @@ export default async function LocaleLayout({
           disableTransitionOnChange
         >
           <NextIntlClientProvider messages={messages}>
+            <ServiceWorkerRegister />
             {children}
           </NextIntlClientProvider>
         </ThemeProvider>

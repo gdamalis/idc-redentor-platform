@@ -18,6 +18,7 @@ const FRAME_ANCESTORS = "frame-ancestors 'none'";
 const OBJECT_SRC = "object-src 'none'";
 const BASE_URI = "base-uri 'self'";
 const FORM_ACTION = "form-action 'self'";
+const WORKER_SRC = "worker-src 'self'";
 
 function buildAdminCsp() {
   return [
@@ -29,6 +30,7 @@ function buildAdminCsp() {
     FRAME_SRC,
     IMG_SRC,
     MEDIA_SRC,
+    WORKER_SRC,
     OBJECT_SRC,
     BASE_URI,
     FORM_ACTION,
@@ -54,4 +56,16 @@ function buildAdminSecurityHeaders() {
   ];
 }
 
-module.exports = { buildAdminSecurityHeaders };
+/**
+ * Headers for `/sw.js` (ICR-125): prevent HTTP caching of the service worker
+ * script so updates take effect promptly, and declare root scope allowance.
+ */
+function buildServiceWorkerHeaders() {
+  return [
+    { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+    { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+    { key: "Service-Worker-Allowed", value: "/" },
+  ];
+}
+
+module.exports = { buildAdminSecurityHeaders, buildServiceWorkerHeaders };
