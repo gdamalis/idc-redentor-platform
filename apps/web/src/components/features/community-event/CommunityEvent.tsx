@@ -2,12 +2,14 @@ import { ClockIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import type { EventBannerView } from "@lib/content/types";
 import { Container } from "@src/components/ui/container";
 import { Typography } from "@src/components/ui/typography";
+import { getTranslations } from "next-intl/server";
 
 interface CommunityEventProps {
   readonly content: EventBannerView;
 }
 
-export const CommunityEvent = ({ content }: CommunityEventProps) => {
+export const CommunityEvent = async ({ content }: CommunityEventProps) => {
+  const t = await getTranslations("Connect");
   const locationParts = content.location
     ? [
         content.location.neighborhood,
@@ -75,7 +77,7 @@ export const CommunityEvent = ({ content }: CommunityEventProps) => {
                 style={{ border: 0 }}
                 allowFullScreen
                 loading="lazy"
-                title='Mapa de la iglesia "Iglesia de Cristo"'
+                title={t("map-title")}
                 referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
