@@ -41,6 +41,29 @@
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
 
+  /* Derived tokens (design-system.md §3) — shipped here since ICR-240. */
+  --color-gold: hsl(var(--gold));
+  --color-status-active-fg: hsl(var(--status-active-fg));
+  --color-status-active-bg: hsl(var(--status-active-bg));
+  --color-status-occ-fg: hsl(var(--status-occ-fg));
+  --color-status-occ-bg: hsl(var(--status-occ-bg));
+  --color-status-inactive-fg: hsl(var(--status-inactive-fg));
+  --color-status-inactive-bg: hsl(var(--status-inactive-bg));
+
+  /* Semantic feedback tokens (design-system.md §3d, ICR-240). */
+  --color-info-fg: hsl(var(--info-fg));
+  --color-info-bg: hsl(var(--info-bg));
+  --color-info-border: hsl(var(--info-border));
+  --color-warning-fg: hsl(var(--warning-fg));
+  --color-warning-bg: hsl(var(--warning-bg));
+  --color-warning-border: hsl(var(--warning-border));
+  --color-success-fg: hsl(var(--success-fg));
+  --color-success-bg: hsl(var(--success-bg));
+  --color-success-border: hsl(var(--success-border));
+  --color-review-fg: hsl(var(--review-fg));
+  --color-review-bg: hsl(var(--review-bg));
+  --color-review-border: hsl(var(--review-border));
+
   --color-sidebar: hsl(var(--sidebar));
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
@@ -54,11 +77,16 @@
   --font-serif: var(--font-playfair), "Playfair Display", serif;
 
   --background-image-community: url("/assets/img/community_redentor_camp.jpeg");
-  --letter-spacing-snug: -0.011em;
-  --font-size-2xs: 0.625rem;
-  --font-size-3xl: 1.75rem;
-  --font-size-4xl: 2.5rem;
-  --line-height-tighter: 1.1;
+  /* Tailwind v4 theme namespaces (--tracking-*, --text-*, --leading-*); the
+     v3 letter-spacing / font-size / line-height names they replace were dead
+     (ICR-240). --text-3xl/--text-4xl keep the Tailwind defaults so no heading
+     changes size — the design values 1.75rem/2.5rem are a recorded deviation
+     (design-system.md §8, ruling 2026-12-09). */
+  --tracking-snug: -0.011em;
+  --text-2xs: 0.625rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --leading-tighter: 1.1;
   --animate-highlight: highlight 1s ease-in-out forwards;
 }
 
@@ -109,12 +137,13 @@
 
   --radius: 0.75rem;
 
-  /* Chart colors */
-  --chart-1: 12 76% 61%;
+  /* Chart colors — chart-1/-4/-5 darkened (lightness only) to clear WCAG
+     1.4.11 3:1 on --card and --background (ICR-240, design-system.md §3d). */
+  --chart-1: 12 76% 56%;
   --chart-2: 173 58% 39%;
   --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
+  --chart-4: 43 74% 40%;
+  --chart-5: 27 87% 46%;
 
   --sidebar: 0 0% 98%;
   --sidebar-foreground: 240 5.3% 26.1%;
@@ -124,6 +153,32 @@
   --sidebar-accent-foreground: 240 5.9% 10%;
   --sidebar-border: 220 13% 91%;
   --sidebar-ring: 217.2 91.2% 59.8%;
+
+  /* Derived tokens (design-system.md §3): --gold is a graphical fill (3:1);
+     the status pairs are translucent washes composited over --card (4.5:1). */
+  --gold: 35 45% 46%;
+  --status-active-fg: 160 60% 29%;
+  --status-active-bg: 160 60% 34% / 0.12;
+  --status-occ-fg: 35 70% 33%;
+  --status-occ-bg: 35 70% 45% / 0.14;
+  --status-inactive-fg: 215.4 16.3% 42%;
+  --status-inactive-bg: 215.4 16.3% 47% / 0.12;
+
+  /* Semantic feedback tokens (design-system.md §3d): fg is text, -bg and
+     -border are translucent washes. fg on bg clears 4.5:1 over --card and
+     --background. */
+  --info-fg: 214 80% 34%;
+  --info-bg: 214 90% 50% / 0.1;
+  --info-border: 214 90% 50% / 0.35;
+  --warning-fg: 32 85% 28%;
+  --warning-bg: 38 92% 50% / 0.14;
+  --warning-border: 38 92% 45% / 0.45;
+  --success-fg: 160 70% 24%;
+  --success-bg: 160 60% 40% / 0.12;
+  --success-border: 160 60% 36% / 0.4;
+  --review-fg: 270 55% 40%;
+  --review-bg: 270 70% 55% / 0.1;
+  --review-border: 270 60% 50% / 0.35;
 }
 
 .dark {
@@ -156,11 +211,12 @@
 
   /* Destructive — button pair unchanged (9.56:1, already clears AA; recorded,
      not fixed). --destructive-text is a dedicated lighter tint safe as small
-     foreground text (was 1.67-1.79:1, effectively unreadable). See
-     docs/architecture/design-system.md §3a. */
+     foreground text (was 1.67-1.79:1, effectively unreadable). Lifted
+     65%->68%L (ICR-240) so ghost-button hover text on --accent clears AA
+     (4.429:1 -> 4.861:1). See docs/architecture/design-system.md §3a. */
   --destructive: 0 62.8% 30.6%;
   --destructive-foreground: 210 40% 98%;
-  --destructive-text: 0 84.2% 65%;
+  --destructive-text: 0 84.2% 68%;
 
   /* Borders */
   --border: 217.2 32.6% 17.5%;
@@ -175,6 +231,37 @@
   --sidebar-accent-foreground: 240 4.8% 95.9%;
   --sidebar-border: 240 3.7% 15.9%;
   --sidebar-ring: 217.2 91.2% 59.8%;
+
+  /* Chart colors — dark overrides, each ≥3:1 on dark --card and
+     --background (WCAG 1.4.11; design-system.md §3d, ICR-240). */
+  --chart-1: 220 70% 55%;
+  --chart-2: 160 60% 45%;
+  --chart-3: 30 80% 55%;
+  --chart-4: 280 65% 60%;
+  --chart-5: 340 75% 55%;
+
+  /* Derived tokens (design-system.md §3). */
+  --gold: 35 40% 58%;
+  --status-active-fg: 160 55% 60%;
+  --status-active-bg: 160 55% 50% / 0.15;
+  --status-occ-fg: 35 75% 62%;
+  --status-occ-bg: 35 70% 50% / 0.16;
+  --status-inactive-fg: 215 20.2% 65.1%;
+  --status-inactive-bg: 215 20.2% 50% / 0.15;
+
+  /* Semantic feedback tokens (design-system.md §3d). */
+  --info-fg: 214 90% 74%;
+  --info-bg: 214 90% 55% / 0.16;
+  --info-border: 214 90% 60% / 0.4;
+  --warning-fg: 38 90% 66%;
+  --warning-bg: 38 92% 50% / 0.16;
+  --warning-border: 38 92% 55% / 0.4;
+  --success-fg: 160 60% 62%;
+  --success-bg: 160 60% 45% / 0.16;
+  --success-border: 160 60% 50% / 0.4;
+  --review-fg: 270 80% 78%;
+  --review-bg: 270 70% 60% / 0.18;
+  --review-border: 270 70% 65% / 0.4;
 }
 
 @keyframes highlight {
