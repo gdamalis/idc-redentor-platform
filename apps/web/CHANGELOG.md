@@ -1,5 +1,11 @@
 # @idcr/web
 
+## 1.28.0
+
+### Minor Changes
+
+- 845f7b1: ICR-22: Add web app manifest (`/manifest.webmanifest`), branded PWA/iOS icon set, locale proxy bypass for `.webmanifest` assets, and viewport/Apple web app metadata.
+
 ## 1.27.7
 
 ### Patch Changes
