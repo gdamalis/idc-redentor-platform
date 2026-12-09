@@ -1,5 +1,11 @@
 # @idcr/admin
 
+## 0.5.0
+
+### Minor Changes
+
+- 36d0a72: ICR-125: Complete admin PWA shell with maskable and iOS icons, viewport-fit=cover, PII-safe service worker, bilingual offline fallback, and sign-out runtime cache cleanup.
+
 ## 0.4.1
 
 ### Patch Changes
