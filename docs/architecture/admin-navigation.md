@@ -1,10 +1,10 @@
-# Admin responsive navigation — sidebar, bottom tab bar, and the PWA manifest
+# Admin responsive navigation — sidebar, bottom tab bar, and PWA shell
 
-ICR-126. Before this ticket, `apps/admin` rendered `AppShell` = `Sidebar` (`hidden … md:flex`) +
-`Topbar` + `main` — below the `md` breakpoint there was **no navigation at all**: a phone user could
-reach the dashboard and then had no way to move. This ticket adds a bottom tab bar for mobile, keeps
-the sidebar for desktop, gives both an active-route indicator (neither surface had one before), and
-ships a minimal PWA manifest. Design record: `tasks/specs/ICR-126-admin-responsive-nav.md`.
+ICR-126 shipped the responsive shell (`Sidebar`, `MobileNav`, `MoreSheet`, active-route indicators)
+and the initial web manifest. ICR-125 completed the admin PWA shell with maskable and iOS icons,
+`viewport-fit=cover`, iOS standalone metadata, a zero-dependency PII-safe service worker, a
+bilingual static offline fallback, and runtime Cache Storage cleanup on sign-out. Design records:
+`tasks/specs/ICR-126-admin-responsive-nav.md` and `tasks/specs/ICR-125-admin-pwa-shell.md`.
 
 ## One `NAV_ITEMS` source of truth, two rendering surfaces
 
@@ -253,7 +253,7 @@ five-tab flat bar including `Configuración` (~78px at `text-xs`), against a ~64
 `text-center` restores the centering that `items-center` previously provided for the shrink-to-fit
 box. `mobile-nav.test.tsx` asserts both classes on every tab label.
 
-## The manifest ships with no service worker, and is not localized
+## The admin PWA shell (manifest, iOS metadata, PII-safe SW, and bilingual offline fallback)
 
 `apps/admin/src/app/manifest.ts` sits at the **root** of `app/`, outside `[locale]/`, because the
 Next.js manifest file convention requires it there and the browser fetches `/manifest.webmanifest`
@@ -261,54 +261,88 @@ once, with no locale context. Its `name`/`short_name`/`description` are therefor
 string (`es-AR` is the site's default locale) rather than pulled from either message catalog — this
 is a documented tradeoff, not an oversight.
 
-**No service worker ships with this ticket, and that is not a shortcut** — a service worker is not
-required for Chromium's install prompt (verified against current MDN docs, 2026-07-29). Chromium's
-actual installability requirements are: `name` or `short_name`, `icons` including a 192px and a 512px
-entry, `start_url`, `display`, `prefer_related_applications` false/absent, and HTTPS — every one of
-which `manifest.ts` satisfies. Offline support is a real, separate feature (a service worker plus a
-caching strategy) and is deferred to its own ticket; do not conflate "installable" with "works
-offline" when scoping future PWA work here.
+### Icons and iOS standalone metadata (ICR-125)
 
-### The `proxy.ts` ↔ manifest coupling — state this plainly
+- **Separate `any` and `maskable` manifest icons.** `manifest.ts` declares four distinct PNG
+  entries (never a combined `"any maskable"` string): `icon-192.png` / `icon-512.png` (`purpose:
+"any"`) and `icon-192-maskable.png` / `icon-512-maskable.png` (`purpose: "maskable"`). The
+  maskable icons center `redentor_logo.png` on opaque `#f9fafb` at ~60% canvas width so the entire
+  mark stays inside the W3C 40%-radius circular safe zone under Android adaptive masks.
+  `manifest.test.ts` checks the PNG signature and IHDR dimensions of every referenced icon on disk.
+- **180×180 `apple-touch-icon` and `viewport-fit=cover`.** `apps/admin/src/app/[locale]/layout.tsx`
+  exports `viewport: Viewport` (`width: "device-width"`, `initialScale: 1`, `viewportFit: "cover"`,
+  and light/dark `themeColor`: `#0059b3` / `#0f172a`) and wires `metadata.icons.apple` to the
+  opaque 180×180 `/assets/img/apple-touch-icon.png`.
+- **Next.js 16 `appleWebApp` quirk.** Verified in `next@16.2.11`, `metadata.appleWebApp.capable:
+true` renders only `<meta name="mobile-web-app-capable" content="yes">` and omits the legacy
+  iOS tag. `layout.tsx` therefore sets both `appleWebApp: { capable: true, title: "IDCR Admin",
+statusBarStyle: "default" }` and `other: { "apple-mobile-web-app-capable": "yes" }`.
+  `layout.metadata.test.ts` pins both alongside the 180×180 PNG dimensions on disk.
 
-`apps/admin/src/proxy.ts`'s matcher (`"/((?!_next|_vercel|api|trpc).*)"`) matches
-`/manifest.webmanifest`. Before this ticket, the safe-asset bypass list had `json` but not
-`webmanifest`, so an unauthenticated request for the manifest fell through to the session check and
-was **302'd to `/login`** — the browser never saw the manifest, and the app was not installable from
-the sign-in screen, which is exactly where a user would install it. This was invisible in local
-testing because nobody tests the manifest while signed _out_.
+### Zero-dependency PII-safe service worker (`/sw.js`)
 
-The fix lives in `SAFE_ASSET_EXTENSIONS` and its predicate:
+`apps/admin` builds with Next.js 16 + Turbopack, so Webpack-only `next-pwa` is incompatible.
+Instead, `apps/admin/public/sw.js` is a small, zero-dependency, hand-audited script registered by
+`<ServiceWorkerRegister />` (`apps/admin/src/components/pwa/service-worker-register.tsx`, mounted
+in `[locale]/layout.tsx`; skipped only when `NODE_ENV === "development"` to avoid stale HMR chunks).
 
-```ts
-// `webmanifest` MUST stay in this list: the matcher below catches
-// `/manifest.webmanifest`, and without a bypass an unauthenticated browser
-// fetching the manifest gets redirected to /login — so the app is not
-// installable from the sign-in screen, which is where it gets installed.
-const SAFE_ASSET_EXTENSIONS = [, /* … */ "webmanifest" /* … */] as const;
+- **Headers & CSP:** `apps/admin/config/headers.js` pairs the `/:path*` baseline security headers
+  with a `/sw.js` rule (`buildServiceWorkerHeaders()` in `apps/admin/config/securityHeaders.js`)
+  setting `Content-Type: application/javascript; charset=utf-8`, `Cache-Control: no-cache, no-store,
+must-revalidate`, and `Service-Worker-Allowed: /`. `buildAdminCsp()` adds `worker-src 'self'`
+  without weakening `X-Frame-Options: DENY` or `frame-ancestors 'none'`. `apps/admin/eslint.config.mjs`
+  declares Service Worker globals for `public/sw.js`.
+- **Strict deny-by-default PII boundary:**
+  - Never intercepts or caches non-`GET` requests, cross-origin requests, `/api` or `/api/*`,
+    Next.js RSC / Router / Action requests (`RSC`, `Next-Router-State-Tree`,
+    `Next-Router-Prefetch`, `Next-Action`, `_rsc`), `/sw.js`, `/manifest.webmanifest`, or requests
+    carrying `Authorization` or `Range` headers.
+  - Document navigations (`request.mode === "navigate"`) are always network-first and **never
+    written to Cache Storage**; only network failure serves the precached public offline document.
+  - Runtime cache (`idcr-admin-runtime-v1`) stores **only** same-origin static assets under
+    `/_next/static/` and `/assets/` whose response is `200`, `type === "basic"`, not
+    `no-store`/`private`, and not `text/html` or `text/x-component`.
+- **Sign-out runtime cache cleanup:** `apps/admin/src/lib/pwa/cache-cleanup.ts` exports
+  `clearAdminRuntimeCaches()` (deletes every `idcr-admin-runtime-*` bucket while preserving
+  `idcr-admin-precache-*` so the public offline fallback still works on `/login`).
+  `SignOutButton` (`apps/admin/src/components/shell/sign-out-button.tsx`) calls it best-effort
+  only after `DELETE /api/auth/session` returns `response.ok` and before navigating to `/login`.
 
-export function isSafeAssetPath(pathname: string): boolean {
-  /* … */
-}
-```
+### Bilingual static offline fallback (`/offline/{es-AR,en-US}`)
 
-**Removing `"webmanifest"` from this list silently un-installs the PWA.** There is no build error, no
-type error, and no user-facing symptom for anyone who is already signed in — the regression only
-shows up for a brand-new visitor on the sign-in screen trying to "Add to Home Screen," which is not a
-path anyone routinely exercises manually. `proxy.test.ts` pins this behavior
-(`isSafeAssetPath("/manifest.webmanifest")` must be `true` with no session cookie present) precisely
-because it is invisible otherwise — treat a failure in that test as a real regression, not a flaky
-assertion to relax.
+Instead of an App Router `/[locale]/offline` page (which depends on unprecached hashed JS/CSS
+chunks to hydrate a retry button and would pass through `intlMiddleware`), `apps/admin/src/app/offline/[locale]/route.ts`
+statically prerenders (`dynamic = "force-static"`, `dynamicParams = false`) `/offline/es-AR` and
+`/offline/en-US` from `apps/admin/src/lib/pwa/offline-html.ts` and the `offline` + `shell`
+namespaces in `apps/admin/messages/{es-AR,en-US}.json`. Inline CSS mirrors `@idcr/ui`'s light/dark
+tokens (`@media (prefers-color-scheme: dark)`) and safe-area insets; the retry button
+(`#offline-retry`) is wired via the external precached `apps/admin/public/offline-retry.js`
+(zero inline `<script>`). On `install`, `sw.js` precaches `/offline/es-AR`, `/offline/en-US`,
+`/offline-retry.js`, and the five public icons with `{ credentials: "omit", cache: "reload" }`.
 
-## Deferred (tracked in the spec's Open Questions, not follow-up tickets yet)
+### The `proxy.ts` ↔ PWA bypass coupling — state this plainly
 
-- **Maskable icons.** `icon-192.png`/`icon-512.png` ship with `purpose: "any"` (the default). A
-  maskable variant needs a 40% safe-zone crop and a designer's call — deferred.
-- **`apple-touch-icon` / iOS splash screens.** iOS largely ignores the web manifest; deferred
-  alongside maskable icons.
-- **Offline support.** No service worker, no caching strategy, no `next-pwa`. Installability does not
-  require one (see above); if offline behavior is ever wanted, it is new scope, not a bug in this
-  ticket.
+`apps/admin/src/proxy.ts`'s matcher (`"/((?!_next|_vercel|api|trpc).*)"`) catches
+`/manifest.webmanifest`, `/sw.js`, `/offline-retry.js`, `/assets/img/*.png`, and
+`/offline/{es-AR,en-US}`. Without unauthenticated bypasses, a signed-out visitor on `/login` gets
+redirected to `/login` when fetching the manifest, icons, service worker, or offline shells —
+silently breaking installability and SW precaching.
+
+Two narrow allowlists protect this boundary:
+
+1. `SAFE_ASSET_EXTENSIONS` (`isSafeAssetPath`) includes `"webmanifest"`, `"js"`, and `"png"` (and
+   deliberately **never** `"html"`).
+2. `PUBLIC_OFFLINE_PATHS` (`isPublicOfflinePath`) matches **only** exact `/offline/es-AR` and
+   `/offline/en-US` (derived from `routing.locales`) and returns `NextResponse.next()` **before**
+   both auth and `intlMiddleware` so SW precaching never mutates `NEXT_LOCALE`, while unknown paths
+   like `/offline` or `/offline/fr-FR` still redirect 307 to `/login`.
+
+`proxy.test.ts` pins every one of these paths — treat a failure there as a real regression.
+
+## Deferred
+
+- **iOS launch splash screens (`apple-touch-startup-image`).** Still deferred; `apple-touch-icon`,
+  `viewport-fit=cover`, and `apple-mobile-web-app-capable` cover standalone launch chrome.
 - **Tab priority reordering.** Currently follows `NAV_ITEMS`'s declaration order. If real usage shows
   a different destination should rank higher, reorder the array — no code change needed elsewhere.
 
