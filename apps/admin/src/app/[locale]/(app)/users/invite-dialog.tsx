@@ -110,7 +110,7 @@ function InviteForm({ roles }: InviteFormProps) {
         </label>
         <Input id="invite-email" name="email" type="email" required disabled={isPending} />
         {fieldErrors?.email && (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-xs text-destructive-text">
             {fieldErrors.email[0]}
           </span>
         )}
@@ -127,14 +127,14 @@ function InviteForm({ roles }: InviteFormProps) {
           ))}
         </div>
         {fieldErrors?.roleIds && (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-xs text-destructive-text">
             {fieldErrors.roleIds[0]}
           </span>
         )}
       </fieldset>
 
       {errorMessage && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-destructive-text">
           {errorMessage}
         </span>
       )}

@@ -130,7 +130,7 @@ function CreateRoleForm() {
         {t("new")}
       </Button>
       {errorKey && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-destructive-text">
           {tErrors(errorKey)}
         </span>
       )}
@@ -168,7 +168,7 @@ function DeleteRoleButton({
     >
       <input type="hidden" name="roleId" value={roleId} />
       {errorKey && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-destructive-text">
           {tErrors(errorKey)}
         </span>
       )}

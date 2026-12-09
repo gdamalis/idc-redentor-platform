@@ -100,7 +100,7 @@ export function SortableList<T>({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-destructive hover:text-destructive"
+                    className="size-8 text-destructive-text hover:text-destructive-text"
                     aria-label={removeLabel}
                     onClick={() => handleRemove(index)}
                   >

@@ -118,7 +118,7 @@ export function SermonEmbeddedMediaNodeView({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                className="h-7 px-2 text-xs text-destructive-text hover:text-destructive-text"
                 onClick={() => deleteNode()}
               >
                 {t("remove")}
@@ -182,7 +182,7 @@ export function SermonEmbeddedMediaNodeView({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                    className="h-7 px-2 text-xs text-destructive-text hover:text-destructive-text"
                     onClick={() => deleteNode()}
                   >
                     {t("remove")}

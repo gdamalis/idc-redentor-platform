@@ -166,7 +166,7 @@ export function AuthorPickerField({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-muted-foreground hover:text-destructive"
+                  className="size-8 text-muted-foreground hover:text-destructive-text"
                   aria-label={t("action.remove")}
                   onClick={() => {
                     setSelected(null);

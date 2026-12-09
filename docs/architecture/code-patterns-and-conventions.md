@@ -207,6 +207,13 @@ Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 
 > **Status 2026-07-20:** HOLDS. Tokens now ship from `@idcr/ui` (`tokens.css`). Convergence tracked in **ICR-37**.
 
+> **Status 2026-12-09 (ICR-240):** feedback and status colour now has semantic tokens too:
+> `info`, `warning`, `success` and `review`, each as `-fg` / `-bg` / `-border` (`text-info-fg`,
+> `bg-warning-bg`, `border-success-border`, …), dark-mode-automatic like the rest. Use them instead
+> of raw `blue-*`, `amber-*`, `emerald-*` and `purple-*`. Foreground error text uses
+> `text-destructive-text`, never `text-destructive` (a background colour). Values and ratios:
+> `design-system.md` §3a and §3d.
+
 ### 3.4 Typography
 
 🟡 `Typography` centralizes text styles via a smart **`component` (semantic element) vs `variant` (visual style)** split — you can render an `h2`-styled `<p>`. Good idea. Two caveats to resolve before promoting it:

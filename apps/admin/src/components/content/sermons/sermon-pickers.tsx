@@ -146,7 +146,7 @@ export function SermonAuthorField({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-7 text-destructive hover:text-destructive"
+                  className="size-7 text-destructive-text hover:text-destructive-text"
                   aria-label={tList("remove")}
                   onClick={() => {
                     setSelectedOption(null);

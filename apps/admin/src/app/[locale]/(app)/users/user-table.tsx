@@ -155,7 +155,7 @@ function RoleAssignmentForm({
           <span className="text-xs text-muted-foreground">{t("table.rolesSaved")}</span>
         )}
         {errorMessage && (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-xs text-destructive-text">
             {errorMessage}
           </span>
         )}
@@ -184,7 +184,7 @@ function StatusToggleButton({
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="status" value={nextStatus} />
       {errorMessage && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-destructive-text">
           {errorMessage}
         </span>
       )}
@@ -224,7 +224,7 @@ function DeleteUserButton({
     >
       <input type="hidden" name="userId" value={userId} />
       {errorMessage && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-xs text-destructive-text">
           {errorMessage}
         </span>
       )}

@@ -39,7 +39,7 @@ export function Field({
           {label}
           {requiredToPublish && (
             <span
-              className="ml-1 text-destructive"
+              className="ml-1 text-destructive-text"
               aria-hidden="true"
               title={requiredMarkLabel}
             >
@@ -59,7 +59,7 @@ export function Field({
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
 
       {error && (
-        <p role="alert" className="text-xs font-medium text-destructive">
+        <p role="alert" className="text-xs font-medium text-destructive-text">
           {error}
         </p>
       )}

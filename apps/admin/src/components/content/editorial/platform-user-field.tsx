@@ -111,7 +111,7 @@ export function PlatformUserField({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs text-destructive hover:text-destructive"
+                className="h-7 text-xs text-destructive-text hover:text-destructive-text"
                 onClick={() => onChange(undefined)}
               >
                 {t("action.remove")}
@@ -156,7 +156,7 @@ export function PlatformUserField({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-muted-foreground hover:text-destructive"
+                  className="size-8 text-muted-foreground hover:text-destructive-text"
                   aria-label={t("action.remove")}
                   onClick={() => {
                     setSelected(null);

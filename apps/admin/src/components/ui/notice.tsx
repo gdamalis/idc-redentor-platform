@@ -11,14 +11,15 @@ export interface NoticeProps
   readonly actions?: React.ReactNode;
 }
 
+// Semantic feedback tokens (`@idcr/ui` tokens.css, design-system.md §3d) switch
+// with `.dark` on their own, so no `dark:` colour classes are needed. The error
+// wash keeps --destructive as a background; its text uses --destructive-text.
 const VARIANT_CLASSES: Readonly<Record<NoticeVariant, string>> = {
-  info: "border-blue-200 bg-blue-50 text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-100",
-  warning:
-    "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100",
+  info: "border-info-border bg-info-bg text-info-fg",
+  warning: "border-warning-border bg-warning-bg text-warning-fg",
   error:
-    "border-destructive/50 bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/15",
-  success:
-    "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-100",
+    "border-destructive/50 bg-destructive/10 text-destructive-text dark:border-destructive/60 dark:bg-destructive/15",
+  success: "border-success-border bg-success-bg text-success-fg",
 };
 
 const VARIANT_ICON = {

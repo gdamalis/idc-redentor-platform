@@ -7,7 +7,12 @@ import { ActionMenu } from "@src/components/ui/action-menu";
 import { Field } from "@src/components/ui/field";
 import { Notice } from "@src/components/ui/notice";
 import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
-import { StatusChip, ProtectedChip, NeedsReviewChip } from "./status-chip";
+import {
+  StatusChip,
+  ProtectedChip,
+  NeedsReviewChip,
+  MissingEnChip,
+} from "./status-chip";
 import { LocaleTabs } from "./locale-tabs";
 import { SortableList } from "./sortable-list";
 import { PickerDialog } from "./picker-dialog";
@@ -59,6 +64,68 @@ describe("Shared UI & content primitives (Checkpoint 2)", () => {
     expect(screen.getByText("Protegido")).toBeDefined();
     expect(screen.getByText("Para revisar")).toBeDefined();
     expect(screen.getByText("Modo de prueba")).toBeDefined();
+  });
+
+  it("colours chips, notices and field errors with semantic tokens (ICR-240)", () => {
+    render(
+      <>
+        <StatusChip status="draft" label="Borrador" />
+        <StatusChip status="changed" label="Cambios" />
+        <StatusChip status="published" label="Publicado" />
+        <NeedsReviewChip label="Revisar" />
+        <MissingEnChip label="Falta EN" />
+        <Notice variant="info">Aviso info</Notice>
+        <Notice variant="warning">Aviso warning</Notice>
+        <Notice variant="success">Aviso success</Notice>
+        <Notice variant="error">Aviso error</Notice>
+        <Field label="Campo" htmlFor="f" error="Error de campo">
+          <input id="f" />
+        </Field>
+      </>,
+    );
+
+    const chips = [
+      ["Borrador", "warning"],
+      ["Cambios", "info"],
+      ["Publicado", "success"],
+    ] as const;
+    for (const [label, v] of chips) {
+      const pill = screen.getByText(label).parentElement!;
+      expect(pill).toHaveClass(
+        `bg-${v}-bg`,
+        `text-${v}-fg`,
+        `border-${v}-border`,
+      );
+      expect(pill.querySelector("[aria-hidden='true']")).toHaveClass(
+        `bg-${v}-fg`,
+      );
+    }
+    expect(screen.getByText("Revisar")).toHaveClass(
+      "text-review-fg",
+      "bg-review-bg",
+    );
+    expect(screen.getByText("Falta EN")).toHaveClass(
+      "text-warning-fg",
+      "bg-warning-bg",
+    );
+
+    for (const v of ["info", "warning", "success"] as const) {
+      const notice = screen.getByText(`Aviso ${v}`).closest("[role]")!;
+      expect(notice).toHaveClass(
+        `text-${v}-fg`,
+        `bg-${v}-bg`,
+        `border-${v}-border`,
+      );
+    }
+    const errorNotice = screen.getByText("Aviso error").closest("[role]")!;
+    expect(errorNotice).toHaveClass(
+      "text-destructive-text",
+      "bg-destructive/10",
+    );
+
+    const fieldError = screen.getByText("Error de campo");
+    expect(fieldError.tagName).toBe("P");
+    expect(fieldError).toHaveClass("text-destructive-text");
   });
 
   it("switches locales and displays missing English + validation error counts in LocaleTabs", async () => {
@@ -235,7 +302,9 @@ describe("Shared UI & content primitives (Checkpoint 2)", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Más acciones" }));
-    await user.click(screen.getByRole("menuitem", { name: "Descartar cambios" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Descartar cambios" }),
+    );
     await waitFor(() => {
       expect(onSelect).toHaveBeenCalledTimes(1);
     });
