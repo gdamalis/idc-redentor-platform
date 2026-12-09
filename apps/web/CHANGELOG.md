@@ -1,5 +1,11 @@
 # @idcr/web
 
+## 1.29.0
+
+### Minor Changes
+
+- 2290811: ICR-41: harden JSON-LD structured data with ISO-8601 -03:00 Event startDate and derived byDay, XSS-safe `<JsonLd />` rendering on blog and sermon pages, localized publisher name and `LOGO.default` consistency, and `BreadcrumbList` JSON-LD across all nested routes.
+
 ## 1.28.0
 
 ### Minor Changes
