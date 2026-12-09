@@ -34,7 +34,7 @@ describe("buildSecurityHeaders", () => {
     expect(prev).toEqual(prod);
   });
 
-  it("restricts img-src and media-src to exact allowed hosts (Vercel Blob + analytics/Unsplash) and read-only connect-src", () => {
+  it("sets hardened baseline CSP directives alongside preserved allowlists (ICR-26)", () => {
     const csp = find(
       buildSecurityHeaders({ previewLike: false }),
       "Content-Security-Policy",
@@ -42,17 +42,32 @@ describe("buildSecurityHeaders", () => {
     const grab = (d: string) =>
       csp
         .split(";")
-        .find((s) => s.trim().startsWith(d))
+        .find((s) => s.trim().startsWith(`${d} `))
         ?.trim() ?? "";
 
+    // New hardened directives
+    expect(grab("default-src")).toBe("default-src 'self'");
+    expect(grab("frame-src")).toBe("frame-src 'self' https://www.google.com");
+    expect(grab("style-src")).toBe("style-src 'self' 'unsafe-inline'");
+    expect(grab("font-src")).toBe("font-src 'self'");
+    expect(grab("object-src")).toBe("object-src 'none'");
+    expect(grab("base-uri")).toBe("base-uri 'self'");
+    expect(grab("form-action")).toBe("form-action 'self'");
+
+    // Preserved directives
+    expect(grab("frame-ancestors")).toBe("frame-ancestors 'self'");
+    expect(grab("script-src")).toBe(
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://*.googletagmanager.com https://va.vercel-scripts.com",
+    );
+    expect(grab("connect-src")).toBe(
+      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+    );
     expect(grab("img-src")).toBe(
       "img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://images.unsplash.com https://*.public.blob.vercel-storage.com",
     );
-
     expect(grab("media-src")).toBe(
       "media-src 'self' https://*.public.blob.vercel-storage.com",
     );
-
     expect(grab("connect-src")).not.toContain("blob.vercel-storage.com");
   });
 });

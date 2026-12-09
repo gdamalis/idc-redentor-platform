@@ -5,7 +5,7 @@
 > **Full platform architecture documentation** lives in Linear project documents going forward.
 
 > **Purpose:** The big picture of how the IDC Redentor website (`apps/web`) is put together — the App Router structure, the MongoDB + Vercel Blob + Ministry Admin content platform, the request lifecycle, where each concern lives, and the security posture. Read this first; the other engineering docs drill into one area each.
-> **Last reviewed:** 2026-11-25
+> **Last reviewed:** 2026-12-09
 
 ## What this is
 
@@ -139,7 +139,7 @@ next-intl drives both routing and message lookup. Default locale **`es-AR`**, se
 ## Security posture
 
 - **`config/headers.js`** (via the pure `config/securityHeaders.js#buildSecurityHeaders`) applies to every path: `Strict-Transport-Security` (2-year, preload), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection`, `X-DNS-Prefetch-Control`, and a **Content-Security-Policy**.
-- **The CSP is strict in every environment**: `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN` unconditionally (preview uses signed Draft Mode on the website itself, never an external iframe). `script-src`/`connect-src` allowlist Google Tag Manager / Analytics and Vercel scripts; `img-src` allowlists Google Analytics/GTM, Vercel Blob public stores (`*.public.blob.vercel-storage.com`), and `images.unsplash.com`; `media-src` allowlists `'self'` and `*.public.blob.vercel-storage.com` (for inline sermon `<audio>`). `next.config.ts` mirrors the image hosts in `images.remotePatterns`.
+- **The CSP is strict in every environment**: `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN` unconditionally (preview uses signed Draft Mode on the website itself, never an external iframe), with a hardened baseline of `default-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'` (self-hosted `next/font/google`), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and `frame-src 'self' https://www.google.com` (for the `/come-meet-us` Google Maps embed). Alongside those, `script-src`/`connect-src` allowlist Google Tag Manager / Analytics and Vercel scripts; `img-src` allowlists Google Analytics/GTM, Vercel Blob public stores (`*.public.blob.vercel-storage.com`), and `images.unsplash.com`; `media-src` allowlists `'self'` and `*.public.blob.vercel-storage.com` (for inline sermon `<audio>`). `next.config.ts` mirrors the image hosts in `images.remotePatterns`.
 - **Treat `config/headers.js`, `config/securityHeaders.js`, and the CSP as a security-sensitive surface.** Adding a third-party script/pixel means updating the CSP; the harness lists `config/**` among its sensitive paths.
 - **No auth on `apps/web` means no session/cookie attack surface beyond the anonymous `_visitor_id` cookie** used by likes (httpOnly, SameSite=Lax, secure in production) and Next.js's signed Draft Mode cookie for editor previews. The only PII `apps/web` handles is contact-form submissions and newsletter emails — keep that surface small (see [`forms-and-email.md`](./forms-and-email.md)).
 

@@ -51,4 +51,12 @@ describe("locale message files", () => {
       expect(keys).toContain("preview.staging");
     }
   });
+
+  it("expose Connect.map-title with the full church name in both locales (ICR-26)", () => {
+    for (const messages of [esAR, enUS]) {
+      expect(flattenKeys(messages)).toContain("Connect.map-title");
+    }
+    expect(esAR.Connect["map-title"]).toContain("Iglesia de Cristo Redentor");
+    expect(enUS.Connect["map-title"]).toContain("Redentor Church of Christ");
+  });
 });
