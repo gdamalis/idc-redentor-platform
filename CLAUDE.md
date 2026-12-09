@@ -126,7 +126,7 @@ Writes:    MongoDB (website*) → src/service/database.service.ts → likes / co
 
 ### Security / CSP
 
-- `config/headers.js` (via `config/securityHeaders.js`) sets HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options`, `Referrer-Policy`, and a CSP with `frame-ancestors 'self'` that allowlists GTM/GA, Vercel scripts, Vercel Blob public media (`*.public.blob.vercel-storage.com` in `img-src` and `media-src`), and `images.unsplash.com`. `next.config.ts` mirrors the image hosts in `images.remotePatterns`. Treat `config/headers.js`, `config/securityHeaders.js`, and the CSP as a security-sensitive surface.
+- `config/headers.js` (via `config/securityHeaders.js`) sets HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options`, `Referrer-Policy`, and a hardened CSP with `frame-ancestors 'self'`, `default-src 'self'`, `frame-src 'self' https://www.google.com` (Google Maps embed), `style-src 'self' 'unsafe-inline'`, `font-src 'self'`, `object-src 'none'`, `base-uri 'self'`, and `form-action 'self'`, alongside allowlists for GTM/GA, Vercel scripts, Vercel Blob public media (`*.public.blob.vercel-storage.com` in `img-src` and `media-src`), and `images.unsplash.com`. `next.config.ts` mirrors the image hosts in `images.remotePatterns`. Treat `config/headers.js`, `config/securityHeaders.js`, and the CSP as a security-sensitive surface.
 
 ### Path aliases
 
