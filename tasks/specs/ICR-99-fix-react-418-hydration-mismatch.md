@@ -80,6 +80,9 @@ and by the mutations in the table (the implementer runs at least "hard-code `can
 `false`" → B1/H2 go red, and "to `true`" → B3 goes red, then reverts). If H1/H2 go red on the old
 code, that is a real mismatch and `ShareButton.tsx` is fixed in this ticket.
 
+**Outcome:** checkpoint 1 (the 16-load staging matrix) found no #418 or hydration error, and H1/H2
+found no mismatch, so checkpoint 3 was skipped and no production code changed.
+
 ## Assumptions
 
 1. **Tests-only is an acceptable outcome.** If the staging matrix (checkpoint 1) and H1/H2 find no
@@ -121,8 +124,11 @@ None.
 
 None.
 
-## Behaviour preserved
+## Preserves behaviour
 
-Unless checkpoint 1 or H1/H2 expose a real mismatch, this change preserves behaviour: `ShareButton`'s
-rendered markup, its native-share vs dialog branching, its share URLs and its analytics events must
-not change.
+This change preserves behaviour: checkpoint 1 and the H1/H2 hydration tests found no mismatch,
+checkpoint 3 was skipped, and no production code changed — only `ShareButton.test.tsx`, the §4 note in
+`docs/architecture/code-patterns-and-conventions.md`, and this spec and plan. `ShareButton`'s rendered
+markup, its native-share vs dialog branching, its share URLs and its analytics events are unchanged.
+The new tests pass on the old code by design; their strength comes from H0 and the recorded mutation
+proof M1–M4, under which they go red.
