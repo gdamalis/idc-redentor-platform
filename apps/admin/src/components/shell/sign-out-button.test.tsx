@@ -27,10 +27,19 @@ vi.mock("firebase/auth", () => ({
 import { SignOutButton } from "./sign-out-button";
 
 const fetchMock = vi.fn();
+const cacheKeysMock = vi.fn();
+const cacheDeleteMock = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  cacheKeysMock.mockResolvedValue([
+    "idcr-admin-runtime-v1",
+    "idcr-admin-precache-v1",
+    "unrelated-cache",
+  ]);
+  cacheDeleteMock.mockResolvedValue(true);
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("caches", { keys: cacheKeysMock, delete: cacheDeleteMock });
 });
 
 afterEach(() => {
@@ -52,6 +61,11 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     await waitFor(() => {
       expect(signOutMock).toHaveBeenCalledWith(fakeAuth);
     });
+    await waitFor(() => {
+      expect(cacheDeleteMock).toHaveBeenCalledWith("idcr-admin-runtime-v1");
+    });
+    expect(cacheDeleteMock).not.toHaveBeenCalledWith("idcr-admin-precache-v1");
+    expect(cacheDeleteMock).not.toHaveBeenCalledWith("unrelated-cache");
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith("/login");
     });
@@ -75,6 +89,7 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     // session was NOT confirmed cleared — that would strand the user on a
     // page they believe failed, having also lost their client-side state.
     expect(signOutMock).not.toHaveBeenCalled();
+    expect(cacheDeleteMock).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(button).not.toBeDisabled();
     });
@@ -91,6 +106,7 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     expect(await screen.findByRole("alert")).toHaveTextContent("auth.signOut.error");
     expect(pushMock).not.toHaveBeenCalled();
     expect(signOutMock).not.toHaveBeenCalled();
+    expect(cacheDeleteMock).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(button).not.toBeDisabled();
     });
@@ -114,6 +130,30 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith("/login");
     });
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("when Cache Storage cleanup rejects after a 200 DELETE: logs the error and still navigates to /login", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    signOutMock.mockResolvedValue(undefined);
+    cacheKeysMock.mockRejectedValue(new Error("cache storage unavailable"));
+    const user = userEvent.setup();
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    render(<SignOutButton />);
+    await user.click(screen.getByRole("button", { name: "auth.signOut.label" }));
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/login");
+    });
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "[sign-out] Failed to clear runtime Cache Storage",
+      expect.any(Error),
+    );
     expect(screen.queryByRole("alert")).toBeNull();
 
     consoleErrorSpy.mockRestore();
