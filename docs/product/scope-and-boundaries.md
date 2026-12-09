@@ -3,7 +3,7 @@
 > **Monorepo note:** the site moved to **`apps/web/`**. App paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) now live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope to the site with `pnpm --filter @idcr/web <task>` / `pnpm -C apps/web <cmd>`.
 
 > **Purpose:** The hard filter for what the IDC Redentor website is and is not. Every new idea or Linear issue is checked against this. When in doubt, this document wins.
-> **Last reviewed:** 2026-07-14
+> **Last reviewed:** 2026-12-09
 > **Status:** DRAFT — sensible defaults for the maintainer ([@gdamalis](https://github.com/gdamalis)) and church leadership to confirm/refine.
 
 ---
@@ -39,7 +39,7 @@ privately.
 - **Events / announcements** — event banners and event info (day of week, date, time, note, location), e.g. the **ladies conference** and recurring **worship services**, surfaced on the relevant pages.
 - **Newsletter signup** — email capture to a per-locale **Resend** audience (`/api/subscribe` → `subscribe.service.ts` → `resendAudience.ts`). The subscriber's email is stored at Resend, **never in our own database**.
 - **Contact form** — message capture (saved to MongoDB + emailed to the church), with spam/PII discipline.
-- **SEO & shareability foundations** — per-page metadata, OpenGraph/Twitter cards, sitemap/robots, hreflang locale alternates, and structured data (JSON-LD) where it helps discovery.
+- **SEO & shareability foundations** — per-page metadata, OpenGraph/Twitter cards, sitemap/robots, hreflang locale alternates, and the full JSON-LD structured-data set (`Church`, `Event`, `BlogPosting`, `Article` + `AudioObject`, and `BreadcrumbList`, all rendered via `<JsonLd />`).
 - **Accessibility & performance** — a public church site must be fast, mobile-first, and accessible to everyone.
 
 ## OUT of scope — deliberately closed
@@ -72,7 +72,6 @@ Most out-of-scope ideas have an in-scope reframe that keeps the _intent_ (welcom
 
 Ticketable but tagged roadmap; revisit deliberately. Tie each to the discoverability thesis where relevant.
 
-- **`BreadcrumbList` JSON-LD** on nested routes. ⚠️ **The rest of the JSON-LD roadmap already SHIPPED** — `Organization` (site-wide), `Event` (come-meet-us), `BlogPosting` (blog detail), and `Article` + `AudioObject` (sermon detail) all render today via `lib/metadata.ts` / `lib/sermonMetadata.ts`, so **only `BreadcrumbList` remains** deferred. Check the code before filing a structured-data card (see [ai-era-strategy.md](./ai-era-strategy.md)).
 - **Multi-campus / multiple service locations** if the church grows. (The `LocationComponent` model already supports a single location; multi-location would be a deliberate extension.)
 - **`llms.txt` + richer OG cards** for AI-era discoverability.
 - **Online giving via an external, embedded, PCI-compliant provider** — only if leadership decides, and only as an integration/outbound link, never as in-app card handling.
