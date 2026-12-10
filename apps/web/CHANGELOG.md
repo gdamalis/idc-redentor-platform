@@ -1,5 +1,12 @@
 # @idcr/web
 
+## 1.29.3
+
+### Patch Changes
+
+- Updated dependencies [fa41906]
+  - @idcr/ui@0.2.0
+
 ## 1.29.2
 
 ### Patch Changes
