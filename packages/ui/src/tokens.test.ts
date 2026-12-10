@@ -126,7 +126,7 @@ const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
 
 interface Pair {
   readonly label: string;
-  readonly fg: string;
+  readonly fg: string | { readonly light: string; readonly dark: string };
   readonly bg: string;
   readonly threshold: number;
   readonly base?: string;
@@ -194,6 +194,49 @@ const PAIRS: readonly Pair[] = [
   })),
   { label: "gold on card", fg: "gold", bg: "card", threshold: 3 },
   { label: "gold on background", fg: "gold", bg: "background", threshold: 3 },
+  // ICR-242: Badge, Avatar, and Sidebar WCAG AA contrast pairs
+  ...(["card", "background"] as const).map((base) => ({
+    label: `Badge gold: status-occ-fg/gold on gold wash over ${base}`,
+    fg: { light: "status-occ-fg", dark: "gold" },
+    bg: "gold",
+    threshold: 4.5,
+    base,
+    alpha: { light: 0.12, dark: 0.15 },
+  })),
+  {
+    label: "Badge neutral: status-inactive-fg on muted",
+    fg: "status-inactive-fg",
+    bg: "muted",
+    threshold: 4.5,
+  },
+  {
+    label: "Badge destructive: destructive-foreground on destructive",
+    fg: "destructive-foreground",
+    bg: "destructive",
+    threshold: 4.5,
+  },
+  ...(["card", "background", "sidebar"] as const).map((base) => ({
+    label: `Avatar fallback: primary on primary/0.12 over ${base}`,
+    fg: "primary",
+    bg: "primary",
+    threshold: 4.5,
+    base,
+    alpha: { light: 0.12, dark: 0.12 },
+  })),
+  {
+    label: "Sidebar active item: primary on primary wash over sidebar",
+    fg: "primary",
+    bg: "primary",
+    threshold: 4.5,
+    base: "sidebar",
+    alpha: { light: 0.1, dark: 0.18 },
+  },
+  {
+    label: "Sidebar tagline: muted-foreground on sidebar",
+    fg: "muted-foreground",
+    bg: "sidebar",
+    threshold: 4.5,
+  },
 ];
 
 describe("@idcr/ui tokens.css (ICR-240)", () => {
@@ -228,9 +271,11 @@ describe("@idcr/ui tokens.css (ICR-240)", () => {
   ] as const) {
     describe(`${themeName} contrast`, () => {
       it.each(PAIRS.map((p) => [p.label, p] as const))("%s", (_label, pair) => {
-        const fg = tokens[pair.fg];
+        const fgKey =
+          typeof pair.fg === "string" ? pair.fg : pair.fg[themeName];
+        const fg = tokens[fgKey];
         let bg = tokens[pair.bg];
-        expect(fg, `--${pair.fg}`).toBeDefined();
+        expect(fg, `--${fgKey}`).toBeDefined();
         expect(bg, `--${pair.bg}`).toBeDefined();
         if (!fg || !bg) return;
         if (pair.alpha) bg = withAlpha(bg, pair.alpha[themeName]);

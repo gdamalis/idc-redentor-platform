@@ -13,6 +13,15 @@ const COMPONENTS_DIR = path.join(__dirname, "components");
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
 const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
+const USE_CLIENT_DIRECTIVE = /^\s*["']use client["'];?/m;
+
+function componentDirs(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((entry) => {
+    const abs = path.join(dir, entry);
+    return statSync(abs).isDirectory() && existsSync(path.join(abs, "index.ts"));
+  });
+}
 
 function componentSourceFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -41,10 +50,8 @@ function matchesIn(file: string, re: RegExp): string[] {
 }
 
 describe("@idcr/ui design-token invariants", () => {
-  it("scans a non-empty primitives tree", () => {
-    expect(componentSourceFiles(COMPONENTS_DIR).length).toBeGreaterThanOrEqual(
-      14,
-    );
+  it("ships all 20 primitive directories", () => {
+    expect(componentDirs(COMPONENTS_DIR).length).toBeGreaterThanOrEqual(20);
   });
 
   it("never uses text-destructive as foreground text", () => {
@@ -54,10 +61,26 @@ describe("@idcr/ui design-token invariants", () => {
     expect(hits).toEqual([]);
   });
 
-  it("Notice uses semantic feedback tokens, not raw palette classes", () => {
-    const noticePath = path.join(COMPONENTS_DIR, "notice/Notice.tsx");
-    expect(existsSync(noticePath)).toBe(true);
-    expect(matchesIn(noticePath, RAW_FEEDBACK_PALETTE)).toEqual([]);
+  it("Notice and Badge use semantic feedback tokens, not raw palette classes", () => {
+    for (const rel of ["notice/Notice.tsx", "badge/Badge.tsx"]) {
+      const filePath = path.join(COMPONENTS_DIR, rel);
+      expect(existsSync(filePath), rel).toBe(true);
+      expect(matchesIn(filePath, RAW_FEEDBACK_PALETTE)).toEqual([]);
+    }
+  });
+
+  it("keeps root barrel and pure presentation primitives RSC-safe (no use client)", () => {
+    const rscFiles = [
+      path.join(__dirname, "index.ts"),
+      path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
+      path.join(COMPONENTS_DIR, "pagination/Pagination.tsx"),
+      path.join(COMPONENTS_DIR, "sidebar/Sidebar.tsx"),
+    ];
+    for (const filePath of rscFiles) {
+      expect(existsSync(filePath), filePath).toBe(true);
+      const source = readFileSync(filePath, "utf8");
+      expect(source, filePath).not.toMatch(USE_CLIENT_DIRECTIVE);
+    }
   });
 
   it("declares sideEffects in package.json so consumers tree-shake unused primitives", () => {
