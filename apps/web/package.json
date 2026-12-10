@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build": "next build $([ \"$ANALYZE\" = true ] && echo --experimental-analyze)",
+    "analyze": "next experimental-analyze",
     "start": "next start",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
