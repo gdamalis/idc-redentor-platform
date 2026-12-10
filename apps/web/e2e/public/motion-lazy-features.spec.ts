@@ -12,13 +12,28 @@ import { expect, test, type Page } from "@playwright/test";
 
 type Locale = "es-AR" | "en-US";
 const LOCALES: Locale[] = ["es-AR", "en-US"];
+/** Accessible name of the sermon audio player's play button (Sermons.play in the locale files). */
+const PLAY_BUTTON_NAME: Record<Locale, string> = {
+  "es-AR": "Reproducir",
+  "en-US": "Play",
+};
+
+/**
+ * Console errors that are environmental noise, not motion regressions. Vercel injects its
+ * feedback toolbar (vercel.live) into every deployment and the site CSP blocks it, which logs
+ * one console error per page. Uncaught `pageerror`s are never filtered.
+ */
+const IGNORED_CONSOLE_ERRORS = [/vercel\.live/i];
 
 /** Collects uncaught page errors and console errors for the lifetime of a page. */
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
   page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
+    if (msg.type() !== "error") return;
+    const text = msg.text();
+    if (IGNORED_CONSOLE_ERRORS.some((re) => re.test(text))) return;
+    errors.push(`console: ${text}`);
   });
   return errors;
 }
@@ -151,10 +166,10 @@ for (const locale of LOCALES) {
       const player = page.locator("audio");
       test.skip((await player.count()) === 0, "First sermon has no audio");
       await expect(
-        page
-          .getByRole("button")
-          .filter({ has: page.locator("svg") })
-          .first(),
+        page.getByRole("button", {
+          name: PLAY_BUTTON_NAME[locale],
+          exact: true,
+        }),
       ).toBeVisible();
       expect(errors).toEqual([]);
     });
