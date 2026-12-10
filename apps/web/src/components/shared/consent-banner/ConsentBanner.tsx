@@ -1,31 +1,21 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@idcr/ui";
-import {
-  getConsentPreference,
-  setConsentPreference,
-  updateGtagConsent,
-} from "@src/lib/consent";
-
-const emptySubscribe = () => () => {};
+import { setConsentPreference, updateGtagConsent } from "@src/lib/consent";
+import { useConsentPreference } from "@src/hooks/use-consent-preference";
 
 export function ConsentBanner() {
   const t = useTranslations("Consent");
   const [dismissed, setDismissed] = useState(false);
 
-  // Read consent from localStorage synchronously via useSyncExternalStore.
-  // Server snapshot returns "pending" (hides banner during SSR).
-  // Client snapshot reads localStorage: null = no preference, "granted"/"denied" = saved.
-  const savedPreference = useSyncExternalStore(
-    emptySubscribe,
-    () => getConsentPreference(),
-    () => "pending" as const,
-  );
+  // "pending" on the server (hides the banner during SSR); null = no choice yet.
+  const savedPreference = useConsentPreference();
 
-  // Side effect only: apply saved consent for returning visitors
+  // Apply the stored choice to gtag once per value change: covers returning
+  // visitors and a fresh Accept/Decline (the store update re-renders us).
   useEffect(() => {
     if (savedPreference === "granted" || savedPreference === "denied") {
       updateGtagConsent(savedPreference);
@@ -34,13 +24,11 @@ export function ConsentBanner() {
 
   const handleAccept = () => {
     setConsentPreference("granted");
-    updateGtagConsent("granted");
     setDismissed(true);
   };
 
   const handleDecline = () => {
     setConsentPreference("denied");
-    updateGtagConsent("denied");
     setDismissed(true);
   };
 

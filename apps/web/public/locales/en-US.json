@@ -22,7 +22,8 @@
   "Connect": {
     "header-title": "Come to <highlight>Meet Us</highlight>",
     "header-subtitle": "We would love to meet you! Join us for worship, fellowship, and grow together in faith.",
-    "map-title": "Location map of Redentor Church of Christ"
+    "map-title": "Location map of Redentor Church of Christ",
+    "map-open-link": "Open in Google Maps"
   },
   "Community": {
     "header-title": "Our <highlight>Community</highlight>",
