@@ -16,6 +16,8 @@
  * in the PDF. See docs/architecture/predica-pdf-mirrors-post.md.
  */
 
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 /** A single content block in the writer's simplified body representation. */
@@ -266,13 +268,13 @@ export function buildPdfHtml(
 
     /* ── Brand palette ── */
     :root {
-      --color-primary:    #0070B3;
-      --color-sand:       #EBE2D6;
-      --color-slate:      #0F1729;
-      --color-bg:         #FFFFFF;
-      --color-muted:      #647488;
-      --color-border:     #E2E8F0;
-      --color-accent:     #C05A2A; /* warm terracotta for verse / quote accent */
+      --color-primary:    ${BRAND_COLORS.primary};
+      --color-sand:       ${BRAND_COLORS.secondary};
+      --color-slate:      ${BRAND_COLORS.foreground};
+      --color-bg:         ${BRAND_COLORS.card};
+      --color-muted:      ${BRAND_COLORS.mutedForeground};
+      --color-border:     ${BRAND_COLORS.border};
+      --color-accent:     ${BRAND_COLORS.terracotta};
     }
 
     /* ── Base ── */
@@ -283,7 +285,7 @@ export function buildPdfHtml(
       padding: 0;
       background: var(--color-bg);
       color: var(--color-slate);
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       font-size: 10.5pt;
       line-height: 1.65;
       -webkit-print-color-adjust: exact;
@@ -292,7 +294,7 @@ export function buildPdfHtml(
 
     /* ── Headings ── */
     h1, h2, h3 {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       margin: 0 0 0.5em;
       line-height: 1.2;
     }
@@ -318,14 +320,14 @@ export function buildPdfHtml(
     }
 
     .logo-fallback {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       font-size: 14pt;
       color: var(--color-primary);
       margin-bottom: 1.5em;
     }
 
     .eyebrow {
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       font-size: 8pt;
       font-weight: 500;
       letter-spacing: 0.12em;
@@ -369,7 +371,7 @@ export function buildPdfHtml(
       margin: 0.8em 0;
       padding: 0.4em 0.95em;
       font-style: italic;
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       color: var(--color-slate);
       break-inside: avoid;
     }
