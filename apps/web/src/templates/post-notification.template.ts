@@ -1,12 +1,13 @@
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
 import type { BroadcastLocale } from "@src/service/broadcast/types";
 
 /** Inner body only — wrapped by the "broadcast" chrome in sendBroadcast. */
 export const POST_NOTIFICATION_TEMPLATE = `
-<h1 style="margin:0 0 12px;font-size:22px;color:#111;">{{title}}</h1>
+<h1 style="margin:0 0 12px;font-family:${BRAND_FONTS.serif};font-size:22px;color:${BRAND_COLORS.foreground};">{{title}}</h1>
 {{imageBlock}}
-<p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#444;">{{excerpt}}</p>
+<p style="margin:0 0 20px;font-family:${BRAND_FONTS.sans};font-size:16px;line-height:1.6;color:${BRAND_COLORS.foreground};">{{excerpt}}</p>
 <p style="margin:0;">
-  <a href="{{ctaUrl}}" style="display:inline-block;background:#2563EB;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">{{ctaLabel}}</a>
+  <a href="{{ctaUrl}}" style="display:inline-block;background:${BRAND_COLORS.primary};color:${BRAND_COLORS.primaryForeground};font-family:${BRAND_FONTS.sans};text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">{{ctaLabel}}</a>
 </p>
 `;
 

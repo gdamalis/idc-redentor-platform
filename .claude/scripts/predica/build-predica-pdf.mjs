@@ -66,8 +66,8 @@
  * ── Branding ─────────────────────────────────────────────────────────────────
  *
  * Fonts:   Playfair Display (headings) + Outfit (body) via Google Fonts.
- * Palette: primary #0070B3 · sand #EBE2D6 · slate #0F1729 · bg #FFFFFF
- *          muted #647488 · border #E2E8F0 · accent (terracotta) #C05A2A
+ * Palette: primary #0059B3 · sand #EDE7DE · slate #0F1729 · bg #FFFFFF
+ *          muted #64748B · border #E2E8F0 · accent (terracotta) #C05A2A
  * Logo:    public/assets/img/redentor_logo.png inlined as a base64 data URI.
  * Page:    A4, margin 18mm top/bottom × 17mm left/right.
  */
@@ -118,6 +118,25 @@ export function formatSermonDate(dateStr, locale) {
     timeZone: "UTC",
   }).format(date);
 }
+
+/**
+ * Mirrored from `packages/ui/src/brand.ts` (locked by
+ * `apps/web/src/utils/predica/brand.parity.test.ts`).
+ */
+const BRAND_COLORS = {
+  primary: "#0059B3",
+  secondary: "#EDE7DE",
+  foreground: "#0F1729",
+  card: "#FFFFFF",
+  mutedForeground: "#64748B",
+  border: "#E2E8F0",
+  terracotta: "#C05A2A",
+};
+
+const BRAND_FONTS = {
+  sans: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
+  serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
+};
 
 /** @type {Record<string, Record<string, string>>} */
 const LABELS = {
@@ -266,13 +285,13 @@ export function buildPdfHtml(localeData, common, locale, version) {
 
     /* ── Brand palette ── */
     :root {
-      --color-primary:    #0070B3;
-      --color-sand:       #EBE2D6;
-      --color-slate:      #0F1729;
-      --color-bg:         #FFFFFF;
-      --color-muted:      #647488;
-      --color-border:     #E2E8F0;
-      --color-accent:     #C05A2A;
+      --color-primary:    ${BRAND_COLORS.primary};
+      --color-sand:       ${BRAND_COLORS.secondary};
+      --color-slate:      ${BRAND_COLORS.foreground};
+      --color-bg:         ${BRAND_COLORS.card};
+      --color-muted:      ${BRAND_COLORS.mutedForeground};
+      --color-border:     ${BRAND_COLORS.border};
+      --color-accent:     ${BRAND_COLORS.terracotta};
     }
 
     /* ── Base ── */
@@ -283,7 +302,7 @@ export function buildPdfHtml(localeData, common, locale, version) {
       padding: 0;
       background: var(--color-bg);
       color: var(--color-slate);
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       font-size: 10.5pt;
       line-height: 1.65;
       -webkit-print-color-adjust: exact;
@@ -292,7 +311,7 @@ export function buildPdfHtml(localeData, common, locale, version) {
 
     /* ── Headings ── */
     h1, h2, h3 {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       margin: 0 0 0.5em;
       line-height: 1.2;
     }
@@ -318,14 +337,14 @@ export function buildPdfHtml(localeData, common, locale, version) {
     }
 
     .logo-fallback {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       font-size: 14pt;
       color: var(--color-primary);
       margin-bottom: 1.5em;
     }
 
     .eyebrow {
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       font-size: 8pt;
       font-weight: 500;
       letter-spacing: 0.12em;
@@ -369,7 +388,7 @@ export function buildPdfHtml(localeData, common, locale, version) {
       margin: 0.8em 0;
       padding: 0.4em 0.95em;
       font-style: italic;
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       color: var(--color-slate);
       break-inside: avoid;
     }

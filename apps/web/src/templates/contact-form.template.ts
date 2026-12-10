@@ -1,4 +1,4 @@
-import { LOGO } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_FONTS, LOGO } from "@idcr/ui";
 
 export const CONTACT_FORM_TEMPLATE = `
 <!DOCTYPE html>
@@ -7,25 +7,27 @@ export const CONTACT_FORM_TEMPLATE = `
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{subject}}</title>
-    <style> 
+    <style>
       body {
-        font-family: "Trebuchet MS", Arial, sans-serif;
+        font-family: ${BRAND_FONTS.sans};
         line-height: 1.6;
-        color: #333333;
-        background-color: #f9f9f9;
+        color: ${BRAND_COLORS.foreground};
+        background-color: ${BRAND_COLORS.background};
         margin: 0;
         padding: 0;
       }
       .email-container {
         max-width: 600px;
         margin: 0 auto;
-        background-color: #ffffff;
+        background-color: ${BRAND_COLORS.card};
+        border: 1px solid ${BRAND_COLORS.border};
         border-radius: 8px;
         overflow: hidden;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
       }
       .email-header {
-        background-color: #2563EB;
+        background-color: ${BRAND_COLORS.primary};
+        color: ${BRAND_COLORS.primaryForeground};
         padding: 24px;
         text-align: center;
       }
@@ -35,22 +37,34 @@ export const CONTACT_FORM_TEMPLATE = `
       }
       .email-content {
         padding: 32px 24px;
+        color: ${BRAND_COLORS.foreground};
       }
       .email-footer {
-        background-color: #f3f4f6;
+        background-color: ${BRAND_COLORS.muted};
+        border-top: 1px solid ${BRAND_COLORS.border};
         padding: 16px 24px;
         text-align: center;
         font-size: 14px;
-        color: #6b7280;
+        color: ${BRAND_COLORS.subtleForeground};
       }
       h1 {
-        color: black;
+        font-family: ${BRAND_FONTS.serif};
+        color: ${BRAND_COLORS.foreground};
         margin-top: 0;
         font-size: 24px;
         font-weight: bold;
       }
+      h3 {
+        font-family: ${BRAND_FONTS.serif};
+        color: ${BRAND_COLORS.foreground};
+      }
+      a {
+        color: ${BRAND_COLORS.primary};
+      }
       .message-box {
-        background-color: #f3f4f6;
+        background-color: ${BRAND_COLORS.muted};
+        border: 1px solid ${BRAND_COLORS.border};
+        color: ${BRAND_COLORS.foreground};
         border-radius: 6px;
         padding: 16px;
         margin-top: 24px;
@@ -61,7 +75,7 @@ export const CONTACT_FORM_TEMPLATE = `
       }
       .field-label {
         font-weight: 600;
-        color: #4b5563;
+        color: ${BRAND_COLORS.subtleForeground};
       }
       @media only screen and (max-width: 600px) {
         .email-container {
@@ -78,7 +92,7 @@ export const CONTACT_FORM_TEMPLATE = `
     <div class="email-container">
       <div class="email-header">
         <img
-          src="{{baseUrl}}${LOGO.default}"
+          src="{{baseUrl}}${LOGO.light}"
           alt="Logo de Iglesia de Cristo Redentor"
         />
       </div>

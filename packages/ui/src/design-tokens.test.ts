@@ -72,6 +72,7 @@ describe("@idcr/ui design-token invariants", () => {
   it("keeps root barrel and pure presentation primitives RSC-safe (no use client)", () => {
     const rscFiles = [
       path.join(__dirname, "index.ts"),
+      path.join(__dirname, "brand.ts"),
       path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
       path.join(COMPONENTS_DIR, "pagination/Pagination.tsx"),
       path.join(COMPONENTS_DIR, "sidebar/Sidebar.tsx"),

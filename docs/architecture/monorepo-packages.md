@@ -50,19 +50,23 @@ export, no default export:
 "sideEffects": ["./src/tokens.css"]
 ```
 
-- `.` → `cn()`, `LOGO` (typed path constants, §5), and all **20 shared UI primitives** (completing
-  all 14 ICR-18 system primitives + 6 companion primitives across ICR-241 and ICR-242 in
-  folder+barrel layout under `packages/ui/src/components/`): `Button`, `Input`, `Textarea`, `Label`,
-  `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`,
-  `Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, and `Sidebar`. The
-  root barrel (`src/index.ts`) carries **no** `"use client"` directive — only interactive Radix
-  modules (`Label`, `Checkbox`, `Select`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`,
-  `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip`) carry `"use client"` — so Server Components
-  can import stateless primitives (`Button`, `Input`, `Textarea`, `Field`, `Card`, `Table`,
-  `Notice`, `Badge`, `Pagination`, structural `Sidebar` containers/items, `cn`, `LOGO`) directly.
-  Declares `peerDependencies` on `react` / `react-dom`, owns the shared Radix/CVA/Lucide runtime
-  dependencies, and runs ESLint (`@idcr/config/eslint.base.mjs`) plus Vitest (`jsdom` +
-  `@testing-library/react` + `@testing-library/jest-dom/vitest`).
+- `.` → `cn()`, `LOGO` (typed path constants, §5), `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, and
+  `BRAND_FONTS` (plus `BrandColorKey` / `BrandFontKey` — the RSC-safe hex/font mirror of
+  `tokens.css` for HTML emails, sermon PDFs, and featured cards, added in ICR-243), and all **20
+  shared UI primitives** (completing all 14 ICR-18 system primitives + 6 companion primitives across
+  ICR-241 and ICR-242 in folder+barrel layout under `packages/ui/src/components/`): `Button`,
+  `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`,
+  `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`,
+  `SegmentedToggle`, and `Sidebar`. The root barrel (`src/index.ts`) carries **no** `"use client"`
+  directive — only interactive Radix modules (`Label`, `Checkbox`, `Select`, `Dialog`,
+  `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Avatar`, `Tabs`, `SegmentedToggle`,
+  `SidebarTooltip`) carry `"use client"` — so Server Components can import stateless primitives and
+  brand tokens (`Button`, `Input`, `Textarea`, `Field`, `Card`, `Table`, `Notice`, `Badge`,
+  `Pagination`, structural `Sidebar` containers/items, `cn`, `LOGO`, `BRAND_COLORS`,
+  `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`) directly. Declares `peerDependencies` on `react` /
+  `react-dom`, owns the shared Radix/CVA/Lucide runtime dependencies, and runs ESLint
+  (`@idcr/config/eslint.base.mjs`) plus Vitest (`jsdom` + `@testing-library/react` +
+  `@testing-library/jest-dom/vitest`).
 - `./tokens.css` → the brand `@theme`/`:root`/`.dark` block moved verbatim out of
   `apps/web/src/app/globals.css` (§7) and expanded with derived/feedback tokens in ICR-240.
 
@@ -187,8 +191,10 @@ The six PNG files themselves live only in `apps/web/public/assets/img/`. Two con
 **absolute URL to a real served file**, not a component or a bundler-resolved import: OG/Twitter
 social cards (`lib/metadata.ts`, `lib/sermonMetadata.ts`) and the email templates
 (`src/templates/contact-form.template.ts`, `broadcast.template.ts`, both plain HTML strings with a
-`{{baseUrl}}` placeholder). Neither can resolve a package import at the point they need the URL, so
-a real file has to exist under the requesting app's own `public/`.
+`{{baseUrl}}` placeholder — both email headers render `LOGO.light` over the `#0059B3` primary-blue
+background for legibility, since `LOGO.default` is a blue wordmark on transparent). Neither can
+resolve a package import at the point they need the URL, so a real file has to exist under the
+requesting app's own `public/`.
 
 **Vercel Blob was explicitly considered and rejected** for a shared logo store: `public/` is
 _already_ served from Vercel's edge CDN, so Blob would buy no speed or availability, while adding
