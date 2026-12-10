@@ -46,7 +46,8 @@ export, no default export:
 "exports": {
   ".": "./src/index.ts",
   "./tokens.css": "./src/tokens.css"
-}
+},
+"sideEffects": ["./src/tokens.css"]
 ```
 
 - `.` → `cn()`, `LOGO` (typed path constants, §5), and the **14 core shared UI primitives**
@@ -89,8 +90,13 @@ Both `apps/web/next.config.ts` and `apps/admin/next.config.ts` include `"@idcr/c
 ## 2. Why `@idcr/ui` ships raw source, not a build
 
 `@idcr/ui` has **no build step and no `dist/`** — nothing for Turbo to sequence ahead of
-`apps/web`'s build. `apps/web/next.config.ts` opts it into `transpilePackages: ["@idcr/ui"]`, and
-resolution is split across two toolchains that each already handle raw workspace source for free:
+`apps/web`'s or `apps/admin`'s build. Both `apps/web/next.config.ts` and `apps/admin/next.config.ts`
+opt it into `transpilePackages: ["@idcr/content", "@idcr/ui"]` and
+`experimental: { optimizePackageImports: ["@idcr/ui"] }`, while `packages/ui/package.json` declares
+`"sideEffects": ["./src/tokens.css"]` so ESM tree-shaking drops unused primitive modules and their
+Radix UI dependencies from the raw-source barrel (keeping admin-only overlays/selects out of
+`apps/web`'s client bundle) while preserving `@idcr/ui/tokens.css`. Resolution is split across two
+toolchains that each already handle raw workspace source for free:
 
 - **TypeScript** resolves it because `tsconfig.base.json` sets `moduleResolution: "bundler"`,
   which reads the package's `exports` map directly and lands on `./src/index.ts` — no `types`

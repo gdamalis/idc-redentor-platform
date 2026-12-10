@@ -34,6 +34,35 @@ describe("Checkbox", () => {
 
     expect(checkbox).toHaveAttribute("data-state", "indeterminate");
     expect(checkbox).toBeDisabled();
+    expect(checkbox.querySelector("svg.lucide-minus")).not.toBeNull();
+  });
+
+  it("renders the indeterminate minus icon for uncontrolled defaultChecked='indeterminate'", async () => {
+    const user = userEvent.setup();
+    render(
+      <Checkbox
+        aria-label="Parcial no controlado"
+        defaultChecked="indeterminate"
+      />,
+    );
+    const checkbox = screen.getByRole("checkbox", {
+      name: "Parcial no controlado",
+    });
+
+    expect(checkbox).toHaveAttribute("data-state", "indeterminate");
+    const minusIcon = checkbox.querySelector("svg.lucide-minus");
+    expect(minusIcon).not.toBeNull();
+    expect(minusIcon?.getAttribute("class")).toContain(
+      "group-data-[state=indeterminate]:block",
+    );
+    const checkIcon = checkbox.querySelector("svg.lucide-check");
+    expect(checkIcon).not.toBeNull();
+    expect(checkIcon?.getAttribute("class")).toContain(
+      "group-data-[state=checked]:block",
+    );
+
+    await user.click(checkbox);
+    expect(checkbox).toHaveAttribute("data-state", "checked");
   });
 
   it("associates an optional label with explicit or auto-generated id", async () => {

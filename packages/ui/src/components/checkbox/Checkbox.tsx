@@ -15,7 +15,7 @@ export interface CheckboxProps extends React.ComponentPropsWithoutRef<
 const Checkbox = React.forwardRef<
   React.ComponentRef<typeof CheckboxPrimitive.Root>,
   CheckboxProps
->(({ className, label, id, checked, ...props }, ref) => {
+>(({ className, label, id, ...props }, ref) => {
   const generatedId = React.useId();
   const resolvedId = id ?? (label ? generatedId : undefined);
 
@@ -23,7 +23,6 @@ const Checkbox = React.forwardRef<
     <CheckboxPrimitive.Root
       ref={ref}
       id={resolvedId}
-      checked={checked}
       className={cn(
         "group inline-flex size-8 max-md:size-11 pointer-coarse:size-11 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
         className,
@@ -32,11 +31,14 @@ const Checkbox = React.forwardRef<
     >
       <span className="flex size-4 items-center justify-center rounded border border-input bg-background shadow-sm transition-colors group-focus-visible:border-ring group-focus-visible:ring-1 group-focus-visible:ring-ring group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground group-data-[state=indeterminate]:border-primary group-data-[state=indeterminate]:bg-primary group-data-[state=indeterminate]:text-primary-foreground">
         <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
-          {checked === "indeterminate" ? (
-            <Minus className="size-3.5" aria-hidden="true" />
-          ) : (
-            <Check className="size-3.5" aria-hidden="true" />
-          )}
+          <Minus
+            className="hidden size-3.5 group-data-[state=indeterminate]:block"
+            aria-hidden="true"
+          />
+          <Check
+            className="hidden size-3.5 group-data-[state=checked]:block"
+            aria-hidden="true"
+          />
         </CheckboxPrimitive.Indicator>
       </span>
     </CheckboxPrimitive.Root>

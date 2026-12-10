@@ -7,6 +7,9 @@
     ".": "./src/index.ts",
     "./tokens.css": "./src/tokens.css"
   },
+  "sideEffects": [
+    "./src/tokens.css"
+  ],
   "scripts": {
     "lint": "eslint .",
     "type-check": "tsc --noEmit",

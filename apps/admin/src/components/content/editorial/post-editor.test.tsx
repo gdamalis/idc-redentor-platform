@@ -333,6 +333,10 @@ describe("PostEditor", () => {
 
     await user.click(screen.getByRole("button", { name: "Publicar" }));
     const seoInput = await screen.findByLabelText(/Título para buscadores/);
+    await waitFor(() => {
+      expect(seoInput.closest("details")).toHaveAttribute("open");
+      expect(document.activeElement).toHaveAttribute("tabindex", "-1");
+    });
     expect(seoInput).toBeVisible();
 
     await user.type(seoInput, "Mi SEO");
@@ -424,5 +428,30 @@ describe("PostEditor", () => {
         }),
       );
     });
+  });
+
+  it("maps a legacy empty-string category to the 'Sin categoría' sentinel option", () => {
+    const legacyValues: PostFields = {
+      title: { "es-AR": "Post heredado" },
+      category: "",
+    };
+
+    renderWithIntl(
+      <PostEditor
+        initialStatus="draft"
+        initialValues={legacyValues}
+        initialFeaturedImage={null}
+        initialAuthor={null}
+        initialRelatedPosts={[]}
+        permissions={FULL_PERMS}
+        isTrialMode={false}
+        isPublishEmailsEnabled={false}
+      />,
+    );
+
+    const categoryTrigger = screen.getByRole("combobox", {
+      name: "Categoría",
+    });
+    expect(categoryTrigger).toHaveTextContent("Sin categoría");
   });
 });

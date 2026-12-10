@@ -59,4 +59,12 @@ describe("@idcr/ui design-token invariants", () => {
     expect(existsSync(noticePath)).toBe(true);
     expect(matchesIn(noticePath, RAW_FEEDBACK_PALETTE)).toEqual([]);
   });
+
+  it("declares sideEffects in package.json so consumers tree-shake unused primitives", () => {
+    const pkgPath = path.join(__dirname, "../package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+      sideEffects?: unknown;
+    };
+    expect(pkg.sideEffects).toEqual(["./src/tokens.css"]);
+  });
 });

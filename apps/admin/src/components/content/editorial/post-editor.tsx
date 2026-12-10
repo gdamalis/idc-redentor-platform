@@ -525,7 +525,11 @@ export function PostEditor({
               error={getError("category")}
             >
               <Select
-                value={values.category ?? "__none__"}
+                value={
+                  values.category && values.category.length > 0
+                    ? values.category
+                    : "__none__"
+                }
                 disabled={readOnly}
                 onValueChange={(next) =>
                   form.setField(
