@@ -1,3 +1,11 @@
+import {
+  Sidebar as UiSidebar,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarItem,
+  SidebarItemLabel,
+  SidebarNav,
+} from "@idcr/ui";
 import { NavLink } from "@src/components/shell/nav-link";
 import { getTranslations } from "next-intl/server";
 import type { NavItem } from "@src/components/shell/nav-items";
@@ -11,32 +19,27 @@ export async function Sidebar({
   const tNav = await getTranslations("nav");
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
-      <div className="flex h-14 flex-col justify-center border-b border-sidebar-border px-4">
+    <UiSidebar className="hidden md:flex">
+      <SidebarHeader>
         <span className="font-serif text-base font-bold leading-tight">
           {tShell("appName")}
         </span>
-        <span className="text-xs leading-tight text-sidebar-foreground/70">
+        <span className="text-xs leading-tight text-muted-foreground">
           {tShell("tagline")}
         </span>
-      </div>
-      <nav
-        aria-label={tShell("mainNavigation")}
-        className="flex-1 space-y-1 overflow-y-auto p-3"
-      >
-        {items.map(({ href, labelKey, icon: Icon }) => (
-          <NavLink
-            key={href}
-            href={href}
-            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors"
-            activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-            inactiveClassName="text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {tNav(labelKey)}
-          </NavLink>
-        ))}
-      </nav>
-    </aside>
+      </SidebarHeader>
+      <SidebarNav aria-label={tShell("mainNavigation")}>
+        <SidebarGroup>
+          {items.map(({ href, labelKey, icon: Icon }) => (
+            <SidebarItem key={href} asChild>
+              <NavLink href={href}>
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <SidebarItemLabel>{tNav(labelKey)}</SidebarItemLabel>
+              </NavLink>
+            </SidebarItem>
+          ))}
+        </SidebarGroup>
+      </SidebarNav>
+    </UiSidebar>
   );
 }

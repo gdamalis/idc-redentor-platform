@@ -1,10 +1,34 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { loadMessages } from "@src/i18n/load-messages";
 import { AuthorsListView, type AuthorListRow } from "./authors-list-view";
 
 const esMessages = loadMessages("es-AR");
+const originalImage = globalThis.Image;
+
+function installImageStub() {
+  globalThis.Image = function MockImage() {
+    let currentSrc = "";
+    const instance = {
+      complete: false,
+      naturalWidth: 0,
+      crossOrigin: null as string | null,
+      referrerPolicy: "",
+      addEventListener() {},
+      removeEventListener() {},
+      get src() {
+        return currentSrc;
+      },
+      set src(value: string) {
+        currentSrc = value;
+        instance.complete = true;
+        instance.naturalWidth = value ? 100 : 0;
+      },
+    };
+    return instance;
+  } as unknown as typeof Image;
+}
 
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => {
@@ -29,18 +53,6 @@ vi.mock("next-intl/server", () => ({
   },
 }));
 
-vi.mock("next/image", () => ({
-  default: ({
-    src,
-    alt,
-    className,
-  }: {
-    src: string;
-    alt: string;
-    className?: string;
-  }) => <img src={src} alt={alt} className={className} />,
-}));
-
 vi.mock("@src/i18n/routing", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
     <a href={href} {...rest}>
@@ -50,6 +62,14 @@ vi.mock("@src/i18n/routing", () => ({
 }));
 
 describe("AuthorsListView (C3)", () => {
+  beforeEach(() => {
+    installImageStub();
+  });
+
+  afterEach(() => {
+    globalThis.Image = originalImage;
+  });
+
   const sampleRows: AuthorListRow[] = [
     {
       id: "64b000000000000000000031",
@@ -85,7 +105,10 @@ describe("AuthorsListView (C3)", () => {
       "/content/authors/new",
     );
     expect(screen.getAllByAltText("Foto de Ana").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("JP").length).toBeGreaterThan(0);
+    const fallbacks = screen.getAllByText("JP");
+    expect(fallbacks.length).toBeGreaterThan(0);
+    expect(fallbacks[0]!.className).toContain("bg-primary/12");
+    expect(fallbacks[0]!.className).toContain("text-primary");
     expect(screen.getAllByText("Publicado").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Borrador").length).toBeGreaterThan(0);
   });
