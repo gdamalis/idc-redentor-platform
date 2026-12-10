@@ -185,6 +185,14 @@ itself):
 | `ActionMenu` focus: `destructive-text` on `destructive`/.1, over `popover`                 | 5.511:1       | 5.822:1       | pass                                            |
 | Ghost hover: `destructive-text` on `accent`                                                | 5.960:1       | 4.861:1       | pass — needed the 68%L lift (§3a)               |
 
+**ICR-242 additions.** Verified pairs for the completed primitive catalog (`Badge`, `Avatar`, `Sidebar`), enforced by `packages/ui/src/tokens.test.ts` without modifying `tokens.css`:
+
+| Pair                                                                                                            | Light              | Dark               | Status                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `Badge` gold: `status-occ-fg` on `gold`/0.12 (light) / `gold` on `gold`/0.15 (dark), over `card` / `background` | 4.88 / 4.68        | 5.07 / 5.47        | pass — light `--gold` is graphical-only (3.64:1 on `--card`), so light text pairs the same `35°` hue `--status-occ-fg` |
+| `Avatar` fallback: `primary` on `primary`/0.12, over `card` / `background` / `sidebar`                          | 5.64 / 5.41 / 5.42 | 4.71 / 5.08 / 5.06 | pass                                                                                                                   |
+| `Sidebar` tagline: `muted-foreground` on `sidebar`                                                              | 4.55:1             | 6.91:1             | pass — upgrades `apps/admin` sidebar tagline from `text-sidebar-foreground/70` (4.26:1 light)                          |
+
 Status-chip dots use the fg token, so their 3:1 is covered by the fg-on-bg rows. Feedback borders are
 decorative (the wash, icon and text identify a `Notice` or chip), so WCAG 1.4.11 does not gate them.
 
@@ -265,17 +273,21 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
 `apps/web`-only next-intl namespaces — moving them into `@idcr/ui` would drag those dependencies into
 a package `apps/admin` also consumes. Only presentation-neutral primitives cross the boundary.
 
-**Current reality (updated after ICR-241):** `packages/ui` now ships the **14 core shared primitives**
-in folder+barrel layout (`Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`,
-`Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`) alongside
-`cn()`, `LOGO`, and `tokens.css`, with an RSC-safe barrel (`packages/ui/src/index.ts` carries no
-`"use client"` directive; only interactive Radix modules carry `"use client"`).
-`apps/admin/src/components/ui/` has been **deleted completely** (all ~148 import sites migrated to
-`@idcr/ui`). In `apps/web/src/components/ui/`, the five duplicated core primitives (`button/`,
-`input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) have been removed and repointed to `@idcr/ui`;
-web-only/deferred primitives (`form.tsx`, `toast.tsx`/`toaster.tsx`, `dropdown/`, `divider/`,
-`typography/`, `container/`, `icon-card/`, `section-header/`, `LoadingSpinner.tsx`) remain in
-`apps/web` pending `ICR-37` and follow-up `P-ICR-6` tickets.
+**Current reality (updated after ICR-242):** `packages/ui` now ships all **20 shared primitives**
+(all 14 ICR-18 system primitives + 6 companion primitives: `Button`, `Input`, `Textarea`, `Label`,
+`Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`,
+`Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, `Sidebar`) in
+folder+barrel layout alongside `cn()`, `LOGO`, and `tokens.css`, with an RSC-safe barrel
+(`packages/ui/src/index.ts` carries no `"use client"` directive; pure presentation primitives
+including `Badge`, `Pagination`, and structural `Sidebar` containers stay RSC-safe while only
+interactive Radix modules such as `Avatar`, `Tabs`, `SegmentedToggle`, and `SidebarTooltip` carry
+`"use client"`). `apps/admin/src/components/ui/` has been **deleted completely** and inline admin
+status/meta/error pills, author avatars, entry-editor locale tabs, and the desktop sidebar now
+compose `@idcr/ui` primitives. In `apps/web/src/components/ui/`, the five duplicated core primitives
+(`button/`, `input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) have been removed and repointed to
+`@idcr/ui`; web-only/deferred primitives (`form.tsx`, `toast.tsx`/`toaster.tsx`, `dropdown/`,
+`divider/`, `typography/`, `container/`, `icon-card/`, `section-header/`, `LoadingSpinner.tsx`)
+remain in `apps/web` pending `ICR-37` and follow-up `P-ICR-6` tickets.
 
 ## 5. The migration table
 
@@ -311,20 +323,20 @@ and are imported from `@idcr/ui` across both apps.
 
 **System primitives status** (design-system artifacts under `tasks/specs/design-system/primitives/`):
 
-| Primitive       | Status / Source                                                      | Radix dep                                                                 |
-| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Table           | **Shipped in `@idcr/ui` (ICR-241)**                                  | — (plain semantic HTML table, no Radix primitive)                         |
-| Dialog          | **Shipped in `@idcr/ui` (ICR-241)** (+ `ConfirmDialog`)              | `@radix-ui/react-dialog` (installed in `packages/ui`)                     |
-| Select          | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-select` (installed in `packages/ui`)                     |
-| Checkbox        | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-checkbox` (installed in `packages/ui`)                   |
-| DropdownMenu    | **Shipped in `@idcr/ui` (ICR-241)** (+ `ActionMenu`)                 | `@radix-ui/react-dropdown-menu` (installed in `packages/ui`)              |
-| Field / Notice  | **Shipped in `@idcr/ui` (ICR-241)** (shared admin/editorial helpers) | — (`lucide-react` icons on `Notice`)                                      |
-| Tabs            | Pending (follow-up `P-ICR-6`)                                        | `@radix-ui/react-tabs`                                                    |
-| Avatar          | Pending (follow-up `P-ICR-6`)                                        | `@radix-ui/react-avatar`                                                  |
-| Badge           | Pending (follow-up `P-ICR-6`)                                        | — (variant-only, no Radix primitive)                                      |
-| Pagination      | Pending (follow-up `P-ICR-6`; compose from `Button`)                 | —                                                                         |
-| SegmentedToggle | Pending (follow-up `P-ICR-6`; compose from `Button`/`toggle-group`)  | `@radix-ui/react-toggle-group` (optional)                                 |
-| Sidebar         | Pending (follow-up `P-ICR-6`)                                        | `@radix-ui/react-tooltip` (already installed in `packages/ui` by ICR-241) |
+| Primitive       | Status / Source                                                      | Radix dep                                                                       |
+| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Table           | **Shipped in `@idcr/ui` (ICR-241)**                                  | — (plain semantic HTML table, no Radix primitive)                               |
+| Dialog          | **Shipped in `@idcr/ui` (ICR-241)** (+ `ConfirmDialog`)              | `@radix-ui/react-dialog` (installed in `packages/ui`)                           |
+| Select          | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-select` (installed in `packages/ui`)                           |
+| Checkbox        | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-checkbox` (installed in `packages/ui`)                         |
+| DropdownMenu    | **Shipped in `@idcr/ui` (ICR-241)** (+ `ActionMenu`)                 | `@radix-ui/react-dropdown-menu` (installed in `packages/ui`)                    |
+| Field / Notice  | **Shipped in `@idcr/ui` (ICR-241)** (shared admin/editorial helpers) | — (`lucide-react` icons on `Notice`)                                            |
+| Tabs            | **Shipped in `@idcr/ui` (ICR-242)**                                  | `@radix-ui/react-tabs` (installed in `packages/ui`)                             |
+| Avatar          | **Shipped in `@idcr/ui` (ICR-242)**                                  | `@radix-ui/react-avatar` (installed in `packages/ui`)                           |
+| Badge           | **Shipped in `@idcr/ui` (ICR-242)** (10 variants + optional dot)     | — (variant-only, RSC-safe, no Radix primitive)                                  |
+| Pagination      | **Shipped in `@idcr/ui` (ICR-242)** (composed from `Button`)         | — (RSC-safe; caller-provided localized `labels`)                                |
+| SegmentedToggle | **Shipped in `@idcr/ui` (ICR-242)**                                  | `@radix-ui/react-toggle-group` (installed in `packages/ui`)                     |
+| Sidebar         | **Shipped in `@idcr/ui` (ICR-242)** (RSC layout + tooltip rail)      | `@radix-ui/react-slot` + `@radix-ui/react-tooltip` (installed in `packages/ui`) |
 
 **`Dropdown` and `DropdownMenu` are different components — do not conflate them.** The existing
 `apps/web/src/components/ui/dropdown/Dropdown.tsx` is a Headless-UI `Listbox` single-select form
@@ -370,16 +382,16 @@ contained deprecation.
   directive is dead code; one already existed in `apps/web` and was deleted for exactly this reason
   (`monorepo-packages.md` §4). Don't reintroduce the pattern in `packages/config` either.
 
-- **Radix packages & `peerDependencies` installed in `packages/ui` (ICR-241).**
-  `packages/ui/package.json` now declares `peerDependencies` (`react`, `react-dom`) and ships the
-  shared primitive dependencies (`@radix-ui/react-slot`, `@radix-ui/react-label`,
-  `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-select`,
-  `@radix-ui/react-checkbox`, `@radix-ui/react-tooltip`, `class-variance-authority`, `lucide-react`).
-  Redundant primitive deps were removed from `apps/admin/package.json` (`react-dialog`,
-  `react-dropdown-menu`, `react-slot`, `class-variance-authority`) and `apps/web/package.json`
-  (`react-label`; `apps/web` retains `react-slot`, `react-toast`, and `class-variance-authority`
-  until out-of-scope `form.tsx` and `toast.tsx` migrate). Remaining Radix packages (`react-tabs`,
-  `react-avatar`, `react-toggle-group`) will be added to `packages/ui` when their primitives land.
+- **Radix packages & `peerDependencies` installed in `packages/ui` (ICR-241, ICR-242).**
+  `packages/ui/package.json` declares `peerDependencies` (`react`, `react-dom`) and ships all shared
+  primitive dependencies (`@radix-ui/react-avatar`, `@radix-ui/react-checkbox`,
+  `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-label`,
+  `@radix-ui/react-select`, `@radix-ui/react-slot`, `@radix-ui/react-tabs`,
+  `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `class-variance-authority`,
+  `lucide-react`). Redundant primitive deps were removed from `apps/admin/package.json`
+  (`react-dialog`, `react-dropdown-menu`, `react-slot`, `class-variance-authority`) and
+  `apps/web/package.json` (`react-label`; `apps/web` retains `react-slot`, `react-toast`, and
+  `class-variance-authority` until out-of-scope `form.tsx` and `toast.tsx` migrate).
 
 ## 7. Known defects for the code ticket
 

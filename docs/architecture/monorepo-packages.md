@@ -50,15 +50,19 @@ export, no default export:
 "sideEffects": ["./src/tokens.css"]
 ```
 
-- `.` → `cn()`, `LOGO` (typed path constants, §5), and the **14 core shared UI primitives**
-  (added in ICR-241 in folder+barrel layout under `packages/ui/src/components/`): `Button`, `Input`,
-  `Textarea`, `Label`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`,
-  `ActionMenu`, `Card`, `Table`, and `Notice`. The root barrel (`src/index.ts`) carries **no**
-  `"use client"` directive — only interactive Radix modules carry `"use client"` — so Server
-  Components can import stateless primitives (`Button`, `Input`, `Textarea`, `Field`, `Card`,
-  `Table`, `Notice`, `cn`, `LOGO`) directly. Declares `peerDependencies` on `react` / `react-dom`,
-  owns the shared Radix/CVA/Lucide runtime dependencies, and runs ESLint (`@idcr/config/eslint.base.mjs`)
-  plus Vitest (`jsdom` + `@testing-library/react` + `@testing-library/jest-dom/vitest`).
+- `.` → `cn()`, `LOGO` (typed path constants, §5), and all **20 shared UI primitives** (completing
+  all 14 ICR-18 system primitives + 6 companion primitives across ICR-241 and ICR-242 in
+  folder+barrel layout under `packages/ui/src/components/`): `Button`, `Input`, `Textarea`, `Label`,
+  `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`,
+  `Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, and `Sidebar`. The
+  root barrel (`src/index.ts`) carries **no** `"use client"` directive — only interactive Radix
+  modules (`Label`, `Checkbox`, `Select`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`,
+  `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip`) carry `"use client"` — so Server Components
+  can import stateless primitives (`Button`, `Input`, `Textarea`, `Field`, `Card`, `Table`,
+  `Notice`, `Badge`, `Pagination`, structural `Sidebar` containers/items, `cn`, `LOGO`) directly.
+  Declares `peerDependencies` on `react` / `react-dom`, owns the shared Radix/CVA/Lucide runtime
+  dependencies, and runs ESLint (`@idcr/config/eslint.base.mjs`) plus Vitest (`jsdom` +
+  `@testing-library/react` + `@testing-library/jest-dom/vitest`).
 - `./tokens.css` → the brand `@theme`/`:root`/`.dark` block moved verbatim out of
   `apps/web/src/app/globals.css` (§7) and expanded with derived/feedback tokens in ICR-240.
 
