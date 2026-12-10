@@ -6,7 +6,7 @@ import {
 } from "@lib/content/rich-text";
 import BibleVerse from "@src/components/shared/bible-verse/BibleVerse";
 import { Container } from "@src/components/ui/container";
-import LoadingSpinner from "@src/components/ui/LoadingSpinner";
+import { LoadingSpinner } from "@src/components/ui/loading-spinner";
 import { Typography } from "@src/components/ui/typography";
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
@@ -144,7 +144,7 @@ export const ContactForm = ({ content }: ContactFormProps) => {
                   size="lg"
                 >
                   {isPending ? (
-                    <LoadingSpinner size="sm" className="text-white" />
+                    <LoadingSpinner size="sm" />
                   ) : (
                     content.ctaText
                   )}

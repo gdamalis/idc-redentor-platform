@@ -1,31 +1,35 @@
 "use client";
 
+import { cn } from "@idcr/ui";
 import { useTranslations } from "next-intl";
 
-type LoadingSpinnerProps = {
-  size?: "sm" | "lg";
-  fullScreen?: boolean;
-  className?: string | null;
-};
+export interface LoadingSpinnerProps {
+  readonly size?: "sm" | "lg";
+  readonly fullScreen?: boolean;
+  readonly className?: string | null;
+}
 
-const LoadingSpinner = ({
+export function LoadingSpinner({
   size = "sm",
   fullScreen = false,
-  className = "",
-}: LoadingSpinnerProps) => {
+  className,
+}: LoadingSpinnerProps) {
   const t = useTranslations();
 
-  const fullScreenClasses = fullScreen
-    ? "flex justify-center h-screen items-center"
-    : "";
-
-  const sizeClasses = size === "sm" ? "w-4 h-4" : "w-6 h-6";
-
   return (
-    <div className={`ml-1 ${fullScreenClasses}`}>
+    <div
+      className={cn(
+        "ml-1",
+        fullScreen && "flex justify-center h-screen items-center",
+      )}
+    >
       <svg
         aria-hidden="true"
-        className={`inline mr-2 animate-spin text-white/80 fill-primary/40 ${className} ${sizeClasses}`}
+        className={cn(
+          "inline mr-2 animate-spin text-current/30 fill-current",
+          size === "sm" ? "w-4 h-4" : "w-6 h-6",
+          className,
+        )}
         viewBox="0 0 100 101"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -39,9 +43,7 @@ const LoadingSpinner = ({
           fill="currentFill"
         />
       </svg>
-      <span className="sr-only">{t("status.sr-loading")}...</span>
+      <span className="sr-only">{t("status.sr-loading")}</span>
     </div>
   );
-};
-
-export default LoadingSpinner;
+}

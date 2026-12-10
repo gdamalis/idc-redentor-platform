@@ -2,7 +2,7 @@
 
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { Container } from "@src/components/ui/container";
-import LoadingSpinner from "@src/components/ui/LoadingSpinner";
+import { LoadingSpinner } from "@src/components/ui/loading-spinner";
 import { subscribe, type SubscribeState } from "@src/service/subscribe";
 import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@src/lib/analytics";
