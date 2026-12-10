@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  MotionScope,
+  m,
+  AnimatePresence,
+  useReducedMotion,
+} from "@src/components/ui/motion";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
 import { trackEvent } from "@src/lib/analytics";
 
@@ -147,86 +152,83 @@ export function SermonAudioPlayer({
   const iconExit = shouldReduceMotion ? undefined : { scale: 0 };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4">
-      {/* Hidden native audio element — custom controls handle everything */}
-      <audio
-        ref={audioRef}
-        src={src}
-        preload="metadata"
-        className="hidden"
-      />
+    <MotionScope>
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4">
+        {/* Hidden native audio element — custom controls handle everything */}
+        <audio ref={audioRef} src={src} preload="metadata" className="hidden" />
 
-      {/* Buffering status (screen-reader live region) */}
-      {isBuffering && (
-        <span aria-live="polite" className="sr-only">
-          {t("status.sr-loading" as Parameters<typeof t>[0])}
-        </span>
-      )}
+        {/* Buffering status (screen-reader live region) */}
+        {isBuffering && (
+          <span aria-live="polite" className="sr-only">
+            {t("status.sr-loading" as Parameters<typeof t>[0])}
+          </span>
+        )}
 
-      {/* Controls row */}
-      <div className="flex items-center gap-3">
-        {/* Play / Pause */}
-        <motion.button
-          type="button"
-          onClick={handlePlayPause}
-          aria-label={t(isPlaying ? "pause" : "play")}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            {isPlaying ? (
-              <motion.span
-                key="pause"
-                initial={iconInitial}
-                animate={{ scale: 1 }}
-                exit={iconExit}
-                transition={iconTransition}
-                className="inline-flex"
-              >
-                <PauseIcon className="h-4 w-4" />
-              </motion.span>
-            ) : (
-              <motion.span
-                key="play"
-                initial={iconInitial}
-                animate={{ scale: 1 }}
-                exit={iconExit}
-                transition={iconTransition}
-                className="inline-flex"
-              >
-                <PlayIcon className="h-4 w-4" />
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </motion.button>
+        {/* Controls row */}
+        <div className="flex items-center gap-3">
+          {/* Play / Pause */}
+          <m.button
+            type="button"
+            onClick={handlePlayPause}
+            aria-label={t(isPlaying ? "pause" : "play")}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isPlaying ? (
+                <m.span
+                  key="pause"
+                  initial={iconInitial}
+                  animate={{ scale: 1 }}
+                  exit={iconExit}
+                  transition={iconTransition}
+                  className="inline-flex"
+                >
+                  <PauseIcon className="h-4 w-4" />
+                </m.span>
+              ) : (
+                <m.span
+                  key="play"
+                  initial={iconInitial}
+                  animate={{ scale: 1 }}
+                  exit={iconExit}
+                  transition={iconTransition}
+                  className="inline-flex"
+                >
+                  <PlayIcon className="h-4 w-4" />
+                </m.span>
+              )}
+            </AnimatePresence>
+          </m.button>
 
-        {/* Scrubber */}
-        <input
-          type="range"
-          min={0}
-          max={duration || 0}
-          value={currentTime}
-          step={1}
-          aria-label={t("seek")}
-          onChange={handleSeek}
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-border accent-primary"
-        />
+          {/* Scrubber */}
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            value={currentTime}
+            step={1}
+            aria-label={t("seek")}
+            onChange={handleSeek}
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-border accent-primary"
+          />
 
-        {/* Time readout */}
-        <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
-          {formatTime(currentTime)} / {formatTime(duration)}
-        </span>
+          {/* Time readout */}
+          <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+            {formatTime(currentTime)} / {formatTime(duration)}
+          </span>
 
-        {/* Speed cycle */}
-        <button
-          type="button"
-          onClick={handleSpeedCycle}
-          aria-label={t("speed")}
-          className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-        >
-          {speed}x
-        </button>
+          {/* Speed cycle */}
+          <button
+            type="button"
+            onClick={handleSpeedCycle}
+            aria-label={t("speed")}
+            className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+          >
+            {speed}x
+          </button>
+        </div>
       </div>
-    </div>
+    </MotionScope>
   );
 }

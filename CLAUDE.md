@@ -16,20 +16,22 @@ The **public website** (`apps/web`) is a **content-managed informational site**,
 
 > Run everything with **pnpm**. Note `type-check` is **hyphenated** (unlike some sibling projects' `typecheck`). The verifier and QA agents call `pnpm type-check`.
 
-| Command              | Purpose                                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`           | Dev server (Turbopack)                                                                                                        |
-| `pnpm build`         | Production build                                                                                                              |
-| `pnpm start`         | Serve the production build                                                                                                    |
-| `pnpm lint`          | ESLint (`eslint .`)                                                                                                           |
-| `pnpm type-check`    | TypeScript check (`tsc --noEmit`)                                                                                             |
-| `pnpm test`          | Vitest, single run (`vitest run`)                                                                                             |
-| `pnpm test:watch`    | Vitest in watch mode                                                                                                          |
-| `pnpm e2e`           | Playwright (`playwright test`) — config present, no specs in Phase 1                                                          |
-| `pnpm predica:smoke` | Smoke-check the /predica harness scripts (PDF + featured image + TipTap ingest payload builder) against the committed fixture |
-| `pnpm format`        | Prettier write                                                                                                                |
-| `pnpm format:check`  | Prettier check                                                                                                                |
-| `pnpm prepare`       | Husky install (runs automatically on `pnpm install`)                                                                          |
+| Command                                | Purpose                                                                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                             | Dev server (Turbopack)                                                                                                                   |
+| `pnpm build`                           | Production build                                                                                                                         |
+| `ANALYZE=true pnpm build`              | Production build plus the Turbopack bundle analyzer report in `apps/web/.next/diagnostics/analyze/` (`docs/architecture/bundle-size.md`) |
+| `pnpm --filter @idcr/web bundle:stats` | First-load JS per route (raw + gzip) from the last build; `--compare <before.json>` diffs two runs                                       |
+| `pnpm start`                           | Serve the production build                                                                                                               |
+| `pnpm lint`                            | ESLint (`eslint .`)                                                                                                                      |
+| `pnpm type-check`                      | TypeScript check (`tsc --noEmit`)                                                                                                        |
+| `pnpm test`                            | Vitest, single run (`vitest run`)                                                                                                        |
+| `pnpm test:watch`                      | Vitest in watch mode                                                                                                                     |
+| `pnpm e2e`                             | Playwright (`playwright test`) — config present, no specs in Phase 1                                                                     |
+| `pnpm predica:smoke`                   | Smoke-check the /predica harness scripts (PDF + featured image + TipTap ingest payload builder) against the committed fixture            |
+| `pnpm format`                          | Prettier write                                                                                                                           |
+| `pnpm format:check`                    | Prettier check                                                                                                                           |
+| `pnpm prepare`                         | Husky install (runs automatically on `pnpm install`)                                                                                     |
 
 ## graphify (query the graph before you read)
 
@@ -144,7 +146,7 @@ Distilled from `.cursorrules` (which `AGENTS.md` supersedes). Apply these by def
 - **Always `await`** Next.js runtime APIs: `cookies()`, `headers()`, `draftMode()`, `props.params`, `props.searchParams`.
 - Forms use `useActionState` (not the deprecated `useFormState`) and the enhanced `useFormStatus`. Minimize client state.
 - **Naming**: auxiliary-verb booleans (`isLoading`, `hasError`); `handle*` event handlers; **lowercase-dash directories**; **named exports** for components.
-- **UI**: Headless UI + Heroicons / Lucide + Framer Motion; **Tailwind CSS v4**; compose classes with `cn()` (`@idcr/ui`). Validate external input with **Zod** at boundaries (`react-hook-form` + `@hookform/resolvers`).
+- **UI**: Headless UI + Heroicons / Lucide + Framer Motion (only via `@src/components/ui/motion`, LazyMotion + `m`); **Tailwind CSS v4**; compose classes with `cn()` (`@idcr/ui`). Validate external input with **Zod** at boundaries (`react-hook-form` + `@hookform/resolvers`).
 - **Default site language is `es-AR`**, secondary `en-US`.
 - **Commits**: Conventional Commits (`feat`, `fix`, `chore`, `refactor`, `perf`, `docs`, `test`, `ci`), header ≤ 100 chars. Releases use **Changesets** (independent per-app) — the bump comes from a `.changeset/*.md` file, not the commit type. See `docs/architecture/versioning.md` + `docs/architecture/contributing.md`.
 
