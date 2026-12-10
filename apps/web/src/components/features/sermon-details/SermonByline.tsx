@@ -30,7 +30,7 @@ export function SermonByline({ preachers, publishedDate }: SermonBylineProps) {
   const formattedDate = formatDate(publishedDate, locale);
 
   return (
-    <div className="flex items-center gap-4 text-gray-500">
+    <div className="flex items-center gap-4 text-muted-foreground">
       <div className="flex -space-x-2">
         {preachers.map((preacher) => (
           <div
@@ -59,7 +59,7 @@ export function SermonByline({ preachers, publishedDate }: SermonBylineProps) {
         <Typography
           component="p"
           variant="overline"
-          className="font-semibold tracking-wide dark:text-gray-300"
+          className="font-semibold tracking-wide text-foreground"
         >
           {preachers.map((preacher) => preacher.name).join(" · ")}
         </Typography>

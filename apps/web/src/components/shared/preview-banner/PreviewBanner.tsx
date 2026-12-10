@@ -30,24 +30,26 @@ export function PreviewBanner({
     <div
       role="region"
       aria-label={isAlwaysDraftEnv ? t("staging") : t("banner")}
-      className="sticky top-0 z-[60] border-b border-amber-700 bg-amber-950 px-4 py-2.5 text-sm text-amber-50 shadow-sm"
+      className="sticky top-0 z-[60] bg-background shadow-sm"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-        <p className="font-medium">
-          {isAlwaysDraftEnv ? t("staging") : t("banner")}
-        </p>
+      <div className="border-b border-warning-border bg-warning-bg px-4 py-2.5 text-sm text-warning-fg">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <p className="font-medium">
+            {isAlwaysDraftEnv ? t("staging") : t("banner")}
+          </p>
 
-        {!isAlwaysDraftEnv && (
-          <form method="POST" action="/api/preview/exit">
-            <input type="hidden" name="path" value={currentPath} />
-            <button
-              type="submit"
-              className="cursor-pointer rounded-md border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
-            >
-              {t("exit")}
-            </button>
-          </form>
-        )}
+          {!isAlwaysDraftEnv && (
+            <form method="POST" action="/api/preview/exit">
+              <input type="hidden" name="path" value={currentPath} />
+              <button
+                type="submit"
+                className="cursor-pointer rounded-md border border-warning-border bg-background/80 px-3 py-1 max-md:min-h-11 pointer-coarse:min-h-11 text-xs font-semibold text-warning-fg transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t("exit")}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

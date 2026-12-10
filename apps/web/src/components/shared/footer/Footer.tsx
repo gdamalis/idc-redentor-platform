@@ -40,7 +40,7 @@ export const Footer = ({ content }: FooterProps) => {
   ) : null;
 
   return (
-    <footer className="bg-slate-900 text-white pt-16 pb-8">
+    <footer className="dark bg-background text-foreground border-t border-border pt-16 pb-8">
       <Container>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           {/* Brand */}
@@ -59,7 +59,7 @@ export const Footer = ({ content }: FooterProps) => {
                 <span className="font-serif font-bold text-xl leading-none">
                   {t("navbar.church-name")}
                 </span>
-                <span className="font-sans text-sm font-medium tracking-widest uppercase text-white/70">
+                <span className="font-sans text-sm font-medium tracking-widest uppercase text-muted-foreground">
                   {t("navbar.church-subtitle")}
                 </span>
               </div>
@@ -67,7 +67,7 @@ export const Footer = ({ content }: FooterProps) => {
             <Typography
               component="p"
               variant="body1"
-              className="text-slate-400 text-sm leading-relaxed max-w-xs"
+              className="text-muted-foreground text-sm leading-relaxed max-w-xs"
             >
               {content.shortDescription}
             </Typography>
@@ -83,7 +83,7 @@ export const Footer = ({ content }: FooterProps) => {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-slate-400 hover:text-primary transition-colors"
+                    className="text-muted-foreground hover:text-primary transition-colors"
                   >
                     {item.label}
                   </Link>
@@ -97,7 +97,7 @@ export const Footer = ({ content }: FooterProps) => {
             <h3 className="font-serif font-bold text-lg mb-6">
               {t("footer.visit-us")}
             </h3>
-            <ul className="space-y-4 text-slate-400">
+            <ul className="space-y-4 text-muted-foreground">
               {content.location && (
                 <li className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
@@ -136,7 +136,7 @@ export const Footer = ({ content }: FooterProps) => {
           </div>
         </div>
 
-        <div className="border-t border-slate-800 pt-8 text-center text-slate-500 text-sm">
+        <div className="border-t border-border pt-8 text-center text-muted-foreground text-sm">
           <div className="flex flex-col md:flex-row justify-between items-center gap-2">
             <p>
               &copy; {new Date().getFullYear()} {t("footer.copyright")} | v

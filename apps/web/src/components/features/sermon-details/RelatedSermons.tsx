@@ -29,7 +29,7 @@ export function RelatedSermons({ sermons, locale }: RelatedSermonsProps) {
                     <Typography component="p" variant="body2">
                       {sermon.excerpt}
                     </Typography>
-                    <div className="flex flex-wrap items-center gap-y-1 gap-x-2 overflow-hidden text-sm leading-6 text-gray-500 dark:text-gray-300">
+                    <div className="flex flex-wrap items-center gap-y-1 gap-x-2 overflow-hidden text-sm leading-6 text-muted-foreground">
                       <time
                         dateTime={sermon.sermonDate}
                         className="uppercase text-xs"

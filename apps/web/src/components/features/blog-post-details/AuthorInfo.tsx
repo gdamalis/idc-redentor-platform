@@ -36,7 +36,7 @@ export function AuthorInfo({
   const formattedDate = formatDate(publishedDate, locale);
 
   return (
-    <div className="flex items-center gap-4 text-gray-500">
+    <div className="flex items-center gap-4 text-muted-foreground">
       <div className="flex items-center gap-2">
         <div className="relative h-9 w-9 overflow-hidden rounded-full">
           {authorDetails.avatar ? (
@@ -57,7 +57,11 @@ export function AuthorInfo({
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <Typography component="p" variant="overline" className="font-semibold tracking-wide dark:text-gray-300">
+        <Typography
+          component="p"
+          variant="overline"
+          className="font-semibold tracking-wide text-foreground"
+        >
           {authorDetails.name}
         </Typography>
         <Typography component="p" variant="overline" className="tracking-wide">

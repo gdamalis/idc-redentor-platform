@@ -55,8 +55,8 @@ export function ConsentBanner() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
           {/* Icon + Message */}
           <div className="flex items-start gap-3 sm:items-center">
-            <div className="shrink-0 rounded-full bg-primary/10 p-2 text-primary dark:bg-primary-light/10 dark:text-primary-light">
-              <ShieldCheck className="h-5 w-5" />
+            <div className="shrink-0 rounded-full bg-primary/10 p-2 text-primary">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
               {t("message")}

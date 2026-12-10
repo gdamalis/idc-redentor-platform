@@ -19,7 +19,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
     : [];
 
   return (
-    <section className="py-20 sm:py-32 bg-white dark:bg-slate-900 transition-colors">
+    <section className="py-20 sm:py-32 bg-background transition-colors">
       <Container>
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-24 lg:items-start">
           {/* Info Side */}
@@ -30,18 +30,18 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
 
             {/* Service Times */}
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary-light/10 dark:text-primary-light">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Clock className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
                 <Typography component="h3" variant="h4" className="mb-1">
                   {content.eventInfo.dayOfWeek}
                 </Typography>
-                <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                <p className="text-lg font-semibold text-foreground">
                   {content.eventInfo.time}
                 </p>
                 {content.eventInfo.note && (
-                  <p className="mt-1 text-sm italic text-gray-500 dark:text-gray-400">
+                  <p className="mt-1 text-sm italic text-muted-foreground">
                     {content.eventInfo.note}
                   </p>
                 )}
@@ -51,7 +51,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
             {/* Location */}
             {content.location && (
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary-light/10 dark:text-primary-light">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div>
@@ -59,7 +59,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
                     {content.location.addressLine1}
                   </Typography>
                   {locationParts.length > 0 && (
-                    <p className="text-gray-600 dark:text-gray-400">
+                    <p className="text-muted-foreground">
                       {locationParts.join(", ")}
                     </p>
                   )}
@@ -70,7 +70,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
 
           {/* Map Side */}
           {content.location?.mapEmbedUrl && (
-            <div className="relative isolate overflow-hidden rounded-2xl shadow-lg ring-1 ring-gray-200 dark:ring-slate-700">
+            <div className="relative isolate overflow-hidden rounded-2xl shadow-lg ring-1 ring-border">
               <iframe
                 src={content.location.mapEmbedUrl}
                 className="h-[400px] w-full lg:h-[450px]"

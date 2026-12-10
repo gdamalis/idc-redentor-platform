@@ -10,7 +10,7 @@ import { LoadingSpinner } from "@src/components/ui/loading-spinner";
 import { Typography } from "@src/components/ui/typography";
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
-import { Button, Card } from "@idcr/ui";
+import { Button, Card, Notice } from "@idcr/ui";
 import { trackEvent } from "@src/lib/analytics";
 
 import { useTranslations } from "next-intl";
@@ -125,15 +125,9 @@ export const ContactForm = ({ content }: ContactFormProps) => {
 
                 {/* Feedback message */}
                 {state?.messageKey && (
-                  <div
-                    className={`p-4 rounded-lg ${
-                      state.success
-                        ? "bg-green-50 text-green-800 border border-green-200"
-                        : "bg-red-50 text-red-800 border border-red-200"
-                    }`}
-                  >
+                  <Notice variant={state.success ? "success" : "error"}>
                     {t(state.messageKey)}
-                  </div>
+                  </Notice>
                 )}
 
                 {/* Submit button */}

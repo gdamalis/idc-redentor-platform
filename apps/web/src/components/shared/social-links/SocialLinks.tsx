@@ -1,43 +1,41 @@
-import React from "react";
+import { cn } from "@idcr/ui";
 import { Facebook, Instagram, Youtube } from "lucide-react";
+import type { ComponentType } from "react";
 
-type SocialIcons = {
-  [key: string]: React.ComponentType<{ className?: string }>;
-};
-
-const socialIcons: SocialIcons = {
+const SOCIAL_ICONS: Readonly<
+  Record<string, ComponentType<{ className?: string }>>
+> = {
   facebook: Facebook,
   instagram: Instagram,
   youtube: Youtube,
 };
 
-type SocialLinksProps = {
+export interface SocialLinksProps {
   readonly className?: string;
   readonly links: { url: string; platform: string }[];
   readonly variant?: "default" | "footer";
   readonly iconClassName?: string;
   readonly linkClassName?: string;
-};
+}
 
 export default function SocialLinks({
-  className = "",
+  className,
   links,
   variant = "default",
   iconClassName,
   linkClassName,
 }: SocialLinksProps) {
-  const defaultLinkStyles = 
+  const defaultLinkStyles =
     variant === "footer"
-      ? "bg-slate-800 p-3 rounded-full hover:bg-primary hover:text-white transition-all hover:-translate-y-1"
-      : "text-gray-400 hover:text-gray-500";
+      ? "inline-flex items-center justify-center bg-secondary text-secondary-foreground p-3 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full hover:bg-primary hover:text-primary-foreground transition-all hover:-translate-y-1"
+      : "inline-flex items-center justify-center max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-muted-foreground hover:text-foreground transition-colors";
 
-  const defaultIconStyles =
-    variant === "footer" ? "w-5 h-5" : "h-6 w-6";
+  const defaultIconStyles = variant === "footer" ? "w-5 h-5" : "h-6 w-6";
 
   return (
-    <div className={`flex gap-4 ${className}`}>
+    <div className={cn("flex gap-4", className)}>
       {links.map((item) => {
-        const Icon = socialIcons[item.platform.toLowerCase()];
+        const Icon = SOCIAL_ICONS[item.platform.toLowerCase()];
 
         if (!Icon) return null;
 
@@ -47,10 +45,13 @@ export default function SocialLinks({
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={linkClassName || defaultLinkStyles}
+            className={linkClassName ?? defaultLinkStyles}
           >
             <span className="sr-only">{item.platform}</span>
-            <Icon className={iconClassName || defaultIconStyles} />
+            <Icon
+              className={iconClassName ?? defaultIconStyles}
+              aria-hidden="true"
+            />
           </a>
         );
       })}

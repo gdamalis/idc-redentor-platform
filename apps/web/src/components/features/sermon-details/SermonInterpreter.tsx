@@ -23,7 +23,7 @@ interface SermonInterpreterProps {
  */
 export function SermonInterpreter({ interpreter }: SermonInterpreterProps) {
   return (
-    <div className="flex items-center gap-4 text-gray-500">
+    <div className="flex items-center gap-4 text-muted-foreground">
       <div className="relative h-9 w-9 overflow-hidden rounded-full">
         {interpreter.avatar ? (
           <Image
@@ -44,7 +44,7 @@ export function SermonInterpreter({ interpreter }: SermonInterpreterProps) {
       <Typography
         component="p"
         variant="overline"
-        className="font-semibold tracking-wide dark:text-gray-300"
+        className="font-semibold tracking-wide text-foreground"
       >
         {interpreter.name}
       </Typography>

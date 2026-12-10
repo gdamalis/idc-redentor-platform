@@ -47,11 +47,11 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
             priority
           />
         )}
-        {/* Gradient Overlay */}
+        {/* Intentional media-overlay exception: dark gradient scrim for hero text legibility over photography. */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-background" />
       </div>
 
-      {/* Content */}
+      {/* Content (intentional media-overlay exception: white text over dark-scrimmed hero photo) */}
       <div className="relative z-10 px-4 text-center text-white max-w-4xl mx-auto mt-16">
         <motion.div
           initial="initial"
@@ -61,7 +61,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
         >
           <motion.span
             variants={fadeInUp}
-            className="inline-block py-1 px-3 rounded-full bg-primary/90 backdrop-blur-sm text-sm font-medium tracking-wide uppercase mb-4"
+            className="inline-block py-1 px-3 rounded-full bg-primary/90 text-primary-foreground backdrop-blur-sm text-sm font-medium tracking-wide uppercase mb-4"
           >
             {t("welcome-home")}
           </motion.span>

@@ -1,3 +1,4 @@
+import { cn } from "@idcr/ui";
 import { Typography } from "@src/components/ui/typography";
 
 interface BibleVerseProps {
@@ -15,22 +16,23 @@ export default function BibleVerse({
   fromVerse,
   toVerse,
   verseContent,
-  className = "",
+  className,
 }: BibleVerseProps) {
   const fromStr = String(fromVerse);
   const toStr = toVerse != null ? String(toVerse).trim() : "";
-  const verse = toStr !== "" && toStr !== fromStr ? `${fromStr}-${toStr}` : fromStr;
+  const verse =
+    toStr !== "" && toStr !== fromStr ? `${fromStr}-${toStr}` : fromStr;
 
   return (
-    <figure className={`${className}`}>
-      <blockquote className="text-lg text-gray-900">
+    <figure className={cn(className)}>
+      <blockquote className="text-lg text-foreground">
         <Typography component="p" variant="body1">
           &quot;{verseContent}&quot;
         </Typography>
       </blockquote>
-      <figcaption className="mt-2 flex gap-x-2">
+      <figcaption className="mt-2 flex gap-x-2 text-muted-foreground">
         —
-        <cite className="text-base font-semibold text-gray-900 dark:text-gray-300">
+        <cite className="text-base font-semibold text-foreground">
           {book} {chapter}:{verse}
         </cite>
       </figcaption>
