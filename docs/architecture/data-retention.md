@@ -56,7 +56,10 @@ is never pruned. The prune's only update operator is `$pull`: it never writes `c
 **Legacy ids (ruled).** The backfill stamps each legacy id with the post's `updatedAt`, or the
 migration time when `updatedAt` is missing or not a date. `updatedAt` is set on every like and unlike,
 so it is never earlier than a current visitor's true like time. Posts untouched for over a year age
-out at once. Because of this, the policy says ids are deleted "within about a year of the like".
+out at once. A legacy id on a post that is liked again later is timed from that later activity, so it
+can outlive its own like by more than a year. Every stand-in is at or before the backfill time, so the
+policy adds a second bound: ids from likes made before the month of the production backfill are deleted
+no later than one year after that month (the month is filled in when the policy is republished).
 
 **The cron.** `GET /api/cron/likes-retention` (`src/app/api/cron/likes-retention/route.ts`), daily at
 03:17 UTC (`vercel.json`). It needs `Authorization: Bearer <CRON_SECRET>`, which Vercel sends
@@ -67,7 +70,8 @@ Vercel, `idc-redentor-web`, Cron Jobs: a `200` with `{ docsScanned, docsModified
 Vercel runs crons on **production only**, so staging proves the prune through the CLI's `prove`.
 
 A daily job may run late, and legacy ids are timed from the post's last activity, so the real deletion
-can trail the like by more than 365 days. That is why the policy says "about a year".
+can trail the like by more than 365 days. That is why the policy says "about a year", and gives
+legacy likes the separate bound above.
 
 ## The CLI: `scripts/data-retention.ts`
 
@@ -120,8 +124,9 @@ shred -u .env.retention-prod
 6. **Reply** to the requester, within the time the policy states, saying what was deleted.
 
 **Limit.** An email address cannot be linked to likes. Likes can be erased only when the person sends
-the value of their `_visitor_id` cookie. Otherwise the id is deleted within about a year, and clearing
-the cookie already breaks the link.
+the value of their `_visitor_id` cookie. Otherwise the id is deleted within about a year (for a like made
+before the release, no later than a year after the release month), and clearing the cookie already
+breaks the link.
 
 ## Rollback
 

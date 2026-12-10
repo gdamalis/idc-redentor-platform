@@ -1,7 +1,7 @@
 # ICR-139: Retention and a deletion path for `website.contact` and `website.likes`
 
 - **Commit type:** `chore` · **Branch:** `chore/ICR-139-define-retention-a-deletion-path`
-- **Risk tier:** standard (planned) · **QA depth:** heavy (ticket suggestion)
+- **Risk tier:** sensitive (derived) · **QA depth:** heavy (ticket suggestion)
 - **Sensitive areas:** `likes-mongo`, `form-pii-spam`. This is a destructive data path against
   production PII.
 - **Settled by the owner (ticket comment 2026-12-10, owner brief pending entry):** contact messages
@@ -79,7 +79,8 @@ fails closed without it: it returns 401 and prunes nothing.
    `docs/architecture/data-retention.md` covers asking the requester, running it on production
    (human-only), deleting the church-inbox copy by hand, and replying. **Limit, documented:** an
    email address cannot be linked to likes. Likes can be erased only if the person sends the value
-   of their `_visitor_id` cookie. Otherwise the id ages out within a year, and clearing the cookie
+   of their `_visitor_id` cookie. Otherwise the id ages out (about a year after the like; for a like
+   made before the release, no later than a year after the release month), and clearing the cookie
    already breaks the link.
 5. **AC 5. `likes-and-mongodb.md` reflects the indexes and retention that exist.** Known limitation
    4 ("No indexes are declared in code") is rewritten. The data model shows `visitorLikedAt`. The
@@ -246,22 +247,38 @@ Run with `pnpm --filter @idcr/web test` (single run, never watch).
   `createdAt` through the TTL index. Link to `data-retention.md`.
 - **`docs/product/privacy-policy.md`:**
   - **Both locales:**
-    - §1 "Me gusta"/"Likes": the identifier stored next to the like is deleted within about a year of
-      the like (legacy entries are timed from the post's last activity, and the daily job may run
-      late), and the count stays.
-    - §4 `_visitor_id`: one sentence saying our copy of the id is deleted within about a year of the like.
+    - **The legacy bound (every place below that states the like-id retention).** "About a year
+      after the like" is not true for likes made before the release: under A1 a legacy id is timed
+      from the post's last like or unlike by anyone, so a 2025 like on a post liked again in late
+      2026 is kept until about late 2027. Each of §§1, 4, 6 and 7 therefore adds one sentence: ids
+      from likes made before the release month are deleted no later than one year after that month.
+      The bound holds because every backfilled stand-in (the post's `updatedAt`, else the backfill
+      time) is at or before the backfill time. The month is a placeholder until release step 6:
+      es-AR `[MES Y AÑO DE ESTE CAMBIO]`, en-US `[MONTH AND YEAR OF THIS CHANGE]`. Wording, plain
+      and parallel:
+      - es-AR: _"Si el "me gusta" es anterior a [MES Y AÑO DE ESTE CAMBIO], se elimina a más tardar
+        un año después de ese mes."_ (§1 says "lo eliminamos").
+      - en-US: _"If the like was given before [MONTH AND YEAR OF THIS CHANGE], it is deleted no later
+        than one year after that month."_ (§1 says "we delete it").
+    - §1 "Me gusta"/"Likes": the identifier stored next to the like is deleted about a year after
+      the like, plus the legacy-bound sentence, and the count stays.
+    - §4 `_visitor_id`: our copy of the id is deleted about a year after the like, plus the
+      legacy-bound sentence.
     - §6: rewrite it. Contact messages are deleted automatically 24 months after we receive them.
       The copy that reaches the church's email inbox is kept there until we delete it, and we delete
-      it on request. Like identifiers are deleted within about a year of the like. Like counts are
-      anonymous and kept. The newsletter sentence stays.
+      it on request. Like identifiers are deleted about a year after the like, plus the legacy-bound
+      sentence. Like counts are anonymous and kept. The newsletter sentence stays.
     - §7: we delete contact messages by your email address. Like identifiers are not linked to your
       email, so to remove them now, send us your `_visitor_id` value or clear the cookie (it is
-      deleted from our database within a year either way). The manual inbox deletion is also
-      covered.
+      deleted from our database within about a year either way), plus the legacy-bound sentence.
+      The manual inbox deletion is also covered.
   - Bump the effective date in both locales and the `Last reviewed` footer.
+  - Publishing runbook step 4: for ICR-139, replace both placeholders with the month the production
+    backfill ran (release step 3), and update this file to match. No bracket may be published.
   - "Why this copy says what it says":
     - Replace the "Nothing is ever auto-deleted" row with three rows: the TTL index (cite
-      `contact-retention.ts`), the prune plus the cron (cite `likes-retention.ts`, `vercel.json`),
+      `contact-retention.ts`), the prune plus the cron and the legacy bound (cite
+      `likes-retention.ts`, `vercel.json`, the `backfill-likes` subcommand),
       and the erase script (cite `erase.ts`, `data-retention.md`).
     - Update the `route.ts` line citations for the cookie to `visitor-cookie.ts`.
   - **Maintenance triggers:** replace "A TTL or purge path is added…" with:
@@ -313,8 +330,14 @@ Run with `pnpm --filter @idcr/web test` (single run, never watch).
    `content:publish-protected`).** Do not run until steps 3 to 5 are verified. Publishing earlier
    would promise deletions production does not yet perform. Follow `docs/product/privacy-policy.md`
    § Publishing runbook: paste the updated es-AR and en-US copy, and set the effective date to the
-   Buenos Aires publish date (correct the doc's date in a follow-up commit if it differs). Then
-   preview, publish, and load `/es-AR/privacidad` and `/en-US/privacy` to confirm §§1, 4, 6 and 7.
+   Buenos Aires publish date.
+   - **Fill in the release month.** Replace every `[MES Y AÑO DE ESTE CAMBIO]` (es-AR) and
+     `[MONTH AND YEAR OF THIS CHANGE]` (en-US) in §§1, 4, 6 and 7 with the month and year step 3
+     ran, for example `enero de 2027` / `January 2027`. No bracket may be published.
+   - **Update `docs/product/privacy-policy.md` to match** (filled-in month and effective date) in a
+     follow-up commit, so the source of truth equals the live page.
+   - Then preview, publish, and load `/es-AR/privacidad` and `/en-US/privacy` to confirm §§1, 4, 6
+     and 7, with no placeholder left.
 
 ### Not at release time
 

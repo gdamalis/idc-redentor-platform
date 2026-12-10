@@ -17,6 +17,10 @@
 3. **en-US (`Privacy Policy`):** update the English body with the **en-US** copy below. Protected topics
    require both locales before publishing.
 4. **Set the effective date** in both locales to the publication date (Buenos Aires local date).
+   **ICR-139 only:** replace every `[MES Y AÑO DE ESTE CAMBIO]` (es-AR, §§1, 4, 6, 7) and `[MONTH AND YEAR OF THIS CHANGE]`
+   (en-US, same sections) with the month the production likes backfill ran (release step 3 in
+   `tasks/specs/ICR-139-define-retention-a-deletion-path.md`), for example `enero de 2027` /
+   `January 2027`. Then update this file to match in a follow-up commit. No bracket may be published.
 5. **Preview** both `/es-AR/privacidad` and `/en-US/privacy` via the admin Preview button and confirm
    headings, bold emphasis, and links render cleanly (no literal markdown characters).
 6. **Publish** using an account holding the `content:publish-protected` permission (anyone without it can
@@ -46,7 +50,7 @@ code, the code wins.
 | The map loads only if you accept; otherwise a link, and Google Maps receives no request until it is clicked                        | `apps/web/src/components/features/community-event/ConsentGatedMap.tsx:30-42` (iframe only when `granted`) and `:44-61` (placeholder, no image or remote asset); `CommunityEvent.tsx` builds the link; the server render is `"pending"`, so the iframe is never in server HTML |
 | Contact messages are deleted automatically 24 months after receipt (730 days)                                                      | TTL index `contact_createdAt_ttl` on `createdAt`, `expireAfterSeconds: 63_072_000` (`apps/web/src/service/retention/contact-retention.ts`); created by `scripts/data-retention.ts contact-ttl` (human-run on production); `contact.service.ts` stores `createdAt` as a `Date` |
 | The copy of a contact message in the church inbox is kept until we delete it, and we delete it on request                          | `apps/web/src/service/contact-form-email.service.ts` sends it through Resend; the TTL only reaches Mongo; runbook in `docs/architecture/data-retention.md` § Erase on request                                                                                                 |
-| Like identifiers are deleted about a year after the like; the count stays                                                          | `apps/web/src/service/retention/likes-retention.ts` (`$pull` only, never writes `count`); daily cron `apps/web/vercel.json` → `apps/web/src/app/api/cron/likes-retention/route.ts`; entries timed by `like.service.ts` (`visitorLikedAt`)                                     |
+| Like ids are deleted about a year after the like (pre-release likes: by a year after the release month); count stays               | `apps/web/src/service/retention/likes-retention.ts` (`$pull` only, never writes `count`); daily cron `apps/web/vercel.json` → `apps/web/src/app/api/cron/likes-retention/route.ts`; entries timed by `like.service.ts` (`visitorLikedAt`); legacy stamps: `backfill-likes`    |
 | We delete a person's contact messages by email, and like identifiers when given the `_visitor_id` value                            | `apps/web/src/service/retention/erase.ts`; `apps/web/scripts/data-retention.ts erase`; `docs/architecture/data-retention.md` (an email cannot be linked to a like id)                                                                                                         |
 | Sentry's PII posture is locked (no identities, no form contents)                                                                   | `apps/web/src/utils/sentry/options.ts:91-92` (`sendDefaultPii: false`, `dataCollection.userInfo: false`)                                                                                                                                                                      |
 | Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                                | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `src/instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                                                                                          |
@@ -107,7 +111,8 @@ el solo hecho de visitar el sitio.
   prédica — generamos un identificador aleatorio (por ejemplo `a3f8c1e2-…`) y lo guardamos en una cookie
   llamada `_visitor_id`. Ese identificador no contiene su nombre, su correo ni su dirección IP: sirve solo
   para que un mismo visitante no cuente dos veces el mismo "me gusta". Lo eliminamos de nuestra base de
-  datos alrededor de un año después de su "me gusta" (sección 6); el número total de "me gusta" se
+  datos alrededor de un año después de su "me gusta" (sección 6). Si el "me gusta" es anterior a
+  [MES Y AÑO DE ESTE CAMBIO], lo eliminamos a más tardar un año después de ese mes. El número total de "me gusta" se
   conserva, sin ningún dato personal.
 
 **Lo que se recopila automáticamente**
@@ -168,7 +173,8 @@ Además, podemos compartir información si la ley nos obliga a hacerlo.
 
 - **`_visitor_id`** — cookie que se crea solo cuando usted marca su primer "me gusta". Dura **un año**, no
   es accesible desde JavaScript y solo evita los "me gusta" duplicados. Nuestra copia de ese
-  identificador se elimina alrededor de un año después del "me gusta".
+  identificador se elimina alrededor de un año después del "me gusta". Si el "me gusta" es anterior a
+  [MES Y AÑO DE ESTE CAMBIO], se elimina a más tardar un año después de ese mes.
 - **`_ga` y `_ga_*`** — cookies de Google Analytics. Se crean **solo si usted acepta** las cookies de
   analítica en el aviso del sitio.
 - **`analytics-consent`** — se guarda en el almacenamiento local de su navegador para recordar la
@@ -197,7 +203,8 @@ no detiene toda la medición. Se lo decimos claramente en lugar de prometerle al
   después de que los recibimos. Cada mensaje también llega por correo a la casilla de la iglesia: esa
   copia se conserva allí hasta que la borramos, y la borramos si usted nos lo pide.
 - **"Me gusta":** el identificador aleatorio guardado junto a cada "me gusta" se elimina de nuestra base
-  de datos alrededor de un año después del "me gusta", que es lo que dura la cookie. El número total de
+  de datos alrededor de un año después del "me gusta", que es lo que dura la cookie. Si el "me gusta" es
+  anterior a [MES Y AÑO DE ESTE CAMBIO], se elimina a más tardar un año después de ese mes. El número total de
   "me gusta" de cada contenido es un dato anónimo y se conserva.
 
 Si se suscribió al boletín, su correo permanece en la lista hasta que usted se da de baja.
@@ -214,7 +221,8 @@ escríbanos a la misma dirección.
 Los identificadores de "me gusta" no están vinculados a su correo. Para quitar el suyo ahora, envíenos el
 valor de su cookie `_visitor_id` (se ve en las herramientas de desarrollo de su navegador). Si prefiere
 no hacerlo, puede eliminar las cookies de este sitio desde su navegador: de cualquier modo, el
-identificador se elimina de nuestra base de datos en alrededor de un año.
+identificador se elimina de nuestra base de datos en alrededor de un año. Si el "me gusta" es anterior a
+[MES Y AÑO DE ESTE CAMBIO], se elimina a más tardar un año después de ese mes.
 
 ## 8. Seguridad
 
@@ -259,7 +267,8 @@ you visited the site.
 - **Likes:** the first time you like anything on the site — a blog article or a sermon — we generate a
   random identifier (for example `a3f8c1e2-…`) and store it in a cookie called `_visitor_id`. That
   identifier contains no name, email, or IP address — it exists only so the same visitor cannot like the
-  same item twice. We delete it from our database about a year after your like (section 6); the total
+  same item twice. We delete it from our database about a year after your like (section 6). If the like
+  was given before [MONTH AND YEAR OF THIS CHANGE], we delete it no later than one year after that month. The total
   number of likes is kept, with no personal data attached.
 
 **What is collected automatically**
@@ -317,7 +326,8 @@ We may also share information if the law requires us to.
 
 - **`_visitor_id`** — a cookie created only when you give your first like. It lasts **one year**, is not
   readable by JavaScript, and only prevents duplicate likes. Our copy of that identifier is deleted
-  about a year after the like.
+  about a year after the like. If the like was given before [MONTH AND YEAR OF THIS CHANGE], it is deleted no
+  later than one year after that month.
 - **`_ga` and `_ga_*`** — Google Analytics cookies. They are created **only if you accept** analytics
   cookies in the site's banner.
 - **`analytics-consent`** — stored in your browser's local storage to remember the choice you made in that
@@ -345,8 +355,9 @@ measurement. We would rather tell you that plainly than promise something the si
   Each message also reaches the church's email inbox: that copy stays there until we delete it, and we
   delete it if you ask.
 - **Likes:** the random identifier stored next to each like is deleted from our database about a year
-  after the like, which is how long the cookie lasts. The total number of likes on each item is anonymous
-  and is kept.
+  after the like, which is how long the cookie lasts. If the like was given before [MONTH AND YEAR OF THIS CHANGE],
+  it is deleted no later than one year after that month. The total number of likes on each item is
+  anonymous and is kept.
 
 If you subscribed to the newsletter, your email stays on the list until you unsubscribe.
 
@@ -362,7 +373,8 @@ to the same address.
 Like identifiers are not linked to your email. To remove yours now, send us the value of your
 `_visitor_id` cookie (you can see it in your browser's developer tools). If you would rather not, you can
 clear this site's cookies in your browser: either way, the identifier is deleted from our database within
-about a year.
+about a year. If the like was given before [MONTH AND YEAR OF THIS CHANGE], it is deleted no later than one year after
+that month.
 
 ## 8. Security
 
@@ -384,4 +396,4 @@ info@idcredentor.org
 
 ---
 
-**Last reviewed:** 2026-12-10 (ICR-139: retention, §§1, 4, 6 and 7). The effective dates above are set to the Buenos Aires publish date when the policy is republished, after the production index, backfill and first cron run are verified (`docs/architecture/data-retention.md`).
+**Last reviewed:** 2026-12-10 (ICR-139: retention, §§1, 4, 6 and 7). The effective dates above are set to the Buenos Aires publish date when the policy is republished, after the production index, backfill and first cron run are verified (`docs/architecture/data-retention.md`). The bracketed month placeholders in §§1, 4, 6 and 7 are filled in at that republish (Publishing runbook, step 4).
