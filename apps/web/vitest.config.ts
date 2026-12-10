@@ -13,6 +13,7 @@ export default defineConfig({
       "lib/**/*.{test,spec}.{ts,tsx}",
       "config/**/*.{test,spec}.{ts,tsx}",
       "scripts/**/*.{test,spec}.mjs",
+      "scripts/**/*.{test,spec}.ts",
     ],
     exclude: ["node_modules", ".next", "e2e/**", "trial-idcr/**"],
     // No coverage thresholds — coverage is report-only if ever invoked.

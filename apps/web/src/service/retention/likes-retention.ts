@@ -17,7 +17,18 @@ interface RetentionLikesDoc {
 export interface RunOptions {
   readonly now: Date;
   readonly apply: boolean;
+  /** Limits the run to slugs starting with this prefix. Only the staging `prove` sets it. */
+  readonly slugPrefix?: string;
 }
+
+const slugScope = (slugPrefix?: string) =>
+  slugPrefix === undefined
+    ? {}
+    : {
+        slug: {
+          $regex: `^${slugPrefix.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}`,
+        },
+      };
 
 export interface PruneSummary {
   readonly docsScanned: number;
@@ -71,13 +82,13 @@ export function legacyVisitorEntries(
  */
 export async function pruneExpiredLikeVisitors(
   db: Db,
-  { now, apply }: RunOptions,
+  { now, apply, slugPrefix }: RunOptions,
 ): Promise<PruneSummary> {
   const cutoff = new Date(now.getTime() - VISITOR_RETENTION_MS);
   const collection = db.collection<RetentionLikesDoc>("likes");
   const docs = await collection
     .find(
-      { "visitorLikedAt.at": { $lt: cutoff } },
+      { "visitorLikedAt.at": { $lt: cutoff }, ...slugScope(slugPrefix) },
       { projection: { visitors: 1, visitorLikedAt: 1 } },
     )
     .toArray();
@@ -109,11 +120,11 @@ export async function pruneExpiredLikeVisitors(
  */
 export async function backfillLegacyLikeTimestamps(
   db: Db,
-  { now, apply }: RunOptions,
+  { now, apply, slugPrefix }: RunOptions,
 ): Promise<BackfillSummary> {
   const collection = db.collection<RetentionLikesDoc>("likes");
   const docs = await collection
-    .find({ "visitors.0": { $exists: true } })
+    .find({ "visitors.0": { $exists: true }, ...slugScope(slugPrefix) })
     .toArray();
 
   let docsUpdated = 0;

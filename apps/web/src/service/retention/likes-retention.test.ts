@@ -96,6 +96,22 @@ describe("pruneExpiredLikeVisitors", () => {
     );
   });
 
+  it("scopes the find to a slug prefix, escaping regex characters", async () => {
+    const { db, find } = fakeDb([]);
+    await pruneExpiredLikeVisitors(db, {
+      now,
+      apply: true,
+      slugPrefix: "**probe**/a.b/",
+    });
+    expect(find).toHaveBeenCalledWith(
+      {
+        "visitorLikedAt.at": { $lt: cutoff },
+        slug: { $regex: "^\\*\\*probe\\*\\*\\/a\\.b\\/" },
+      },
+      expect.anything(),
+    );
+  });
+
   it("uses a single $pull and never touches count or updatedAt", async () => {
     const { db, updateOne } = fakeDb([stale]);
     const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
