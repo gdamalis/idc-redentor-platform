@@ -13,6 +13,7 @@
     "e2e": "playwright test --pass-with-no-tests",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "bundle:stats": "node scripts/bundle-stats.mjs",
     "mongo:pool-check": "node --env-file=.env.pool-check scripts/check-mongo-pool.mjs"
   },
   "lint-staged": {
