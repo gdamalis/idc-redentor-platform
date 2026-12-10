@@ -42,9 +42,8 @@ describe("Select", () => {
     await user.click(trigger);
 
     const listbox = screen.getByRole("listbox");
-    expect(listbox.closest('[role="listbox"]')?.parentElement?.className ?? listbox.className).toMatch(
-      /bg-popover|text-popover-foreground/,
-    );
+    expect(listbox.className).toContain("bg-popover");
+    expect(listbox.className).toContain("text-popover-foreground");
 
     const publishedOption = screen.getByRole("option", { name: "Publicado" });
     expect(publishedOption.className).toContain("min-h-8");

@@ -27,6 +27,6 @@ describe("Field", () => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("El título es obligatorio");
     expect(alert.className).toContain("text-destructive-text");
-    expect(alert.className).not.toMatch(/\btext-destructive\b/);
+    expect(alert.className).not.toMatch(/(?<![\w-])text-destructive(?![\w-])/);
   });
 });
