@@ -1,6 +1,6 @@
 "use client";
 
-import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { Mail } from "lucide-react";
 import { Container } from "@src/components/ui/container";
 import { LoadingSpinner } from "@src/components/ui/loading-spinner";
 import { subscribe, type SubscribeState } from "@src/service/subscribe";
@@ -47,7 +47,7 @@ export const SubscribeBanner = ({ content }: SubscribeBannerProps) => {
         {/* Icon + Text */}
         <div className="flex items-center gap-4">
           <div className="hidden shrink-0 rounded-full bg-primary/10 p-3 text-primary dark:bg-primary-light/10 dark:text-primary-light md:block">
-            <EnvelopeIcon className="h-6 w-6" />
+            <Mail className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="text-center md:text-left">
             <h3 className="font-serif text-lg font-bold text-gray-900 dark:text-gray-100">

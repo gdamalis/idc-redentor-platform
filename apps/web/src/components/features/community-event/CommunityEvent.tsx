@@ -1,4 +1,4 @@
-import { ClockIcon, MapPinIcon } from "@heroicons/react/24/outline";
+import { Clock, MapPin } from "lucide-react";
 import type { EventBannerView } from "@lib/content/types";
 import { Container } from "@src/components/ui/container";
 import { Typography } from "@src/components/ui/typography";
@@ -31,7 +31,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
             {/* Service Times */}
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary-light/10 dark:text-primary-light">
-                <ClockIcon className="h-6 w-6" />
+                <Clock className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
                 <Typography component="h3" variant="h4" className="mb-1">
@@ -52,7 +52,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
             {content.location && (
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary-light/10 dark:text-primary-light">
-                  <MapPinIcon className="h-6 w-6" />
+                  <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div>
                   <Typography component="h3" variant="h4" className="mb-1">

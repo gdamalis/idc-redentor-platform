@@ -1,16 +1,24 @@
-import { Dropdown, DropDownOption } from "@src/components/ui/dropdown";
 import { Typography } from "@src/components/ui/typography";
-import { Input, Label, Textarea } from "@idcr/ui";
-import { ReactNode } from "react";
+import {
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@idcr/ui";
+import type { ReactNode } from "react";
 
-export type Field = {
-  name: string;
-  inputId: string;
-  required: boolean;
-  type: string;
-  values: string[];
-  placeholder: string;
-};
+export interface Field {
+  readonly name: string;
+  readonly inputId: string;
+  readonly required: boolean;
+  readonly type: string;
+  readonly values: string[];
+  readonly placeholder: string;
+}
 
 /**
  * Renders a short text input field
@@ -73,24 +81,31 @@ export function getLongTextInput(data: Field) {
 }
 
 /**
- * Renders a dropdown field
+ * Renders a dropdown field backed by @idcr/ui Select
  */
-export function getDropdownField(data: Field, onChange?: (value: string) => void) {
-  const DropDownOptions: DropDownOption[] = data.values.map((value, index) => ({
-    id: String(index),
-    value,
-  }));
-
+export function getDropdownField(
+  data: Field,
+  onChange?: (value: string) => void,
+) {
   return (
     <div key={data.inputId} className="space-y-2">
       <Label htmlFor={data.inputId}>{data.name}</Label>
-      <Dropdown 
-        options={DropDownOptions} 
-        placeholder={data.placeholder} 
+      <Select
         name={data.inputId}
-        id={data.inputId}
-        onChange={onChange}
-      />
+        required={data.required}
+        onValueChange={onChange}
+      >
+        <SelectTrigger id={data.inputId}>
+          <SelectValue placeholder={data.placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {data.values.filter(Boolean).map((value) => (
+            <SelectItem key={value} value={value}>
+              {value}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -102,7 +117,7 @@ export function getTextWithHighlights(text: string): (string | ReactNode)[] {
   const styledText = text.split(/<highlight>(.*?)<\/highlight>/g);
 
   const result: (string | ReactNode)[] = [];
-  
+
   styledText.forEach((value) => {
     if (value.includes("@")) {
       result.push(
@@ -111,13 +126,13 @@ export function getTextWithHighlights(text: string): (string | ReactNode)[] {
           className="inline-flex items-center rounded-md bg-primary/10 px-1.5 py-0.5 text-sm font-medium text-primary ring-1 ring-inset ring-primary/20"
         >
           {value}
-        </span>  
+        </span>,
       );
     } else {
       result.push(
         <Typography component="span" variant="body1" key={value}>
           {value}
-        </Typography>  
+        </Typography>,
       );
     }
   });

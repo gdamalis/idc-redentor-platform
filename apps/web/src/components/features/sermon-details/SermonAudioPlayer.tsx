@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
+import { Pause, Play } from "lucide-react";
 import { trackEvent } from "@src/lib/analytics";
 
 const SPEED_STEPS = [1, 1.25, 1.5, 2] as const;
@@ -170,7 +170,7 @@ export function SermonAudioPlayer({
           type="button"
           onClick={handlePlayPause}
           aria-label={t(isPlaying ? "pause" : "play")}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+          className="flex h-9 w-9 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
           whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -183,7 +183,7 @@ export function SermonAudioPlayer({
                 transition={iconTransition}
                 className="inline-flex"
               >
-                <PauseIcon className="h-4 w-4" />
+                <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
               </motion.span>
             ) : (
               <motion.span
@@ -194,7 +194,7 @@ export function SermonAudioPlayer({
                 transition={iconTransition}
                 className="inline-flex"
               >
-                <PlayIcon className="h-4 w-4" />
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               </motion.span>
             )}
           </AnimatePresence>
@@ -222,7 +222,7 @@ export function SermonAudioPlayer({
           type="button"
           onClick={handleSpeedCycle}
           aria-label={t("speed")}
-          className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+          className="shrink-0 rounded-md border border-border px-2 py-1 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground cursor-pointer"
         >
           {speed}x
         </button>

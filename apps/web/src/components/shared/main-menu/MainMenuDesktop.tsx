@@ -1,32 +1,35 @@
 "use client";
-import React from "react";
 
-import { usePathname, Link } from "@src/i18n/routing";
-import { MenuItem } from "@src/types/MenuItem";
+import { cn } from "@idcr/ui";
+import { Link, usePathname } from "@src/i18n/routing";
+import type { MenuItem } from "@src/types/MenuItem";
 
-type MainMenuDesktopProps = {
-  menuItems: MenuItem[];
-};
+export interface MainMenuDesktopProps {
+  readonly menuItems: MenuItem[];
+}
 
 export const MainMenuDesktop = ({ menuItems }: MainMenuDesktopProps) => {
   const path = usePathname();
 
   return (
     <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-      {/* Current: "border-primary text-gray-900", Default: "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700" */}
-      {menuItems.map((item) => (
-        <Link
-          key={item.groupName}
-          href={`/${item.groupLink.slug}`}
-          className={`${
-            path.startsWith(`/${item.groupLink.slug}`)
-              ? "border-primary text-gray-900 dark:text-white"
-              : "border-transparent text-gray-500 dark:text-gray-100 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300"
-          } inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium`}
-        >
-          {item.groupName}
-        </Link>
-      ))}
+      {menuItems.map((item) => {
+        const isActive = path.startsWith(`/${item.groupLink.slug}`);
+        return (
+          <Link
+            key={item.groupName}
+            href={`/${item.groupLink.slug}`}
+            className={cn(
+              "inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium transition-colors",
+              isActive
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+            )}
+          >
+            {item.groupName}
+          </Link>
+        );
+      })}
     </div>
   );
 };

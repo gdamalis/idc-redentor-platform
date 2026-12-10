@@ -35,16 +35,21 @@ vi.mock("@src/i18n/routing", () => ({
     href,
     children,
     locale,
+    scroll: _scroll,
     ...rest
   }: {
     href: string;
     children: ReactNode;
     locale?: string;
-  } & Record<string, unknown>) => (
-    <a href={locale ? `/${locale}${href}` : href} {...rest}>
-      {children}
-    </a>
-  ),
+    scroll?: boolean;
+  } & Record<string, unknown>) => {
+    void _scroll;
+    return (
+      <a href={locale ? `/${locale}${href}` : href} {...rest}>
+        {children}
+      </a>
+    );
+  },
   usePathname: () => "/community",
 }));
 
