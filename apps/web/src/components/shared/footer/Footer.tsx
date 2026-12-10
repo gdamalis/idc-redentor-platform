@@ -78,12 +78,12 @@ export const Footer = ({ content }: FooterProps) => {
             <h3 className="font-serif font-bold text-lg mb-6">
               {t("footer.explore")}
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-0 md:space-y-3">
               {quickLinks.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-muted-foreground hover:text-primary transition-colors"
+                    className="inline-flex items-center max-md:min-h-11 pointer-coarse:min-h-11 text-muted-foreground hover:text-primary transition-colors"
                   >
                     {item.label}
                   </Link>
@@ -97,7 +97,7 @@ export const Footer = ({ content }: FooterProps) => {
             <h3 className="font-serif font-bold text-lg mb-6">
               {t("footer.visit-us")}
             </h3>
-            <ul className="space-y-4 text-muted-foreground">
+            <ul className="space-y-1 md:space-y-4 text-muted-foreground">
               {content.location && (
                 <li className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
@@ -106,9 +106,9 @@ export const Footer = ({ content }: FooterProps) => {
                       href={content.location.googleMapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-primary transition-colors"
+                      className="inline-flex items-center max-md:min-h-11 pointer-coarse:min-h-11 hover:text-primary transition-colors"
                     >
-                      {locationContent}
+                      <span>{locationContent}</span>
                     </a>
                   ) : (
                     <span>{locationContent}</span>
@@ -119,7 +119,7 @@ export const Footer = ({ content }: FooterProps) => {
                 <Mail className="w-5 h-5 text-primary shrink-0" />
                 <a
                   href="mailto:info@idcredentor.org"
-                  className="hover:text-primary transition-colors"
+                  className="inline-flex items-center max-md:min-h-11 pointer-coarse:min-h-11 hover:text-primary transition-colors"
                 >
                   info@idcredentor.org
                 </a>

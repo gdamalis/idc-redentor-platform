@@ -213,7 +213,7 @@ export function SermonAudioPlayer({
         />
 
         {/* Time readout */}
-        <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+        <span className="shrink-0 tabular-nums text-xs text-foreground/80 dark:text-muted-foreground">
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
 
@@ -222,7 +222,7 @@ export function SermonAudioPlayer({
           type="button"
           onClick={handleSpeedCycle}
           aria-label={t("speed")}
-          className="shrink-0 rounded-md border border-border px-2 py-1 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground cursor-pointer"
+          className="shrink-0 rounded-md border border-border px-2 py-1 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-medium text-foreground/80 dark:text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground cursor-pointer"
         >
           {speed}x
         </button>

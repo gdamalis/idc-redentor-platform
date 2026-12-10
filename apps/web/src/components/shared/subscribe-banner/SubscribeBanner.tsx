@@ -54,7 +54,7 @@ export const SubscribeBanner = ({ content }: SubscribeBannerProps) => {
             <h3 className="font-serif text-lg font-bold text-foreground">
               {content.title}
             </h3>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-foreground/80 dark:text-muted-foreground">
               {content.shortDescription}
             </p>
           </div>
