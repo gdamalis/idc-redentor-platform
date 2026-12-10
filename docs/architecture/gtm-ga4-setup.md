@@ -508,6 +508,8 @@ Google requires Consent Mode v2 for any site using GA4. This section documents h
 
 Consent Mode v2 does **not** block GTM from loading. Instead, it tells GTM whether it is allowed to set cookies and fire tags that require consent. When consent is denied, GTM sends **cookieless pings** to GA4, which uses them for **behavioral modeling** (estimated metrics). When consent is granted, full cookie-based tracking activates.
 
+The same `analytics-consent` choice also gates two things that Consent Mode does not govern: Vercel Analytics and Speed Insights, and the Google Maps embed on `/come-meet-us`. They load only when the choice is `granted`. Consent Mode still governs GTM only, and GTM keeps loading on decline.
+
 The implementation has two parts:
 
 1. **Default consent script** (inline in `<head>`, runs before GTM): Sets the initial consent state based on the visitor's saved preference in `localStorage`. If no preference is saved, consent defaults to `denied`.
@@ -531,7 +533,10 @@ Only `analytics_storage` is presented to visitors. The ad-related categories are
 **Files involved:**
 
 - `apps/web/src/app/[locale]/layout.tsx` -- Contains the inline consent default script in `<head>` (before GTM) and renders the `<ConsentBanner />` component
-- `apps/web/src/lib/consent.ts` -- Utility functions: `getConsentPreference()`, `setConsentPreference()`, `updateGtagConsent()`
+- `apps/web/src/lib/consent.ts` -- The only reader/writer of `localStorage['analytics-consent']`: `getConsentPreference()`, `setConsentPreference()`, `updateGtagConsent()`, and the `subscribeConsent()` change notifier (same-tab writes and cross-tab `storage` events)
+- `apps/web/src/hooks/use-consent-preference.ts` -- `useConsentPreference()`: `useSyncExternalStore` over the store; `"pending"` on the server and before hydration, which every gate treats as not granted
+- `apps/web/src/components/shared/vercel-insights/ConsentGatedVercelInsights.tsx` -- Mounts Vercel `<SpeedInsights />` and `<Analytics />` only when the choice is `granted`
+- `apps/web/src/components/features/community-event/ConsentGatedMap.tsx` -- Renders the Google Maps iframe only when the choice is `granted`; otherwise a placeholder with the address and a plain link to Google Maps (no Google request)
 - `apps/web/src/components/shared/consent-banner/ConsentBanner.tsx` -- The banner UI component
 - `apps/web/public/locales/es-AR.json` and `en-US.json` -- Translations under the `"Consent"` key
 
@@ -549,6 +554,9 @@ Only `analytics_storage` is presented to visitors. The ad-related categories are
    - Saves choice to `localStorage`
    - Calls `gtag('consent', 'update', { analytics_storage: 'granted'|'denied' })`
    - Banner hides
+5. The choice notifies `subscribeConsent` subscribers, so `ConsentGatedVercelInsights` and `ConsentGatedMap` mount (on accept) without a reload. Server HTML never contains the Vercel scripts or the map iframe, in any consent state.
+
+**Revoke after load:** if the choice changes to `denied` (for example in another tab) after the scripts loaded, the gates unmount and the iframe goes away, but the Vercel scripts already injected into `<head>` stay until the next page load. The site has no revoke UI, so this is accepted.
 
 ### 5.4 GTM Configuration for Consent Mode
 
@@ -600,6 +608,12 @@ window.dataLayer.filter(
 2. Before accepting: No `_ga` or `_ga_*` cookies should be present
 3. After accepting: `_ga` and `_ga_XXXXXXXXXX` cookies should appear
 4. Clear `localStorage` key `analytics-consent` and reload to test the flow again
+
+#### Verify the Vercel and map gates (Network tab)
+
+1. With no choice, or after clicking "I'd rather not" and reloading, filter the Network tab for `_vercel/insights`, `_vercel/speed-insights` and `google.com/maps`: there must be **no** requests. On `/come-meet-us` the map slot shows the placeholder card with a link to Google Maps.
+2. Click "That's fine" (no reload): the map appears, and `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js` are requested.
+3. The automated check is `apps/web/e2e/public/consent-gating.spec.ts` (run against a deployed preview with `BASE_URL`).
 
 ### 5.6 Visitor Experience
 

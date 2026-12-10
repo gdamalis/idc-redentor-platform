@@ -33,20 +33,21 @@
 Every claim below traces to a line of source. Where an earlier draft of the ticket disagreed with the
 code, the code wins.
 
-| Claim                                                                                                                | Source                                                                                                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contact form stores `name`/`email`/`subject`/`message`                                                               | `apps/web/src/service/contact.service.ts:11-18` (Mongo `website.contact` + `createdAt`)                                                                                                                  |
-| Newsletter email lives at **Resend**, not in our database                                                            | `apps/web/src/service/subscribe.service.ts:29`                                                                                                                                                           |
-| Likes generate a random UUID, not tied to identity                                                                   | `apps/web/src/app/api/likes/route.ts:64` (`crypto.randomUUID()`)                                                                                                                                         |
-| Likes cover **sermons too**, not just blog posts — the copy must not say "blog"                                      | `predicas/[slug]/page.tsx:61-63` reads `_visitor_id` + `getLikes("predicas/<slug>")`; `SermonDetails.tsx:69-71` reuses the blog's `PostActions` with `basePath="predicas"`                               |
-| §1 must disclose AUTOMATIC collection, not only user-submitted data                                                  | `layout.tsx:108-109,122` (Vercel Analytics/Speed Insights + GTM mount unconditionally) and `instrumentation-client.ts` (Sentry) run for a visitor who never submits anything                             |
-| Five named processors: Resend, MongoDB Atlas, Vercel, Google, Sentry                                                 | See table below                                                                                                                                                                                          |
-| `_visitor_id` cookie is httpOnly, set only on first like, 1-year lifetime                                            | `apps/web/src/app/api/likes/route.ts:82-88` (`60*60*24*365`)                                                                                                                                             |
-| Declining analytics stops GA **cookies** only — not GTM cookieless pings, Vercel Analytics/Speed Insights, or Sentry | `apps/web/src/app/[locale]/layout.tsx:26-40,108-109`; `apps/web/instrumentation-client.ts`; `docs/architecture/gtm-ga4-setup.md:509`                                                                     |
-| Nothing is ever auto-deleted (no TTL, no purge path)                                                                 | Grep of `apps/web/src` for `expireAfterSeconds`/`deleteMany`/`deleteOne` against `website.contact`/`website.likes`: zero hits                                                                            |
-| Sentry's PII posture is locked (no identities, no form contents)                                                     | `apps/web/src/utils/sentry/options.ts:91-92` (`sendDefaultPii: false`, `dataCollection.userInfo: false`)                                                                                                 |
-| Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                  | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                         |
-| Vercel Blob serves site images, sermon **audio + PDFs** direct to the browser; MongoDB Atlas stores site text        | `apps/web/lib/content/getSermons.ts` (`audio.url`, `pdfSummary.url` served from Vercel Blob `*.public.blob.vercel-storage.com`) → `SermonDetails.tsx` `src={sermon.audio.url}`, `PdfDownloadButton.tsx` `href={pdfSummary.url}` |
+| Claim                                                                                                                              | Source                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact form stores `name`/`email`/`subject`/`message`                                                                             | `apps/web/src/service/contact.service.ts:11-18` (Mongo `website.contact` + `createdAt`)                                                                                                                                                                                       |
+| Newsletter email lives at **Resend**, not in our database                                                                          | `apps/web/src/service/subscribe.service.ts:29`                                                                                                                                                                                                                                |
+| Likes generate a random UUID, not tied to identity                                                                                 | `apps/web/src/app/api/likes/route.ts:64` (`crypto.randomUUID()`)                                                                                                                                                                                                              |
+| Likes cover **sermons too**, not just blog posts — the copy must not say "blog"                                                    | `predicas/[slug]/page.tsx:61-63` reads `_visitor_id` + `getLikes("predicas/<slug>")`; `SermonDetails.tsx:69-71` reuses the blog's `PostActions` with `basePath="predicas"`                                                                                                    |
+| §1 must disclose AUTOMATIC collection, not only user-submitted data                                                                | `layout.tsx:138` (GTM mounts unconditionally; the Vercel tools mount only after consent, `layout.tsx:152` → `ConsentGatedVercelInsights.tsx:9-13`) and `src/instrumentation-client.ts:5` (Sentry) run for a visitor who never submits anything                                |
+| Five named processors: Resend, MongoDB Atlas, Vercel, Google, Sentry                                                               | See table below                                                                                                                                                                                                                                                               |
+| `_visitor_id` cookie is httpOnly, set only on first like, 1-year lifetime                                                          | `apps/web/src/app/api/likes/route.ts:82-88` (`60*60*24*365`)                                                                                                                                                                                                                  |
+| Declining (or not choosing) stops GA **cookies**, Vercel Analytics/Speed Insights and the map — not GTM cookieless pings or Sentry | `layout.tsx:26-40,138` (Consent Mode default + GTM always loads); `ConsentGatedVercelInsights.tsx:9-13`; `apps/web/src/instrumentation-client.ts:5` (Sentry always on); `docs/architecture/gtm-ga4-setup.md` § 5.1                                                            |
+| The map loads only if you accept; otherwise a link, and Google receives nothing until it is clicked                                | `apps/web/src/components/features/community-event/ConsentGatedMap.tsx:28-30` (iframe only when `granted`) and `:44-61` (placeholder, no image or remote asset); `CommunityEvent.tsx` builds the link; the server render is `"pending"`, so the iframe is never in server HTML |
+| Nothing is ever auto-deleted (no TTL, no purge path)                                                                               | Grep of `apps/web/src` for `expireAfterSeconds`/`deleteMany`/`deleteOne` against `website.contact`/`website.likes`: zero hits                                                                                                                                                 |
+| Sentry's PII posture is locked (no identities, no form contents)                                                                   | `apps/web/src/utils/sentry/options.ts:91-92` (`sendDefaultPii: false`, `dataCollection.userInfo: false`)                                                                                                                                                                      |
+| Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                                | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `src/instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                                                                                          |
+| Vercel Blob serves site images, sermon **audio + PDFs** direct to the browser; MongoDB Atlas stores site text                      | `apps/web/lib/content/getSermons.ts` (`audio.url`, `pdfSummary.url` served from Vercel Blob `*.public.blob.vercel-storage.com`) → `SermonDetails.tsx` `src={sermon.audio.url}`, `PdfDownloadButton.tsx` `href={pdfSummary.url}`                                               |
 
 **Only these five are named — deliberately, and two others are not.** SendGrid and Mailchimp both exist in
 the codebase, and both are excluded from the policy on purpose:
@@ -68,7 +69,10 @@ This copy becomes wrong — and must be revised — if any of the following happ
 - The mail provider changes away from **Resend** — e.g. SendGrid is given a live `SENDGRID_API_KEY`, or a
   new provider is added.
 - A TTL or purge path is added to `website.contact` or `website.likes` (today, nothing is auto-deleted).
-- **Vercel Analytics/Speed Insights** or **Sentry** become consent-gated (today, both are always on).
+- **Sentry** becomes consent-gated (today it is always on).
+- Vercel Analytics/Speed Insights or the Google Maps embed load without `analytics-consent === "granted"`, or
+  another script is moved behind, or out from behind, that gate.
+- GTM is blocked on decline (today it loads under Consent Mode v2).
 - A new third-party script or processor is added to the site.
 - Sentry's `sendDefaultPii` is flipped on (today it is locked `false`).
 
@@ -78,7 +82,7 @@ This copy becomes wrong — and must be revised — if any of the following happ
 
 > **h1 (Admin Panel `title`, es-AR):** `Política de Privacidad`
 
-**Fecha de vigencia: 24 de noviembre de 2026**
+**Fecha de vigencia: 10 de diciembre de 2026**
 
 En la Iglesia de Cristo Redentor queremos que sepa exactamente qué información recopila este sitio web,
 para qué la usamos y con quién la compartimos. Esta política describe lo que el sitio realmente hace hoy.
@@ -102,15 +106,16 @@ el solo hecho de visitar el sitio.
 
 Aunque usted no complete ningún formulario ni marque ningún "me gusta", su visita genera datos técnicos:
 
-- **Uso y rendimiento:** las herramientas de analítica y de rendimiento registran, de forma general, qué
-  páginas se visitan y cuán rápido cargan.
+- **Uso y rendimiento:** si usted acepta, las herramientas de analítica y de rendimiento registran, de
+  forma general, qué páginas se visitan y cuán rápido cargan. Si rechaza o todavía no eligió, las
+  herramientas de estadísticas y rendimiento de Vercel no se cargan.
 - **Errores:** si algo falla, se envía un informe técnico del error para que podamos repararlo.
 - **Datos de la solicitud:** como en cualquier sitio web, los servidores que le entregan estas páginas
   reciben su dirección IP y datos básicos de su navegador. Esto es inevitable para poder mostrarle el
   sitio.
 
 Todos los proveedores que reciben estos datos están nombrados en la sección 3, y en la sección 5
-explicamos con precisión qué detiene y qué **no** detiene el rechazo de las cookies de analítica.
+explicamos con precisión qué detiene y qué **no** detiene rechazar el aviso de analítica.
 
 No le pedimos que cree una cuenta y no guardamos contraseñas. Tampoco guardamos su dirección IP ni su
 navegador **en nuestra propia base de datos**, junto a los mensajes o los "me gusta".
@@ -135,16 +140,18 @@ Estos son todos:
   formulario de contacto y los registros de "me gusta".
 - **Vercel** — aloja el sitio y sus archivos multimedia (Vercel Blob), por lo que recibe cada solicitud
   que su navegador hace — incluidas las imágenes, el audio y los resúmenes en PDF de las prédicas.
-  También provee las herramientas de estadísticas de uso y de rendimiento que el sitio utiliza.
-- **Google** — provee las herramientas de analítica del sitio (Google Tag Manager y Google Analytics), y
-  el mapa de la página "Vení a conocernos" se carga desde Google Maps, por lo que Google recibe esa
-  solicitud cuando usted visita esa página.
+  También provee las herramientas de estadísticas de uso y de rendimiento que el sitio utiliza, que se
+  cargan **solo si usted acepta** el aviso de analítica.
+- **Google** — provee las herramientas de analítica del sitio (Google Tag Manager y Google Analytics). El
+  mapa de la página "Vení a conocernos" se carga desde Google Maps **solo si usted acepta** el aviso de
+  analítica; si no, la página muestra un enlace para abrir la ubicación en Google Maps, y Google no
+  recibe nada hasta que usted lo abre.
 - **Sentry** — recibe informes técnicos cuando algo falla y, además, una muestra de datos de rendimiento
   y de navegación durante visitas normales, aunque no ocurra ningún error. Está configurado para **no**
   enviarle datos personales: no recibe el contenido de los formularios ni su identidad, solo información
   técnica.
 
-Cualquier proveedor que le entrega contenido a su navegador (Vercel, Google Maps) recibe
+Cualquier proveedor que le entrega contenido a su navegador (Vercel, y Google Maps si usted acepta) recibe
 inevitablemente su dirección IP y datos básicos de su navegador como parte de esa entrega técnica.
 
 Además, podemos compartir información si la ley nos obliga a hacerlo.
@@ -156,20 +163,24 @@ Además, podemos compartir información si la ley nos obliga a hacerlo.
 - **`_ga` y `_ga_*`** — cookies de Google Analytics. Se crean **solo si usted acepta** las cookies de
   analítica en el aviso del sitio.
 - **`analytics-consent`** — se guarda en el almacenamiento local de su navegador para recordar la
-  elección que hizo en ese aviso.
+  elección que hizo en ese aviso. Además, esa elección decide si se cargan las herramientas de Vercel y
+  el mapa de Google Maps.
 
 ## 5. Analítica y su elección de consentimiento
 
-Cuando usted visita el sitio le mostramos un aviso para aceptar o rechazar las cookies de analítica.
+Cuando usted visita el sitio le mostramos un aviso para aceptar o rechazar la analítica (las cookies de Google Analytics, las herramientas de Vercel y el mapa).
 Queremos ser precisos sobre qué hace y qué no hace ese botón:
 
-- **Si rechaza:** Google **no guarda cookies de analítica** en su navegador.
-- **Aun si rechaza:** Google sigue recibiendo señales básicas y anónimas de la visita (sin cookies), y las
-  herramientas de estadísticas y rendimiento de **Vercel** y el monitoreo de errores de **Sentry** siguen
-  funcionando, porque no dependen de cookies.
+- **Si rechaza, o antes de elegir:** Google **no guarda cookies de analítica** en su navegador, las
+  herramientas de estadísticas y rendimiento de **Vercel** no se cargan, y el mapa de Google Maps no se
+  carga (la página muestra un enlace en su lugar).
+- **Aun si rechaza:** Google sigue recibiendo señales básicas y anónimas de la visita (sin cookies) a
+  través de Google Tag Manager, y el monitoreo de errores de **Sentry** sigue funcionando.
+- **Si acepta:** Google guarda sus cookies de analítica, se cargan las herramientas de **Vercel** y se
+  muestra el mapa de Google Maps.
 
-En otras palabras: rechazar detiene las **cookies** de analítica, pero no detiene toda la medición. Se lo
-decimos claramente en lugar de prometerle algo que el sitio no hace.
+En otras palabras: rechazar detiene las cookies de analítica, las herramientas de Vercel y el mapa, pero
+no detiene toda la medición. Se lo decimos claramente en lugar de prometerle algo que el sitio no hace.
 
 ## 6. Cuánto tiempo conservamos su información
 
@@ -214,7 +225,7 @@ info@idcredentor.org
 
 > **h1 (Admin Panel `title`, en-US):** `Privacy Policy`
 
-**Effective date: November 24, 2026**
+**Effective date: December 10, 2026**
 
 At Iglesia de Cristo Redentor we want you to know exactly what information this website collects, what we
 use it for, and who we share it with. This policy describes what the site actually does today. If that
@@ -238,14 +249,15 @@ you visited the site.
 
 Even if you never fill in a form or like anything, your visit produces technical data:
 
-- **Usage and performance:** the site's analytics and performance tools record, in general terms, which
-  pages are visited and how quickly they load.
+- **Usage and performance:** if you accept, the site's analytics and performance tools record, in general
+  terms, which pages are visited and how quickly they load. If you decline or have not yet chosen,
+  Vercel's usage and performance tools do not load.
 - **Errors:** if something goes wrong, a technical report about the error is sent so that we can fix it.
 - **Request data:** as with any website, the servers that deliver these pages receive your IP address and
   basic information about your browser. This is unavoidable in order to show you the site.
 
 Every provider that receives this data is named in section 3, and section 5 explains precisely what
-declining analytics cookies does — and does **not** — stop.
+declining the analytics banner does — and does **not** — stop.
 
 We do not ask you to create an account and we do not store passwords. We also do not store your IP address
 or browser **in our own database**, alongside your messages or your likes.
@@ -269,15 +281,17 @@ Running this site depends on outside providers, and some of them receive your da
   records.
 - **Vercel** — hosts the site and its media files (Vercel Blob), so it receives every request your
   browser makes — including images, sermon audio, and PDF summaries. It also provides the
-  usage-statistics and performance tools the site uses.
-- **Google** — provides the site's analytics tools (Google Tag Manager and Google Analytics), and the map
-  on our "Come meet us" page loads from Google Maps, so Google receives that request when you visit that
-  page.
+  usage-statistics and performance tools the site uses, which load **only if you accept** the analytics
+  banner.
+- **Google** — provides the site's analytics tools (Google Tag Manager and Google Analytics). The map on
+  our "Come meet us" page loads from Google Maps **only if you accept** the analytics banner; otherwise
+  the page shows a link to open the location in Google Maps, and Google receives nothing until you open
+  it.
 - **Sentry** — receives technical reports when something goes wrong, and also a sample of performance and
   navigation data during ordinary visits, even when nothing fails. It is configured **not** to send it
   personal data: it does not receive your form contents or your identity, only technical information.
 
-Any provider that delivers content to your browser (Vercel, Google Maps) necessarily receives
+Any provider that delivers content to your browser (Vercel, and Google Maps if you accept) necessarily receives
 your IP address and basic browser information as part of that technical delivery.
 
 We may also share information if the law requires us to.
@@ -289,20 +303,23 @@ We may also share information if the law requires us to.
 - **`_ga` and `_ga_*`** — Google Analytics cookies. They are created **only if you accept** analytics
   cookies in the site's banner.
 - **`analytics-consent`** — stored in your browser's local storage to remember the choice you made in that
-  banner.
+  banner. That choice also decides whether Vercel's tools and the Google Maps map load.
 
 ## 5. Analytics and your consent choice
 
-When you visit the site we show a banner asking you to accept or decline analytics cookies. We want to be
+When you visit the site we show a banner asking you to accept or decline analytics (Google Analytics cookies, Vercel's tools and the map). We want to be
 precise about what that button does and does not do:
 
-- **If you decline:** Google does **not** store analytics cookies in your browser.
+- **If you decline, or before you choose:** Google does **not** store analytics cookies in your browser,
+  **Vercel**'s usage and performance tools do not load, and the Google Maps map does not load (the page
+  shows a link instead).
 - **Even if you decline:** Google still receives basic, anonymous signals about the visit (without
-  cookies), and **Vercel**'s usage and performance tools and **Sentry**'s error monitoring keep running,
-  because they do not rely on cookies.
+  cookies) through Google Tag Manager, and **Sentry**'s error monitoring keeps running.
+- **If you accept:** Google stores its analytics cookies, **Vercel**'s tools load, and the Google Maps map
+  is shown.
 
-In other words: declining stops analytics **cookies**, but it does not stop all measurement. We would
-rather tell you that plainly than promise something the site does not do.
+In other words: declining stops analytics cookies, Vercel's tools and the map, but it does not stop all
+measurement. We would rather tell you that plainly than promise something the site does not do.
 
 ## 6. How long we keep your information
 
@@ -342,4 +359,4 @@ info@idcredentor.org
 
 ---
 
-**Last reviewed:** 2026-11-24
+**Last reviewed:** 2026-12-10
