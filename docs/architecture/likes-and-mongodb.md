@@ -3,7 +3,7 @@
 > **Monorepo note:** the site lives under **`apps/web/`**, the Ministry Admin Panel under **`apps/admin/`**, and shared content schemas under **`packages/content/`** (`@idcr/content`). Unqualified app paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope with `pnpm --filter @idcr/web <task>` / `pnpm --filter @idcr/admin <task>`.
 
 > **Purpose:** How the cached MongoDB client works in `apps/web`, the `website*` database collections (11 CMS content collections authored by `apps/admin`, plus the 4 operational collections `likes`, `contact`, `broadcast_log`, `content_pdf_jobs`), the anonymous like toggle and its visitor de-dup, and the write-safety considerations.
-> **Last reviewed:** 2026-11-25
+> **Last reviewed:** 2026-12-10
 
 ## Scope: the `website*` database
 
@@ -14,7 +14,7 @@ The `website*` MongoDB database (`website` in production, `website-staging` on s
 
 | Collection         | Written by                                                                                               | Read by                                                   | Doc shape                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `likes`            | `POST /api/likes` → `like.service.ts#toggleLike`                                                         | `GET /api/likes` → `getLikes`; the blog + sermon UI       | `{ slug, count, visitors: string[], updatedAt }`                                        |
+| `likes`            | `POST /api/likes` → `like.service.ts#toggleLike`                                                         | `GET /api/likes` → `getLikes`; the blog + sermon UI       | `{ slug, count, visitors: string[], visitorLikedAt?: { id, at }[], updatedAt }`         |
 | `contact`          | contact Server Action → `contact.service.ts#sendContactForm`                                             | `getContactMessages` (internal, no public route)          | `{ name, email, subject, message, createdAt }`                                          |
 | `broadcast_log`    | `sendBroadcast` → `broadcast/broadcastLog.ts#claimBroadcast`                                             | never read by the public site (dedupe guard only)         | `{ broadcastId (unique), status, campaignId?, reason?, createdAt, updatedAt, sentAt? }` |
 | `content_pdf_jobs` | `apps/admin` sermon service + `GET apps/admin/src/app/api/content/pdf-worker` (guarded by `CRON_SECRET`) | never read by the public site (internal dirty-queue only) | see [`content_pdf_jobs` collection](#content_pdf_jobs-collection) below                 |
@@ -213,9 +213,12 @@ interface LikesDocument {
   slug: string; // blog post slug — the key
   count: number; // current like total (kept ≥ 0)
   visitors: string[]; // anonymous visitor ids that liked this post
+  visitorLikedAt?: { id: string; at: Date }[]; // when each visitor liked (ICR-139); absent on old docs until backfilled
   updatedAt: Date;
 }
 ```
+
+`visitorLikedAt` is a parallel array so `visitors` keeps its string shape (`includes`, `$addToSet` and `$pull` stay as they were). It exists so visitor ids can be deleted a year after the like: see [Retention](#retention-icr-139).
 
 A like is **anonymous and per-visitor**, deduped by a `visitors` array rather than a user account (there are no accounts). The visitor id is a random UUID stored in a cookie.
 
@@ -230,10 +233,14 @@ A like is **anonymous and per-visitor**, deduped by a `visitors` array rather th
 
 `toggleLike(slug, visitorId)` reads the existing doc, then:
 
-- **Already liked** → `$pull` the visitor from `visitors`, `$inc` count by `-1`, set `updatedAt`.
-- **Not yet liked** → `$addToSet` the visitor, `$inc` count by `+1`, set `updatedAt`, `$setOnInsert: { slug }` with `{ upsert: true }` so the first like on a post creates the doc.
+- **Already liked** → `$pull` the visitor from `visitors` and from `visitorLikedAt` (`{ id }`), `$inc` count by `-1`, set `updatedAt`.
+- **Not yet liked** → `$addToSet` the visitor, `$push` `{ id, at }` onto `visitorLikedAt` (the same `Date` as `updatedAt`), `$inc` count by `+1`, set `updatedAt`, `$setOnInsert: { slug }` with `{ upsert: true }` so the first like on a post creates the doc.
 
 It returns an optimistic `{ count: Math.max(prevCount ± 1, 0), hasLiked: !alreadyLiked }`. `count` is floored at 0 so it can't go negative.
+
+### Retention (ICR-139)
+
+Visitor ids are deleted 365 days after the like (the `_visitor_id` cookie's lifetime) by a daily cron, and `count` is kept forever. Contact messages expire 730 days after `createdAt` through a TTL index. Constants, the prune rule, the CLI, the cron and the erase-on-request runbook live in [`data-retention.md`](./data-retention.md). The cookie constants are in `src/service/visitor-cookie.ts`.
 
 ### The fail-soft likes contract (ICR-111)
 
@@ -319,8 +326,8 @@ These are deliberately-noted rough edges — useful context before touching this
 1. **The toggle is read-then-write, not atomic.** `toggleLike` does a `findOne` and then an `updateOne`; the returned `count` is computed from the pre-read value, not the post-update value. Under heavy concurrency on the same slug, the displayed count can drift slightly from the stored count (the `$addToSet`/`$pull` keep the membership correct, but the `$inc` can over/under-count on simultaneous toggles). For a low-traffic church blog this is acceptable; if it ever matters, switch to a `findOneAndUpdate` that returns the updated document and derive `count` from `visitors.length` (or use a conditional `$inc` guarded by the `$addToSet` result).
 2. **`count` and `visitors.length` can diverge** over time for the same reason; treating `visitors.length` as the source of truth would be more robust.
 3. **No rate limiting.** Likes and contact submissions are unauthenticated and unthrottled. A bored visitor can toggle rapidly (self-limited by the de-dup) and a script can spam `POST`s. If abuse appears, add an edge rate limit. These paths (`src/app/api/**`, `src/service/**`) are flagged sensitive in the harness.
-4. **No indexes are declared in code.** `likes.slug` and `contact.createdAt` are the lookup/sort keys; if the collections grow, add a unique index on `likes.slug` and an index on `contact.createdAt`. Document any such index here when added.
-5. **PII lives only in `contact`.** Names/emails/messages. There is no public read route; `getContactMessages` is for an internal view only. Don't add an endpoint that exposes it. See [`forms-and-email.md`](./forms-and-email.md).
+4. **Indexes are created by scripts, never by app code.** `contact` has the TTL index `contact_createdAt_ttl` on `createdAt` (730 days), created by `scripts/data-retention.ts contact-ttl` (see [`data-retention.md`](./data-retention.md)). `likes` has no index besides `_id_`: `likes.slug` is the lookup key and stays unindexed; if the collection grows, add a unique index on `likes.slug` through a script and document it here.
+5. **PII lives only in `contact`** (names/emails/messages, deleted after 730 days), plus the anonymous visitor ids in `likes`. There is no public read route; `getContactMessages` is for an internal view only. Don't add an endpoint that exposes it. See [`forms-and-email.md`](./forms-and-email.md).
 
 ## QA & MongoDB
 

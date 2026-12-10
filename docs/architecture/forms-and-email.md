@@ -38,7 +38,7 @@ src/components/features/contact-form/contactFormAction.ts   "use server"
 
 ### Persistence (`contact.service.ts`)
 
-`sendContactForm` connects via the cached Mongo client, inserts `{ ...contactDetails, createdAt: new Date() }` into the **`contact`** collection of db `website`, and verifies `result.acknowledged`. `getContactMessages` reads them back sorted newest-first (for an eventual internal view — there is no public read path). See [`likes-and-mongodb.md`](./likes-and-mongodb.md).
+`sendContactForm` connects via the cached Mongo client, inserts `{ ...contactDetails, createdAt: new Date() }` into the **`contact`** collection of db `website`, and verifies `result.acknowledged`. `getContactMessages` reads them back sorted newest-first (for an eventual internal view — there is no public read path). Messages **expire 730 days after `createdAt`** through the MongoDB TTL index `contact_createdAt_ttl`, which a script creates (never app code), so `createdAt` must stay a `Date`. The copy sent to the church inbox through Resend is outside that TTL. See [`data-retention.md`](./data-retention.md) for the rule and the erase-on-request runbook, and [`likes-and-mongodb.md`](./likes-and-mongodb.md).
 
 ### Email notification (`contact-form-email.service.ts`)
 

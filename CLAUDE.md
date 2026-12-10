@@ -86,6 +86,7 @@ src/app/
 │   └── [topic]/              # Church info topic pages (e.g. privacy)
 └── api/                      # Route handlers (no auth)
     ├── likes/                # GET/POST blog + sermon likes (MongoDB)
+    ├── cron/                 # GET likes-retention: daily prune of stale visitor ids (Bearer CRON_SECRET, vercel.json)
     ├── subscribe/            # POST → Resend newsletter (per-locale audience)
     ├── revalidate/           # POST → revalidateTag("site-content") + optional broadcast
     └── preview/              # GET signed Draft Mode entry; POST /api/preview/exit
@@ -177,18 +178,19 @@ Sessions are named after the active Linear ticket automatically.
 
 ### Required (`apps/web`)
 
-| Variable                       | Purpose                                                                     | In `.env.example`? |
-| ------------------------------ | --------------------------------------------------------------------------- | :----------------: |
-| `NEXT_PUBLIC_BASE_URL`         | Canonical base URL for SEO/metadata. Set in Vercel, not committed           |         ✅         |
-| `MONGODB_URI`                  | MongoDB `website*` DB (path required) — content, likes, contact, broadcasts |         ✅         |
-| `WEBSITE_REVALIDATE_SECRET`    | `x-vercel-reval-key` for `POST /api/revalidate`                             |         ✅         |
-| `CONTENT_PREVIEW_SECRET`       | HMAC-SHA256 signing secret for `GET /api/preview` (must match `apps/admin`) |         ✅         |
-| `MAIL_PROVIDER`                | `sendgrid` or `resend` — selects the email adapter                          |         ✅         |
-| `CONTACT_FORM_RECIPIENT_EMAIL` | Where contact-form notifications are sent                                   |         ✅         |
-| `FROM_EMAIL`                   | From address for transactional email                                        |         ✅         |
-| `RESEND_API_KEY`               | **Newsletter** (Resend contacts) + the `resend` mail adapter                |         ✅         |
-| `RESEND_AUDIENCE_ID_ES_AR`     | Newsletter audience for `es-AR`                                             |         ✅         |
-| `RESEND_AUDIENCE_ID_EN_US`     | Newsletter audience for `en-US`                                             |         ✅         |
+| Variable                       | Purpose                                                                                                                | In `.env.example`? |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | :----------------: |
+| `NEXT_PUBLIC_BASE_URL`         | Canonical base URL for SEO/metadata. Set in Vercel, not committed                                                      |         ✅         |
+| `MONGODB_URI`                  | MongoDB `website*` DB (path required) — content, likes, contact, broadcasts                                            |         ✅         |
+| `WEBSITE_REVALIDATE_SECRET`    | `x-vercel-reval-key` for `POST /api/revalidate`                                                                        |         ✅         |
+| `CONTENT_PREVIEW_SECRET`       | HMAC-SHA256 signing secret for `GET /api/preview` (must match `apps/admin`)                                            |         ✅         |
+| `CRON_SECRET`                  | Bearer token Vercel sends to `GET /api/cron/likes-retention`; required in Production, the route returns 401 without it |         ✅         |
+| `MAIL_PROVIDER`                | `sendgrid` or `resend` — selects the email adapter                                                                     |         ✅         |
+| `CONTACT_FORM_RECIPIENT_EMAIL` | Where contact-form notifications are sent                                                                              |         ✅         |
+| `FROM_EMAIL`                   | From address for transactional email                                                                                   |         ✅         |
+| `RESEND_API_KEY`               | **Newsletter** (Resend contacts) + the `resend` mail adapter                                                           |         ✅         |
+| `RESEND_AUDIENCE_ID_ES_AR`     | Newsletter audience for `es-AR`                                                                                        |         ✅         |
+| `RESEND_AUDIENCE_ID_EN_US`     | Newsletter audience for `en-US`                                                                                        |         ✅         |
 
 > `RESEND_AUDIENCE_ID` (no locale suffix) is a legacy single-audience fallback used only for the
 > **default** locale when the per-locale var is unset (`src/service/resendAudience.ts`).
@@ -278,6 +280,7 @@ This file is the one source of project rules for every agent tool (Claude Code, 
   - `code-patterns-and-conventions.md` — the observed "how it's actually written" code-review (2026-06-22, **validated 2026-07-20**): the RSC/fetch-in-page mental model, the shadcn↔hand-rolled UI seam, per-finding status + the ticket map (Epic ICR-9 / ICR-30→38). The §10 "candidates to standardize" list is the payload for ICR-38.
   - `monorepo-packages.md` — the `@idcr/config` + `@idcr/ui` workspace packages: what each exports, why `@idcr/ui` ships raw source via `transpilePackages`, why `paths` aliases must stay out of the shared tsconfig base, why there's no Tailwind preset, the logo-path-vs-bytes split, the verified Vercel/pnpm workspace deploy behavior, and the tokens contract `apps/admin` must satisfy.
   - `design-system.md` — the shared design system for both apps: the token contract, derived tokens, the primitives-shared/features-local boundary, the per-primitive shadcn→`@idcr/ui` migration table, the `@source` scanner prerequisite, and the known token/Divider defects.
+  - `data-retention.md` — retention and erasure for `website.contact` and `website.likes` (ICR-139): 24-month contact TTL index, 365-day visitor-id prune with the `visitorLikedAt` array and the daily `/api/cron/likes-retention` cron, the guarded `scripts/data-retention.ts` CLI (dry run by default, production human-only), and the erase-on-request runbook.
   - `admin-database.md` — `apps/admin`'s two-connection MongoDB model: one self-contained connection string per database (`MONGODB_URI` → `ministry-admin*`, `WEBSITE_MONGODB_URI` → `website*`), each with a single-database Atlas user; the positive-allowlist name assertions, the two-layer (grant + assertion) safety argument, and the verified driver fail-closed behavior.
   - `admin-auth.md` — `apps/admin`'s native Firebase session-cookie auth: the sign-in → `POST`/`DELETE /api/auth/session` → cookie lifecycle, `getCurrentUser` (authoritative, `checkRevoked:true`) vs the proxy (fast convenience, `checkRevoked:false`), the invite-only provisioning gate (and why the client never deletes a Firebase credential on a refused sign-in), roles/`preferredLocale` resolved from Mongo (never the token), the per-user language preference lifecycle, the deliberate divergences from `divinelab/toulmin-lab`'s NextAuth/custom-claims model, and the preview-vs-staging-vs-manual QA verifiability boundary.
   - `admin-rbac.md` — `apps/admin`'s granular RBAC (ICR-128): the 15-key `PERMISSIONS` const-map registry and its reject-at-write/ignore-at-read symmetry, `requirePermission()` as the one IO boundary (and why permissions are never cached in the token or session cookie, for instant mid-session revocation), the last-admin invariant as a post-state predicate over five mutation paths (not an admin count), the `withAdminTransaction` rules and the `abortTransaction`-as-refusal pattern, the audit log and why `users:manage`/`roles:manage` are admin-equivalent by construction, the `people:pii` field-omission helper's scope boundary (enforcement primitive here, real DTOs in ICR-129), and the surfaces deliberately left ungated.

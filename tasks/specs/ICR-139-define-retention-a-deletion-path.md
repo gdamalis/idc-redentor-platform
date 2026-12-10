@@ -11,9 +11,9 @@
   on `website-staging` first, through `apps/web/.env.pool-check`. Creating the production TTL index
   and migrating production likes are human-run "At release time" steps. An agent never runs them.
   The privacy-policy copy changes in the same PR, and republishing it is a human release step.
-- **Pending a product-judge ruling:** the stand-in timestamp for legacy visitor entries (see
-  § Assumptions, A1). This spec is written for the recommended reading. The other reading changes
-  one expression in `legacyVisitorEntries` and one sentence in the docs.
+- **Ruled (product judge, recorded on the ticket):** the stand-in timestamp for legacy visitor
+  entries is the post's `updatedAt`, else the migration time (§ Assumptions, A1). The other reading
+  (always the migration date) is not used.
 
 ## Design in one paragraph
 
@@ -185,7 +185,7 @@ Run with `pnpm --filter @idcr/web test` (single run, never watch).
 
 ## Assumptions
 
-- **A1 (pending a product-judge ruling, recommended reading).** The stand-in `at` for a legacy
+- **A1 (ruled by the product judge).** The stand-in `at` for a legacy
   visitor is the document's `updatedAt`, and the migration time when `updatedAt` is missing or is
   not a `Date`. Source: `like.service.ts` sets `updatedAt` on every like and unlike, so it is never
   earlier than the true like time of any visitor currently in `visitors`. That makes it a safe upper
@@ -246,12 +246,13 @@ Run with `pnpm --filter @idcr/web test` (single run, never watch).
   `createdAt` through the TTL index. Link to `data-retention.md`.
 - **`docs/product/privacy-policy.md`:**
   - **Both locales:**
-    - §1 "Me gusta"/"Likes": the identifier stored next to the like is deleted one year after the
-      like, and the count stays.
-    - §4 `_visitor_id`: one sentence saying our copy of the id is deleted a year after the like.
+    - §1 "Me gusta"/"Likes": the identifier stored next to the like is deleted within about a year of
+      the like (legacy entries are timed from the post's last activity, and the daily job may run
+      late), and the count stays.
+    - §4 `_visitor_id`: one sentence saying our copy of the id is deleted within about a year of the like.
     - §6: rewrite it. Contact messages are deleted automatically 24 months after we receive them.
       The copy that reaches the church's email inbox is kept there until we delete it, and we delete
-      it on request. Like identifiers are deleted one year after the like. Like counts are
+      it on request. Like identifiers are deleted within about a year of the like. Like counts are
       anonymous and kept. The newsletter sentence stays.
     - §7: we delete contact messages by your email address. Like identifiers are not linked to your
       email, so to remove them now, send us your `_visitor_id` value or clear the cookie (it is
@@ -291,8 +292,7 @@ Run with `pnpm --filter @idcr/web test` (single run, never watch).
    - Do not run until step 2 is live on `https://www.idcredentor.org`. Otherwise likes made by the
      old code after the backfill get no entry. That is harmless, but they stay unpruned until a
      re-run.
-   - Do not run until the ICR-139 staging `prove` output is on the ticket and the product judge has
-     ruled on A1.
+   - Do not run until the ICR-139 staging `prove` output is on the ticket (A1 is ruled).
    - Commands, from `apps/web`:
      `vercel env pull .env.retention-prod --environment production --project idc-redentor-web --scope divine-lab --yes`
      → `node --env-file=.env.retention-prod --import tsx scripts/data-retention.ts backfill-likes --production`

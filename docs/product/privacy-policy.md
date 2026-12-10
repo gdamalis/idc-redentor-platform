@@ -37,14 +37,17 @@ code, the code wins.
 | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contact form stores `name`/`email`/`subject`/`message`                                                                             | `apps/web/src/service/contact.service.ts:11-18` (Mongo `website.contact` + `createdAt`)                                                                                                                                                                                       |
 | Newsletter email lives at **Resend**, not in our database                                                                          | `apps/web/src/service/subscribe.service.ts:29`                                                                                                                                                                                                                                |
-| Likes generate a random UUID, not tied to identity                                                                                 | `apps/web/src/app/api/likes/route.ts:64` (`crypto.randomUUID()`)                                                                                                                                                                                                              |
+| Likes generate a random UUID, not tied to identity                                                                                 | `apps/web/src/app/api/likes/route.ts` (`crypto.randomUUID()`)                                                                                                                                                                                                                 |
 | Likes cover **sermons too**, not just blog posts — the copy must not say "blog"                                                    | `predicas/[slug]/page.tsx:61-63` reads `_visitor_id` + `getLikes("predicas/<slug>")`; `SermonDetails.tsx:69-71` reuses the blog's `PostActions` with `basePath="predicas"`                                                                                                    |
 | §1 must disclose AUTOMATIC collection, not only user-submitted data                                                                | `layout.tsx:138` (GTM mounts unconditionally; the Vercel tools mount only after consent, `layout.tsx:152` → `ConsentGatedVercelInsights.tsx:9-13`) and `src/instrumentation-client.ts:5` (Sentry) run for a visitor who never submits anything                                |
 | Five named processors: Resend, MongoDB Atlas, Vercel, Google, Sentry                                                               | See table below                                                                                                                                                                                                                                                               |
-| `_visitor_id` cookie is httpOnly, set only on first like, 1-year lifetime                                                          | `apps/web/src/app/api/likes/route.ts:82-88` (`60*60*24*365`)                                                                                                                                                                                                                  |
+| `_visitor_id` cookie is httpOnly, set only on first like, 1-year lifetime                                                          | `apps/web/src/service/visitor-cookie.ts` (`VISITOR_COOKIE_MAX_AGE_SECONDS`, `60*60*24*365`); cookie attributes in `apps/web/src/app/api/likes/route.ts`                                                                                                                       |
 | Declining (or not choosing) stops GA **cookies**, Vercel Analytics/Speed Insights and the map — not GTM cookieless pings or Sentry | `layout.tsx:26-40,138` (Consent Mode default + GTM always loads); `ConsentGatedVercelInsights.tsx:9-13`; `apps/web/src/instrumentation-client.ts:5` (Sentry always on); `docs/architecture/gtm-ga4-setup.md` § 5.1                                                            |
 | The map loads only if you accept; otherwise a link, and Google Maps receives no request until it is clicked                        | `apps/web/src/components/features/community-event/ConsentGatedMap.tsx:30-42` (iframe only when `granted`) and `:44-61` (placeholder, no image or remote asset); `CommunityEvent.tsx` builds the link; the server render is `"pending"`, so the iframe is never in server HTML |
-| Nothing is ever auto-deleted (no TTL, no purge path)                                                                               | Grep of `apps/web/src` for `expireAfterSeconds`/`deleteMany`/`deleteOne` against `website.contact`/`website.likes`: zero hits                                                                                                                                                 |
+| Contact messages are deleted automatically 24 months after receipt (730 days)                                                      | TTL index `contact_createdAt_ttl` on `createdAt`, `expireAfterSeconds: 63_072_000` (`apps/web/src/service/retention/contact-retention.ts`); created by `scripts/data-retention.ts contact-ttl` (human-run on production); `contact.service.ts` stores `createdAt` as a `Date` |
+| The copy of a contact message in the church inbox is kept until we delete it, and we delete it on request                          | `apps/web/src/service/contact-form-email.service.ts` sends it through Resend; the TTL only reaches Mongo; runbook in `docs/architecture/data-retention.md` § Erase on request                                                                                                 |
+| Like identifiers are deleted about a year after the like; the count stays                                                          | `apps/web/src/service/retention/likes-retention.ts` (`$pull` only, never writes `count`); daily cron `apps/web/vercel.json` → `apps/web/src/app/api/cron/likes-retention/route.ts`; entries timed by `like.service.ts` (`visitorLikedAt`)                                     |
+| We delete a person's contact messages by email, and like identifiers when given the `_visitor_id` value                            | `apps/web/src/service/retention/erase.ts`; `apps/web/scripts/data-retention.ts erase`; `docs/architecture/data-retention.md` (an email cannot be linked to a like id)                                                                                                         |
 | Sentry's PII posture is locked (no identities, no form contents)                                                                   | `apps/web/src/utils/sentry/options.ts:91-92` (`sendDefaultPii: false`, `dataCollection.userInfo: false`)                                                                                                                                                                      |
 | Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                                | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `src/instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                                                                                          |
 | Vercel Blob serves site images, sermon **audio + PDFs** direct to the browser; MongoDB Atlas stores site text                      | `apps/web/lib/content/getSermons.ts` (`audio.url`, `pdfSummary.url` served from Vercel Blob `*.public.blob.vercel-storage.com`) → `SermonDetails.tsx` `src={sermon.audio.url}`, `PdfDownloadButton.tsx` `href={pdfSummary.url}`                                               |
@@ -68,7 +71,10 @@ This copy becomes wrong — and must be revised — if any of the following happ
 
 - The mail provider changes away from **Resend** — e.g. SendGrid is given a live `SENDGRID_API_KEY`, or a
   new provider is added.
-- A TTL or purge path is added to `website.contact` or `website.likes` (today, nothing is auto-deleted).
+- The contact TTL (730 days) changes, or the `contact_createdAt_ttl` index is dropped.
+- The `_visitor_id` cookie lifetime changes (the likes window follows it, see `visitor-cookie.ts`).
+- The `likes-retention` cron is removed, or fails for more than a few days.
+- A new collection stores personal data without a retention rule.
 - **Sentry** becomes consent-gated (today it is always on).
 - Vercel Analytics/Speed Insights or the Google Maps embed load without `analytics-consent === "granted"`, or
   another script is moved behind, or out from behind, that gate.
@@ -100,7 +106,9 @@ el solo hecho de visitar el sitio.
 - **"Me gusta":** cuando marca por primera vez un contenido del sitio — un artículo del blog o una
   prédica — generamos un identificador aleatorio (por ejemplo `a3f8c1e2-…`) y lo guardamos en una cookie
   llamada `_visitor_id`. Ese identificador no contiene su nombre, su correo ni su dirección IP: sirve solo
-  para que un mismo visitante no cuente dos veces el mismo "me gusta".
+  para que un mismo visitante no cuente dos veces el mismo "me gusta". Lo eliminamos de nuestra base de
+  datos alrededor de un año después de su "me gusta" (sección 6); el número total de "me gusta" se
+  conserva, sin ningún dato personal.
 
 **Lo que se recopila automáticamente**
 
@@ -159,7 +167,8 @@ Además, podemos compartir información si la ley nos obliga a hacerlo.
 ## 4. Cookies y almacenamiento local
 
 - **`_visitor_id`** — cookie que se crea solo cuando usted marca su primer "me gusta". Dura **un año**, no
-  es accesible desde JavaScript y solo evita los "me gusta" duplicados.
+  es accesible desde JavaScript y solo evita los "me gusta" duplicados. Nuestra copia de ese
+  identificador se elimina alrededor de un año después del "me gusta".
 - **`_ga` y `_ga_*`** — cookies de Google Analytics. Se crean **solo si usted acepta** las cookies de
   analítica en el aviso del sitio.
 - **`analytics-consent`** — se guarda en el almacenamiento local de su navegador para recordar la
@@ -184,21 +193,28 @@ no detiene toda la medición. Se lo decimos claramente en lugar de prometerle al
 
 ## 6. Cuánto tiempo conservamos su información
 
-Hoy **no borramos automáticamente** los mensajes del formulario de contacto ni los registros de "me
-gusta": se conservan hasta que los eliminamos manualmente. Preferimos decirle esto antes que prometerle un
-plazo de eliminación que hoy no podríamos cumplir.
+- **Mensajes del formulario de contacto:** se eliminan automáticamente de nuestra base de datos 24 meses
+  después de que los recibimos. Cada mensaje también llega por correo a la casilla de la iglesia: esa
+  copia se conserva allí hasta que la borramos, y la borramos si usted nos lo pide.
+- **"Me gusta":** el identificador aleatorio guardado junto a cada "me gusta" se elimina de nuestra base
+  de datos alrededor de un año después del "me gusta", que es lo que dura la cookie. El número total de
+  "me gusta" de cada contenido es un dato anónimo y se conserva.
 
 Si se suscribió al boletín, su correo permanece en la lista hasta que usted se da de baja.
 
 ## 7. Sus derechos y cómo eliminar sus datos
 
 Usted puede pedirnos en cualquier momento que le mostremos, corrijamos o eliminemos la información que
-tenemos sobre usted. Escríbanos a **info@idcredentor.org** y lo hacemos manualmente.
+tenemos sobre usted. Escríbanos a **info@idcredentor.org** y lo hacemos manualmente. Borramos sus mensajes del formulario de
+contacto a partir de su dirección de correo, incluida la copia en la casilla de correo de la iglesia.
 
 Para dejar de recibir el boletín, use el enlace para darse de baja que aparece al pie de cada correo, o
 escríbanos a la misma dirección.
 
-Para borrar la cookie `_visitor_id` puede eliminar las cookies de este sitio desde su navegador.
+Los identificadores de "me gusta" no están vinculados a su correo. Para quitar el suyo ahora, envíenos el
+valor de su cookie `_visitor_id` (se ve en las herramientas de desarrollo de su navegador). Si prefiere
+no hacerlo, puede eliminar las cookies de este sitio desde su navegador: de cualquier modo, el
+identificador se elimina de nuestra base de datos en alrededor de un año.
 
 ## 8. Seguridad
 
@@ -243,7 +259,8 @@ you visited the site.
 - **Likes:** the first time you like anything on the site — a blog article or a sermon — we generate a
   random identifier (for example `a3f8c1e2-…`) and store it in a cookie called `_visitor_id`. That
   identifier contains no name, email, or IP address — it exists only so the same visitor cannot like the
-  same item twice.
+  same item twice. We delete it from our database about a year after your like (section 6); the total
+  number of likes is kept, with no personal data attached.
 
 **What is collected automatically**
 
@@ -299,7 +316,8 @@ We may also share information if the law requires us to.
 ## 4. Cookies and local storage
 
 - **`_visitor_id`** — a cookie created only when you give your first like. It lasts **one year**, is not
-  readable by JavaScript, and only prevents duplicate likes.
+  readable by JavaScript, and only prevents duplicate likes. Our copy of that identifier is deleted
+  about a year after the like.
 - **`_ga` and `_ga_*`** — Google Analytics cookies. They are created **only if you accept** analytics
   cookies in the site's banner.
 - **`analytics-consent`** — stored in your browser's local storage to remember the choice you made in that
@@ -323,21 +341,28 @@ measurement. We would rather tell you that plainly than promise something the si
 
 ## 6. How long we keep your information
 
-Today we do **not** automatically delete contact-form messages or like records: they are kept until we
-remove them by hand. We would rather tell you this than promise a deletion window we could not currently
-honour.
+- **Contact-form messages:** deleted automatically from our database 24 months after we receive them.
+  Each message also reaches the church's email inbox: that copy stays there until we delete it, and we
+  delete it if you ask.
+- **Likes:** the random identifier stored next to each like is deleted from our database about a year
+  after the like, which is how long the cookie lasts. The total number of likes on each item is anonymous
+  and is kept.
 
 If you subscribed to the newsletter, your email stays on the list until you unsubscribe.
 
 ## 7. Your rights and how to delete your data
 
 You can ask us at any time to show you, correct, or delete the information we hold about you. Write to
-**info@idcredentor.org** and we will do it manually.
+**info@idcredentor.org** and we will do it manually. We delete your contact-form messages by your email
+address, including the copy in the church's email inbox.
 
 To stop receiving the newsletter, use the unsubscribe link at the bottom of any newsletter email, or write
 to the same address.
 
-To remove the `_visitor_id` cookie, you can clear this site's cookies in your browser.
+Like identifiers are not linked to your email. To remove yours now, send us the value of your
+`_visitor_id` cookie (you can see it in your browser's developer tools). If you would rather not, you can
+clear this site's cookies in your browser: either way, the identifier is deleted from our database within
+about a year.
 
 ## 8. Security
 
@@ -359,4 +384,4 @@ info@idcredentor.org
 
 ---
 
-**Last reviewed:** 2026-12-10
+**Last reviewed:** 2026-12-10 (ICR-139: retention, §§1, 4, 6 and 7). The effective dates above are set to the Buenos Aires publish date when the policy is republished, after the production index, backfill and first cron run are verified (`docs/architecture/data-retention.md`).
