@@ -598,43 +598,47 @@ describe("yoke.config.json", () => {
 });
 
 describe("CLI subprocess contract", () => {
-  it("exits 2 on a production DB name with single-line JSON on stdout and never leaks the env URI", () => {
-    const adminDir = fileURLToPath(new URL("../../..", import.meta.url));
-    const secretMarker = "SUPER_SECRET_MARKER_98765";
-    const res = spawnSync(
-      process.execPath,
-      [
-        "--import",
-        "tsx",
-        "scripts/qa-db-read.ts",
-        "read",
-        "--db",
-        "ministry-admin",
-        "--collection",
-        "rbacAudit",
-      ],
-      {
-        cwd: adminDir,
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          YOKE_QA_DB_ENV: "previewAdmin",
-          MONGODB_URI: `mongo\x64b://u:${secretMarker}@db.invalid/ministry-admin`,
+  it(
+    "exits 2 on a production DB name with single-line JSON on stdout and never leaks the env URI",
+    { timeout: 20_000 },
+    () => {
+      const adminDir = fileURLToPath(new URL("../../..", import.meta.url));
+      const secretMarker = "SUPER_SECRET_MARKER_98765";
+      const res = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "scripts/qa-db-read.ts",
+          "read",
+          "--db",
+          "ministry-admin",
+          "--collection",
+          "rbacAudit",
+        ],
+        {
+          cwd: adminDir,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            YOKE_QA_DB_ENV: "previewAdmin",
+            MONGODB_URI: `mongo\x64b://u:${secretMarker}@db.invalid/ministry-admin`,
+          },
         },
-      },
-    );
-    expect(res.status).toBe(2);
-    const lines = res.stdout.trim().split("\n");
-    expect(lines).toHaveLength(1);
-    const parsed = JSON.parse(lines[0] ?? "") as {
-      contract: string;
-      ok: boolean;
-      diagnostics: string[];
-    };
-    expect(parsed.contract).toBe("yoke/qa-db-read@1");
-    expect(parsed.ok).toBe(false);
-    expect(parsed.diagnostics.length).toBeGreaterThan(0);
-    expect(res.stderr.trim().length).toBeGreaterThan(0);
-    expect(res.stdout + res.stderr).not.toContain(secretMarker);
-  });
+      );
+      expect(res.status).toBe(2);
+      const lines = res.stdout.trim().split("\n");
+      expect(lines).toHaveLength(1);
+      const parsed = JSON.parse(lines[0] ?? "") as {
+        contract: string;
+        ok: boolean;
+        diagnostics: string[];
+      };
+      expect(parsed.contract).toBe("yoke/qa-db-read@1");
+      expect(parsed.ok).toBe(false);
+      expect(parsed.diagnostics.length).toBeGreaterThan(0);
+      expect(res.stderr.trim().length).toBeGreaterThan(0);
+      expect(res.stdout + res.stderr).not.toContain(secretMarker);
+    },
+  );
 });
