@@ -1,5 +1,11 @@
 # @idcr/ui
 
+## 0.1.0
+
+### Minor Changes
+
+- 75cadb7: Add the 14 core shared UI primitives (`Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`) to `@idcr/ui` with folder+barrel layout, semantic tokens, pointer-aware hit targets, and unit test coverage, and migrate `apps/admin` and duplicated `apps/web` primitives to consume them.
+
 ## 0.0.2
 
 ### Patch Changes
