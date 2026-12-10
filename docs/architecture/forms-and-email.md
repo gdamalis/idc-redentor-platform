@@ -7,7 +7,7 @@
 > SendGrid/Resend email adapter, the template engine, the publish→broadcast notification flow
 > (ICR-44), and the spam/PII discipline that applies because these are the only paths that handle
 > personal data.
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-10
 
 ## Two flows, one principle
 
@@ -120,7 +120,7 @@ src/service/mailing.service.ts          sendEmail(content) + FROM_EMAIL default
 `src/templates/` holds simple HTML templates and a tiny renderer:
 
 - `template-engine.ts#renderTemplate(name, variables)` looks the template up in the `TEMPLATES` map (`src/templates/index.ts`), injects `currentYear` and `baseUrl` defaults, and replaces `{{key}}` placeholders by global string replace.
-- `contact-form.template.ts` is the contact-notification HTML.
+- All four branded email templates — `contact-form.template.ts`, `broadcast.template.ts`, and `post-notification.template.ts` in `apps/web/src/templates/`, plus `invite.template.ts` in `apps/admin/src/templates/` — consume `BRAND_COLORS` and `BRAND_FONTS` from `@idcr/ui` (ICR-243), replacing legacy hardcoded `#2563EB` / `"Trebuchet MS"` literals and ensuring WCAG AA contrast across headers, CTAs, body copy, and footers. Headers on the `#0059B3` (`BRAND_COLORS.primary`) brand-blue bar use `LOGO.light` (white wordmark) with `BRAND_COLORS.primaryForeground` (`#F8FAFC`) fallback alt-text color.
 - This is deliberately dependency-free string substitution. It does **not** escape values — see the escaping caution above.
 
 ## Required environment variables
@@ -199,10 +199,10 @@ See [`likes-and-mongodb.md`](./likes-and-mongodb.md) for the `broadcast_log` col
 
 ### Template
 
-`input.html` is the **inner body**. The engine wraps it in the locale-aware `broadcast` template
-(`apps/web/src/templates/broadcast.template.ts`): branded chrome, `<html lang="…">`, responsive
-layout, and a footer containing the copyright line, `BROADCAST_POSTAL_ADDRESS` (CAN-SPAM), and
-the Resend-managed unsubscribe link (`{{{RESEND_UNSUBSCRIBE_URL}}}` — passed through untouched by
+`input.html` is the **inner body** (for publish notifications, rendered by `post-notification.template.ts` using `BRAND_COLORS` and `BRAND_FONTS` from `@idcr/ui`). The engine wraps it in the locale-aware `broadcast` template
+(`apps/web/src/templates/broadcast.template.ts`): `@idcr/ui`-branded chrome (`BRAND_COLORS.primary` `#0059B3` header with `LOGO.light`, `BRAND_FONTS.sans` body copy in `BRAND_COLORS.foreground` `#0F1729`), `<html lang="…">`, responsive
+layout, and a WCAG AA-compliant footer (`BRAND_COLORS.subtleForeground` `#5A687D` on `BRAND_COLORS.muted` `#F1F5F9`, 5.17:1) containing the copyright line, `BROADCAST_POSTAL_ADDRESS` (CAN-SPAM), and
+the Resend-managed unsubscribe link (`{{{RESEND_UNSUBSCRIBE_URL}}}` in `BRAND_COLORS.primary`, 6.22:1 — passed through untouched by
 `renderTemplate`; Resend substitutes the per-recipient URL at delivery time). Both `es-AR` and
 `en-US` produce correct chrome copy and locale-appropriate unsubscribe label. `input.text` is sent
 as Resend `text` unchanged.
