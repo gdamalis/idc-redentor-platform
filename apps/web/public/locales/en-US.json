@@ -73,7 +73,12 @@
   },
   "navbar": {
     "church-name": "Church of Christ",
-    "church-subtitle": "Redeemer"
+    "church-subtitle": "Redeemer",
+    "toggle-menu": "Toggle menu"
+  },
+  "theme": {
+    "toggleLight": "Switch to light mode",
+    "toggleDark": "Switch to dark mode"
   },
   "landingPage": {
     "latestArticles": "Latest articles"

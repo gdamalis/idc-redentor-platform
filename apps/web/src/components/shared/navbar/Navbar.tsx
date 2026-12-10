@@ -8,19 +8,20 @@ import { Menu, X } from "lucide-react";
 import { Button, cn, LOGO } from "@idcr/ui";
 import { Container } from "@src/components/ui/container";
 import LanguageSwitcher from "@src/components/shared/language-switcher/LanguageSwitcher";
+import { ThemeToggle } from "@src/components/shared/theme-toggle";
 import { trackEvent } from "@src/lib/analytics";
 import type { MenuItem } from "@src/types/MenuItem";
 
 interface NavbarProps {
-  menuItems?: MenuItem[];
+  readonly menuItems?: MenuItem[];
   /**
    * Variant determines the navbar appearance:
    * - "overlay": Transparent with white text (default) - for dark/image backgrounds
-   * - "solid": Always uses scrolled appearance - for light/white backgrounds
+   * - "solid": Always uses scrolled appearance - for theme-aware page surfaces
    */
-  variant?: "overlay" | "solid";
+  readonly variant?: "overlay" | "solid";
   /** Offsets the fixed navbar below the sticky PreviewBanner while Draft Mode is active. */
-  hasPreviewBanner?: boolean;
+  readonly hasPreviewBanner?: boolean;
 }
 
 export const Navbar = ({
@@ -49,22 +50,44 @@ export const Navbar = ({
         "fixed left-0 right-0 z-50 transition-all duration-300",
         hasPreviewBanner ? "top-10" : "top-0",
         useSolidAppearance
-          ? "bg-background/80 backdrop-blur-md shadow-sm py-4"
+          ? "bg-background/85 backdrop-blur-md border-b border-border/60 shadow-sm py-4"
           : "bg-transparent py-6",
       )}
     >
       <Container className="flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3 group">
-          <Image
-            src={useSolidAppearance ? LOGO.default : LOGO.light}
-            alt={t("common.homepage")}
-            width={144}
-            height={96}
-            className="h-12 w-auto transition-transform group-hover:scale-105"
-            priority
-          />
+          {useSolidAppearance ? (
+            <>
+              <Image
+                src={LOGO.default}
+                alt={t("common.homepage")}
+                width={144}
+                height={96}
+                className="block h-12 w-auto transition-transform group-hover:scale-105 dark:hidden"
+                priority
+              />
+              <Image
+                src={LOGO.light}
+                alt={t("common.homepage")}
+                width={144}
+                height={96}
+                className="hidden h-12 w-auto transition-transform group-hover:scale-105 dark:block"
+                priority
+              />
+            </>
+          ) : (
+            <Image
+              src={LOGO.light}
+              alt={t("common.homepage")}
+              width={144}
+              height={96}
+              className="h-12 w-auto transition-transform group-hover:scale-105"
+              priority
+            />
+          )}
           <div className="flex flex-col">
+            {/* Intentional media-overlay exception: unscrolled overlay sits over dark hero photography. */}
             <span
               className={cn(
                 "font-serif font-bold text-lg leading-none",
@@ -85,7 +108,7 @@ export const Navbar = ({
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-6 lg:gap-8">
           {menuItems.map((item) => (
             <Link
               key={item.groupLink.slug}
@@ -99,19 +122,25 @@ export const Navbar = ({
             </Link>
           ))}
 
-          <LanguageSwitcher isScrolled={useSolidAppearance} />
+          <div className="flex items-center gap-1">
+            <LanguageSwitcher isScrolled={useSolidAppearance} />
+            <ThemeToggle isSolid={useSolidAppearance} />
+          </div>
 
-          <Link 
+          <Link
             href="/come-meet-us"
-            onClick={() => trackEvent("join_us_click", {
-              click_location: "navbar",
-              page_path: window.location.pathname,
-            })}
+            onClick={() =>
+              trackEvent("join_us_click", {
+                click_location: "navbar",
+                page_path: window.location.pathname,
+              })
+            }
           >
             <Button
               variant={useSolidAppearance ? "default" : "secondary"}
               className={cn(
                 "rounded-full px-6 font-semibold",
+                // Intentional media-overlay exception: translucent white pill on dark hero photo.
                 !useSolidAppearance &&
                   "bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm",
               )}
@@ -122,17 +151,25 @@ export const Navbar = ({
         </div>
 
         {/* Mobile Menu Toggle */}
-        <div className="flex items-center gap-4 md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
           <LanguageSwitcher isScrolled={useSolidAppearance} />
           <button
+            type="button"
             onClick={() => setIsOpen(!isOpen)}
             className={cn(
-              "p-2 rounded-md",
-              useSolidAppearance ? "text-foreground" : "text-white",
+              "inline-flex items-center justify-center rounded-md p-2 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-colors cursor-pointer",
+              useSolidAppearance
+                ? "text-foreground hover:bg-accent"
+                : "text-white hover:bg-white/15",
             )}
-            aria-label="Toggle menu"
+            aria-label={t("navbar.toggle-menu")}
+            aria-expanded={isOpen}
           >
-            {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            {isOpen ? (
+              <X className="h-6 w-6" aria-hidden="true" />
+            ) : (
+              <Menu className="h-6 w-6" aria-hidden="true" />
+            )}
           </button>
         </div>
       </Container>
@@ -150,8 +187,9 @@ export const Navbar = ({
               {item.groupName}
             </Link>
           ))}
-          <Link 
-            href="/come-meet-us" 
+          <ThemeToggle variant="menu" />
+          <Link
+            href="/come-meet-us"
             onClick={() => {
               setIsOpen(false);
               trackEvent("join_us_click", {
