@@ -15,7 +15,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "bundle:stats": "node scripts/bundle-stats.mjs",
-    "mongo:pool-check": "node --env-file=.env.pool-check scripts/check-mongo-pool.mjs"
+    "mongo:pool-check": "node --env-file=.env.pool-check scripts/check-mongo-pool.mjs",
+    "retention": "node --import tsx scripts/data-retention.ts",
+    "retention:staging": "node --env-file=.env.pool-check --import tsx scripts/data-retention.ts"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": "eslint --fix",
@@ -71,6 +73,7 @@
     "postcss": "^8.5.23",
     "prettier": "^3.6.2",
     "tailwindcss": "^4.1.16",
+    "tsx": "^4.23.1",
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.9"

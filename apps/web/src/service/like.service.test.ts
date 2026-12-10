@@ -133,9 +133,36 @@ describe("toggleLike", () => {
     expect(updateOne).toHaveBeenCalledWith(
       { slug: "post-1" },
       expect.objectContaining({
-        $pull: { visitors: "v1" },
+        $pull: { visitors: "v1", visitorLikedAt: { id: "v1" } },
         $inc: { count: -1 },
       }),
     );
+  });
+
+  it("records when the visitor liked, with the same instant as updatedAt", async () => {
+    findOne.mockResolvedValueOnce(null);
+    await toggleLike("post-1", "v1");
+    const update = updateOne.mock.calls[0][1];
+    expect(update.$push.visitorLikedAt.id).toBe("v1");
+    expect(update.$push.visitorLikedAt.at).toBeInstanceOf(Date);
+    expect(update.$push.visitorLikedAt.at).toBe(update.$set.updatedAt);
+  });
+
+  it("unlikes a legacy document that has no visitorLikedAt array", async () => {
+    findOne.mockResolvedValueOnce(
+      doc({ count: 2, visitors: ["v1", "v2"] }),
+    );
+    await expect(toggleLike("post-1", "v1")).resolves.toEqual({
+      ok: true,
+      count: 1,
+      hasLiked: false,
+    });
+  });
+
+  it("reports hasLiked for a legacy document without visitorLikedAt", async () => {
+    findOne.mockResolvedValueOnce(doc());
+    await expect(getLikes("post-1", "v1")).resolves.toMatchObject({
+      hasLiked: true,
+    });
   });
 });
