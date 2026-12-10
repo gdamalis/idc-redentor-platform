@@ -78,7 +78,8 @@ describe("Tabs", () => {
 
     expect(second).toBeDisabled();
 
-    first.focus();
+    await user.tab();
+    expect(first).toHaveFocus();
     await user.keyboard("{ArrowRight}");
     expect(third).toHaveFocus();
     expect(third).toHaveAttribute("aria-selected", "true");

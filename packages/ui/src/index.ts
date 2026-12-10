@@ -97,3 +97,27 @@ export {
 
 export { Notice } from "./components/notice";
 export type { NoticeProps, NoticeVariant } from "./components/notice";
+
+export { Badge, badgeVariants } from "./components/badge";
+export type { BadgeProps, BadgeVariant } from "./components/badge";
+
+export {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  avatarVariants,
+} from "./components/avatar";
+export type {
+  AvatarProps,
+  AvatarImageProps,
+  AvatarFallbackProps,
+  AvatarSize,
+} from "./components/avatar";
+
+export { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/tabs";
+export type {
+  TabsProps,
+  TabsListProps,
+  TabsTriggerProps,
+  TabsContentProps,
+} from "./components/tabs";
