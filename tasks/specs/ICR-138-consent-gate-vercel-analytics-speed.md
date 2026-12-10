@@ -53,8 +53,10 @@ the map, and its banner still dismisses for the session as today.
    Google bullets plus the "any provider that delivers content" line), §4 (`analytics-consent` now
    also decides whether Vercel's tools and the map load), §5 (what declining stops and what it does
    not). The "Why this copy says what it says" table rows for §1 and decline get current line
-   references, and the Maintenance triggers are updated. The live page matches once a human
-   republishes it from the admin panel (see Production steps). AC 5 is met only after that step.
+   references, and the Maintenance triggers are updated. AC 5 is met by this canonical copy
+   matching the shipped behaviour (ruling of 2026-12-10, `docs/product/owner-brief.md`). The live
+   page matches once a human republishes it from the admin panel after the release deploy (see
+   Production steps); that republish is a release-time step and does not gate acceptance or Done.
 
 ### Out of scope
 

@@ -24,6 +24,24 @@ request at the end of a run.
   `apps/web` ships full dark mode (`defaultTheme="system"`, toggle, browser visual QA); `@idcr/ui`
   uses pointer-aware hit targets (`>=44px` touch/mobile, `>=32px` floor / `36px` desktop) and
   exports shared brand hex/font tokens for emails and PDFs.
+- 2026-12-10 ICR-27: **Take it end to end through merge.** Paths are under `apps/web/`; delete the
+  unused `apps/web/config/plugins.js`; record baseline and after numbers on the PR and the ticket.
+  The Performance project (`P-ICR-11`) closes after the merge.
+- 2026-12-10 ICR-138: **Declining consent gates Vercel only; the map waits for consent.** Vercel
+  Analytics and Speed Insights load only when `analytics-consent === "granted"`; GTM keeps loading
+  under Consent Mode v2. Until consent is granted, the map is a placeholder card with a link out to
+  Google Maps and no request reaches Google. Sentry and Google Signals are out of scope. The same
+  PR updates `docs/product/privacy-policy.md` (both locales and its Maintenance triggers); the
+  admin-panel republish is an "At release time" step. QA covers both locales: with consent declined
+  there are no requests to `va.vercel-scripts.com`, `vitals.vercel-insights.com` or Google Maps.
+- 2026-12-10 ICR-139: **Retention and erase-on-request for `website.contact` and `website.likes`.**
+  Contact messages are kept 24 months, through a TTL index on `createdAt`. Likes keep every count
+  and age out visitor IDs older than the visitor cookie's 1-year lifetime (the product judge picks
+  the stand-in timestamp for legacy entries). Erase-on-request is a documented script, dry-run by
+  default, covering both collections. Everything is proved on `website-staging` first; creating the
+  production TTL index, migrating production likes and republishing the privacy policy are
+  human-run "At release time" steps with guards, never run by an agent. The privacy policy's
+  Maintenance triggers change in the same PR.
 
 ## Rulings made on the owner's behalf
 
@@ -53,9 +71,54 @@ request at the end of a run.
   production release smoke-check on `www.idcredentor.org`. Cites `ICR-26` AC 5, `yoke.config.json`,
   `docs/architecture/gtm-ga4-setup.md`, `apps/web/src/app/[locale]/layout.tsx`, and
   `apps/web/config/securityHeaders.js`.
+- 2026-12-09 ICR-240: **Dead v3 type tokens keep Tailwind's default sizes (no pixel change)**
+  (picked between two readings). `--font-size-3xl`/`--font-size-4xl` are renamed to the Tailwind v4
+  names `--text-3xl`/`--text-4xl` at the Tailwind defaults (1.875rem / 2.25rem), so no heading on
+  either app changes size. The design values from `foundations.html` (1.75rem / 2.5rem) are
+  recorded as a deviation in `design-system.md` §8, and the wrong "zero consumers" claim in §7 is
+  corrected. Cites `design-system.md` §7, `ICR-240` criterion 5 ("no visual regressions") and
+  `packages/ui/src/tokens.css`.
+- 2026-12-09 ICR-240: **AC 5 legibility on `previewAdmin` may use a live class-render probe only for
+  states unreachable without a POST** (picked between two readings). States reachable with no
+  network request are shown in place (link-dialog field error, media-upload notice error, and the
+  "changed"/`MissingEnChip` chips where staging data shows them). Only states shown to be
+  unreachable under the `previewAdmin` no-POST policy (always Notice success) may be proved by
+  rendering the component's exact classes on the live page and measuring contrast ≥ 4.5:1, each
+  listed with its reason and backed by `primitives.test.tsx` and `tokens.test.ts`. Cites `ICR-240`
+  criterion 5 and `yoke.config.json` `qa.env.previewAdmin`.
+- 2026-12-10 ICR-27: **The bundle report uses Next's built-in Turbopack analyzer, not
+  `@next/bundle-analyzer`** (picked between two readings). `ANALYZE=true pnpm build` turns on
+  `next build --experimental-analyze` through the `apps/web` build script, with `ANALYZE` in
+  `turbo.json`'s build env; no new dependency and `next.config.ts` unchanged. Production builds with
+  Turbopack, so the webpack-only plugin would measure a bundle production never ships. The flag is
+  experimental (noted in `docs/architecture/bundle-size.md`). Cites `ICR-27` criterion 1,
+  `apps/web/package.json` and `apps/web/vercel.json`.
+- 2026-12-10 ICR-138: **AC 5 is met by the canonical policy copy; the live republish is a
+  release-time step** (picked between two readings). "The published privacy policy matches the
+  shipped behaviour" is met when `docs/product/privacy-policy.md`, which names itself the source of
+  truth, matches the shipped behaviour in both locales and its Maintenance triggers are updated.
+  Republishing the live page from the admin panel is a human step in the release note, done after
+  the production deploy, and does not gate acceptance or Done: the republish must follow the
+  deploy, and the deploy ships only Done tickets, so the other reading could never close. Cites the
+  `ICR-138` standing answer, `privacy-policy.md` lines 3–8, yoke charter §2 and the `ICR-26` ruling.
+- 2026-12-10 ICR-139: **Existing likes get the post's last-updated time as their timestamp** (picked
+  between two readings). The one-time backfill gives each untimestamped visitor entry the post's
+  `updatedAt` (the time of the last like or unlike on that post), or the migration time when
+  `updatedAt` is missing. `updatedAt` is set in the same write as every like and unlike, and the
+  visitor cookie is created with the first like and never renewed, so a pruned ID's cookie has
+  always expired already. Chosen over "migration date for every entry" because it keeps less stale
+  data, per the boundary to minimise the PII surface; cheap to switch before the production
+  backfill runs. Cites `docs/product/scope-and-boundaries.md`, `apps/web/src/service/like.service.ts`
+  and `apps/web/src/app/api/likes/route.ts`.
 
 ## Lessons
 
-_None yet._
+- 2026-12-09 ICR-240: Before claiming a design token has zero consumers, grep for the Tailwind
+  utility (for example `text-3xl`), not only the CSS variable (`--font-size-3xl`);
+  `design-system.md` §7 got this wrong.
+- 2026-12-10 ICR-241: Declare `"sideEffects": ["./src/tokens.css"]` in `packages/ui/package.json`
+  plus `experimental.optimizePackageImports: ["@idcr/ui"]` in both Next apps, so unused Radix
+  overlays do not bloat `apps/web`'s root client bundle. Mark Node `fs` tests under jsdom Vitest
+  with `// @vitest-environment node` so `import.meta.url` stays `file://`.
 
-**Last reviewed:** 2026-12-09
+**Last reviewed:** 2026-12-10
