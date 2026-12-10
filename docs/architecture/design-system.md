@@ -265,13 +265,17 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
 `apps/web`-only next-intl namespaces — moving them into `@idcr/ui` would drag those dependencies into
 a package `apps/admin` also consumes. Only presentation-neutral primitives cross the boundary.
 
-**Current reality (the gap the code ticket closes):** `packages/ui` has **zero** components today —
-it exports only `cn()`, `LOGO`, and `tokens.css`. `apps/web/src/components/ui/` has ~13 primitives
-(some folder+barrel, some flat shadcn files). `apps/admin/src/components/ui/` has exactly **two**
-files, `button.tsx` and `input.tsx` — both duplicates of the same primitives, flat (`input.tsx`
-shipped with ICR-127's login/reset-password screens, merged into this branch after the design gate).
-Editing a button or input today means changing two files in two apps; the goal is to edit it once
-and have both apps pick it up.
+**Current reality (updated after ICR-241):** `packages/ui` now ships the **14 core shared primitives**
+in folder+barrel layout (`Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`,
+`Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`) alongside
+`cn()`, `LOGO`, and `tokens.css`, with an RSC-safe barrel (`packages/ui/src/index.ts` carries no
+`"use client"` directive; only interactive Radix modules carry `"use client"`).
+`apps/admin/src/components/ui/` has been **deleted completely** (all ~148 import sites migrated to
+`@idcr/ui`). In `apps/web/src/components/ui/`, the five duplicated core primitives (`button/`,
+`input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) have been removed and repointed to `@idcr/ui`;
+web-only/deferred primitives (`form.tsx`, `toast.tsx`/`toaster.tsx`, `dropdown/`, `divider/`,
+`typography/`, `container/`, `icon-card/`, `section-header/`, `LoadingSpinner.tsx`) remain in
+`apps/web` pending `ICR-37` and follow-up `P-ICR-6` tickets.
 
 ## 5. The migration table
 
@@ -285,43 +289,42 @@ SectionHeader are web components included here for migration completeness, not m
 `Dropdown` is neither migrated nor one of the 14; see the disambiguation note below the next table,
 which is the authority on its status:
 
-| Primitive     | Target `@idcr/ui` path                          | `apps/web` today                                                                                     |
-| ------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Button        | `button/Button.tsx` + `index.ts`                | `src/components/ui/button/` (already folder+barrel)                                                  |
-| Input         | `input/Input.tsx` + `index.ts`                  | `src/components/ui/input.tsx` (flat)                                                                 |
-| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | `src/components/ui/textarea.tsx` (flat)                                                              |
-| Label         | `label/Label.tsx` + `index.ts`                  | `src/components/ui/label.tsx` (flat)                                                                 |
-| Card          | `card/Card.tsx` + `index.ts`                    | `src/components/ui/card.tsx` (flat)                                                                  |
-| Toast         | `toast/Toast.tsx` + `index.ts`                  | `src/components/ui/toast.tsx` + `toaster.tsx` (flat)                                                 |
-| Dropdown      | — not migrated (superseded by `Select`)         | `src/components/ui/dropdown/` — Headless-UI `Listbox`, one call site (`contact-form/formFields.tsx`) |
-| Divider       | `divider/Divider.tsx` + `index.ts`              | `src/components/ui/divider/` (already folder+barrel; carries a known defect, see §7)                 |
-| Typography    | `typography/Typography.tsx` + `index.ts`        | `src/components/ui/typography/` (already folder+barrel)                                              |
-| Container     | `container/Container.tsx` + `index.ts`          | `src/components/ui/container/` (already folder+barrel)                                               |
-| IconCard      | `icon-card/IconCard.tsx` + `index.ts`           | `src/components/ui/icon-card/` (already folder+barrel)                                               |
-| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | `src/components/ui/section-header/` (already folder+barrel)                                          |
+| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241)                                                        |
+| ------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`               |
+| Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`               |
+| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`               |
+| Label         | `label/Label.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web`                              |
+| Card          | `card/Card.tsx` + `index.ts`                    | **Migrated (ICR-241)** — removed from `apps/web`                              |
+| Toast         | `toast/Toast.tsx` + `index.ts`                  | Pending (`apps/web/src/components/ui/toast.tsx` + `toaster.tsx`, `ICR-37`)    |
+| Dropdown      | — not migrated (superseded by `Select`)         | Pending removal (`apps/web/src/components/ui/dropdown/`, `ICR-37`)            |
+| Divider       | `divider/Divider.tsx` + `index.ts`              | Pending (`apps/web/src/components/ui/divider/`; carries known defect, see §7) |
+| Typography    | `typography/Typography.tsx` + `index.ts`        | Pending (`apps/web/src/components/ui/typography/`, `ICR-37`)                  |
+| Container     | `container/Container.tsx` + `index.ts`          | Pending (`apps/web/src/components/ui/container/`)                             |
+| IconCard      | `icon-card/IconCard.tsx` + `index.ts`           | Pending (`apps/web/src/components/ui/icon-card/`)                             |
+| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | Pending (`apps/web/src/components/ui/section-header/`)                        |
 
-**`apps/admin` now duplicates two of these rows, not one.** `apps/admin/src/components/ui/` carries
-its own flat `button.tsx` (pre-existing) and, since ICR-127's login/reset-password screens, a flat
-`input.tsx` too — the identical shadcn↔hand-rolled seam as `apps/web`'s inventory above, just
-doubled. Both still collapse into the single `@idcr/ui` `Button`/`Input` targets in the table above;
-see §7 for the defect entry this strengthens.
+**`apps/admin/src/components/ui/` has been removed (ICR-241).** All 11 admin primitives (`Button`,
+`Input`, `Textarea`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `ActionMenu`,
+`Table`, `Notice`) plus `DropdownMenu`, `Label`, and `Card` now live in `packages/ui/src/components/`
+and are imported from `@idcr/ui` across both apps.
 
-**New — do not exist anywhere yet** (design-system artifacts under `tasks/specs/design-system/primitives/`
-are the spec; the code ticket builds the real component):
+**System primitives status** (design-system artifacts under `tasks/specs/design-system/primitives/`):
 
-| Primitive       | shadcn source                                                        | Radix dep                                                                  |
-| --------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Table           | `table`                                                              | — (plain HTML table, no Radix primitive)                                   |
-| Dialog          | `dialog`                                                             | `@radix-ui/react-dialog`                                                   |
-| Tabs            | `tabs`                                                               | `@radix-ui/react-tabs`                                                     |
-| Select          | `select`                                                             | `@radix-ui/react-select`                                                   |
-| Checkbox        | `checkbox`                                                           | `@radix-ui/react-checkbox`                                                 |
-| Avatar          | `avatar`                                                             | `@radix-ui/react-avatar`                                                   |
-| Badge           | `badge`                                                              | — (variant-only, no Radix primitive)                                       |
-| Pagination      | (no direct shadcn equivalent — compose from `Button`)                | —                                                                          |
-| SegmentedToggle | (no direct shadcn equivalent — compose from `Button`/`toggle-group`) | `@radix-ui/react-toggle-group` (optional)                                  |
-| Sidebar         | `sidebar`                                                            | — (mostly plain markup + `@radix-ui/react-tooltip` for the collapsed rail) |
-| DropdownMenu    | `dropdown-menu`                                                      | `@radix-ui/react-dropdown-menu`                                            |
+| Primitive       | Status / Source                                                      | Radix dep                                                                 |
+| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Table           | **Shipped in `@idcr/ui` (ICR-241)**                                  | — (plain semantic HTML table, no Radix primitive)                         |
+| Dialog          | **Shipped in `@idcr/ui` (ICR-241)** (+ `ConfirmDialog`)              | `@radix-ui/react-dialog` (installed in `packages/ui`)                     |
+| Select          | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-select` (installed in `packages/ui`)                     |
+| Checkbox        | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-checkbox` (installed in `packages/ui`)                   |
+| DropdownMenu    | **Shipped in `@idcr/ui` (ICR-241)** (+ `ActionMenu`)                 | `@radix-ui/react-dropdown-menu` (installed in `packages/ui`)              |
+| Field / Notice  | **Shipped in `@idcr/ui` (ICR-241)** (shared admin/editorial helpers) | — (`lucide-react` icons on `Notice`)                                      |
+| Tabs            | Pending (follow-up `P-ICR-6`)                                        | `@radix-ui/react-tabs`                                                    |
+| Avatar          | Pending (follow-up `P-ICR-6`)                                        | `@radix-ui/react-avatar`                                                  |
+| Badge           | Pending (follow-up `P-ICR-6`)                                        | — (variant-only, no Radix primitive)                                      |
+| Pagination      | Pending (follow-up `P-ICR-6`; compose from `Button`)                 | —                                                                         |
+| SegmentedToggle | Pending (follow-up `P-ICR-6`; compose from `Button`/`toggle-group`)  | `@radix-ui/react-toggle-group` (optional)                                 |
+| Sidebar         | Pending (follow-up `P-ICR-6`)                                        | `@radix-ui/react-tooltip` (already installed in `packages/ui` by ICR-241) |
 
 **`Dropdown` and `DropdownMenu` are different components — do not conflate them.** The existing
 `apps/web/src/components/ui/dropdown/Dropdown.tsx` is a Headless-UI `Listbox` single-select form
@@ -367,16 +370,16 @@ contained deprecation.
   directive is dead code; one already existed in `apps/web` and was deleted for exactly this reason
   (`monorepo-packages.md` §4). Don't reintroduce the pattern in `packages/config` either.
 
-- **None of the eight Radix packages named in §5's "New" table are installed anywhere in the repo
-  yet.** Verified against both apps' `package.json`: `apps/web` has only `@radix-ui/react-label`,
-  `@radix-ui/react-slot`, and `@radix-ui/react-toast`; `apps/admin` has only
-  `@radix-ui/react-slot`. `react-dialog`, `react-tabs`, `react-select`, `react-checkbox`,
-  `react-avatar`, `react-toggle-group`, `react-tooltip`, and `react-dropdown-menu` all still need
-  to be added. Because the primitives live in `@idcr/ui`, these deps — plus
-  `class-variance-authority` for the `cva` variants — belong in `packages/ui/package.json`, not in
-  either app's `package.json`. `packages/ui/package.json` currently has no `peerDependencies`
-  section; the code ticket adds one with `react` as a peer dependency (the primitives are consumed,
-  not bundled, by each app's own React copy).
+- **Radix packages & `peerDependencies` installed in `packages/ui` (ICR-241).**
+  `packages/ui/package.json` now declares `peerDependencies` (`react`, `react-dom`) and ships the
+  shared primitive dependencies (`@radix-ui/react-slot`, `@radix-ui/react-label`,
+  `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-select`,
+  `@radix-ui/react-checkbox`, `@radix-ui/react-tooltip`, `class-variance-authority`, `lucide-react`).
+  Redundant primitive deps were removed from `apps/admin/package.json` (`react-dialog`,
+  `react-dropdown-menu`, `react-slot`, `class-variance-authority`) and `apps/web/package.json`
+  (`react-label`; `apps/web` retains `react-slot`, `react-toast`, and `class-variance-authority`
+  until out-of-scope `form.tsx` and `toast.tsx` migrate). Remaining Radix packages (`react-tabs`,
+  `react-avatar`, `react-toggle-group`) will be added to `packages/ui` when their primitives land.
 
 ## 7. Known defects for the code ticket
 
@@ -390,16 +393,16 @@ Tailwind utilities. About 12 `text-3xl` / `text-4xl` usages exist (`apps/web` Ty
 Tailwind's defaults only because the v3 names were ignored, so live v4 tokens at the design values
 would have resized every one of them.
 
+Fixed by ICR-241 and removed from this list: the flat-file `apps/admin/src/components/ui/{button,input}.tsx`
+convention defect (`apps/admin/src/components/ui/` was deleted in full and replaced by folder+barrel
+primitives in `@idcr/ui`).
+
 - **`apps/web/src/components/ui/divider/Divider.tsx:18`** gives the `vertical` variant the classes
   `mx-2 h-full` on an `<hr>` that otherwise only carries border-_colour_ classes
   (`border-gray-200 dark:border-gray-700`) — no `w-*` utility anywhere in the component. The result is
   an `<hr>` with no explicit width, which typically collapses to an invisible zero-width box instead
   of a visible vertical line. Verified: zero call sites use `variant="vertical"` today, so this has
   never been exercised in the running app.
-- **`apps/admin/src/components/ui/{button,input}.tsx`** are both flat files — the folder+barrel
-  convention (§5) isn't applied yet to either of the two components `apps/admin` already has.
-  `input.tsx` landed with ICR-127's auth screens after this defect was first recorded; it repeats
-  the same convention gap, not a new one.
 
 ## 8. Deviations from the v1 design prompt
 
@@ -407,10 +410,18 @@ The original mockup (`tasks/specs/design-mockups/people-list.html`, informally "
 things wrong that this system deliberately corrects. Recorded here so the deviation is a documented
 decision, not a silent drift:
 
-- **Hit targets.** v1 ships 30–38px interactive controls (buttons, icon-buttons, pager/kebab
-  controls) against its own stated **≥44px** hit-target bar. This system standardises on **≥44px hit
-  areas** everywhere; dense table rows keep their visual compactness via padding, not by shrinking the
-  actual hit area.
+- **Hit targets (pointer-aware ruling locked in ICR-241).** v1 shipped 30–38px interactive controls
+  against its own stated ≥44px bar, and the static HTML artifacts forced 44px even on desktop
+  mouse layouts. Per the owner's standing ruling for `P-ICR-6` (2026-12-09), `@idcr/ui` implements
+  **pointer-aware hit targets**: **`>=44×44px` with zero overlap on touch/mobile** (`pointer: coarse`
+  or `< md`, via Tailwind v4 `max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11`,
+  and `size-8 max-md:size-11 pointer-coarse:size-11` on `Checkbox` and `DialogContent` close
+  buttons) and a **`>=32px` floor (`36px` default)** on desktop (`pointer: fine` and `>= md`).
+  Because `min-height`/`min-width` expand the actual layout box rather than negative-inset
+  `::before` halos, flex/grid gaps separate adjacent controls with zero overlap, caller height
+  overrides (`h-12`, `h-14`) are never shrunk, and coarse-pointer tablets (`>= md`) retain the 44px
+  touch floor. Sub-32px overrides (`h-6`/`h-7`/`size-7`) in `apps/admin` callers were retired in
+  ICR-241.
 - **Sample-data realism.** v1's sidebar/table sub-line reads "128 personas · 34 familias", which
   contradicts the documented reality of a **~40–60-person congregation**. This system's artifacts use
   **52 personas · 21 familias · 6 países de origen** throughout, and the pagination primitive shows the

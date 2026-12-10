@@ -8,7 +8,7 @@
 > non-obvious constraints a future consumer (`apps/admin`) must respect. Written for ICR-16 ("M1a
 > Monorepo: extract `@idcr/config` + `@idcr/ui`"), the first ticket to prove workspace-package
 > wiring ahead of the admin app.
-> **Last reviewed:** 2026-07-13
+> **Last reviewed:** 2026-12-10
 
 ## 1. The two packages and their surface
 
@@ -49,10 +49,17 @@ export, no default export:
 }
 ```
 
-- `.` → `cn()` (moved verbatim from `apps/web/src/utils/cn.ts`) + `LOGO` (new typed path
-  constants, §5).
+- `.` → `cn()`, `LOGO` (typed path constants, §5), and the **14 core shared UI primitives**
+  (added in ICR-241 in folder+barrel layout under `packages/ui/src/components/`): `Button`, `Input`,
+  `Textarea`, `Label`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`,
+  `ActionMenu`, `Card`, `Table`, and `Notice`. The root barrel (`src/index.ts`) carries **no**
+  `"use client"` directive — only interactive Radix modules carry `"use client"` — so Server
+  Components can import stateless primitives (`Button`, `Input`, `Textarea`, `Field`, `Card`,
+  `Table`, `Notice`, `cn`, `LOGO`) directly. Declares `peerDependencies` on `react` / `react-dom`,
+  owns the shared Radix/CVA/Lucide runtime dependencies, and runs ESLint (`@idcr/config/eslint.base.mjs`)
+  plus Vitest (`jsdom` + `@testing-library/react` + `@testing-library/jest-dom/vitest`).
 - `./tokens.css` → the brand `@theme`/`:root`/`.dark` block moved verbatim out of
-  `apps/web/src/app/globals.css` (§7).
+  `apps/web/src/app/globals.css` (§7) and expanded with derived/feedback tokens in ICR-240.
 
 `apps/web` and `apps/admin` consume `@idcr/config`, `@idcr/ui`, and `@idcr/content` via `"workspace:*"`.
 
