@@ -60,13 +60,18 @@ export function summarize(stats, sizeOf) {
 export function compare(before, after) {
   const beforeBy = new Map(before.routes.map((r) => [r.route, r]));
   const afterBy = new Map(after.routes.map((r) => [r.route, r]));
-  const names = [...new Set([...beforeBy.keys(), ...afterBy.keys()])].sort((a, b) =>
-    a.localeCompare(b),
+  const names = [...new Set([...beforeBy.keys(), ...afterBy.keys()])].sort(
+    (a, b) => a.localeCompare(b),
   );
   return names.map((route) => {
     const b = beforeBy.get(route) ?? null;
     const a = afterBy.get(route) ?? null;
-    return { route, before: b, after: a, gzipDelta: a && b ? a.gzipBytes - b.gzipBytes : null };
+    return {
+      route,
+      before: b,
+      after: a,
+      gzipDelta: a && b ? a.gzipBytes - b.gzipBytes : null,
+    };
   });
 }
 
@@ -81,7 +86,8 @@ export function toMarkdown(summary, rows) {
   const head = `Measured ${summary.measuredAt} at commit ${summary.gitSha ?? "unknown"}.\n\n`;
   if (!rows) {
     const lines = summary.routes.map(
-      (r) => `| ${r.route} | ${r.chunks} | ${kb(r.rawBytes)} | ${kb(r.gzipBytes)} |`,
+      (r) =>
+        `| ${r.route} | ${r.chunks} | ${kb(r.rawBytes)} | ${kb(r.gzipBytes)} |`,
     );
     const u = summary.uniqueFirstLoad;
     return (
@@ -156,7 +162,9 @@ function main(args) {
   if (beforeFile) {
     const before = JSON.parse(readFileSync(beforeFile, "utf8"));
     console.log(`Before: ${before.gitSha ?? "unknown"} (${before.measuredAt})`);
-    console.log(`After: ${summary.gitSha ?? "unknown"} (${summary.measuredAt})\n`);
+    console.log(
+      `After: ${summary.gitSha ?? "unknown"} (${summary.measuredAt})\n`,
+    );
     console.log(toMarkdown(summary, compare(before, summary)));
   } else {
     console.log(toMarkdown(summary));
@@ -164,6 +172,9 @@ function main(args) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   process.exitCode = main(process.argv.slice(2));
 }

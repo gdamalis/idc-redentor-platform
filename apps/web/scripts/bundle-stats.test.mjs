@@ -16,12 +16,28 @@ const SIZES = {
 const sizeOf = (path) => SIZES[path];
 
 const stats = [
-  { route: "/z", firstLoadUncompressedJsBytes: 0, firstLoadChunkPaths: ["a.js", "c.js"] },
-  { route: "/a", firstLoadUncompressedJsBytes: 0, firstLoadChunkPaths: ["a.js", "b.js"] },
-  { route: "/m", firstLoadUncompressedJsBytes: 0, firstLoadChunkPaths: ["a.js", "b.js", "c.js"] },
+  {
+    route: "/z",
+    firstLoadUncompressedJsBytes: 0,
+    firstLoadChunkPaths: ["a.js", "c.js"],
+  },
+  {
+    route: "/a",
+    firstLoadUncompressedJsBytes: 0,
+    firstLoadChunkPaths: ["a.js", "b.js"],
+  },
+  {
+    route: "/m",
+    firstLoadUncompressedJsBytes: 0,
+    firstLoadChunkPaths: ["a.js", "b.js", "c.js"],
+  },
 ];
 
-const withMeta = (s) => ({ measuredAt: "2026-12-10T00:00:00.000Z", gitSha: "abc1234", ...s });
+const withMeta = (s) => ({
+  measuredAt: "2026-12-10T00:00:00.000Z",
+  gitSha: "abc1234",
+  ...s,
+});
 
 describe("summarize", () => {
   const result = summarize(stats, sizeOf);
@@ -35,7 +51,11 @@ describe("summarize", () => {
   });
 
   it("counts a chunk shared by several routes once in uniqueFirstLoad", () => {
-    expect(result.uniqueFirstLoad).toEqual({ chunks: 3, rawBytes: 3500, gzipBytes: 1400 });
+    expect(result.uniqueFirstLoad).toEqual({
+      chunks: 3,
+      rawBytes: 3500,
+      gzipBytes: 1400,
+    });
   });
 });
 
@@ -44,9 +64,21 @@ describe("compare", () => {
   const after = withMeta(
     summarize(
       [
-        { route: "/a", firstLoadUncompressedJsBytes: 0, firstLoadChunkPaths: ["a.js"] },
-        { route: "/m", firstLoadUncompressedJsBytes: 0, firstLoadChunkPaths: ["a.js", "b.js", "c.js"] },
-        { route: "/n", firstLoadUncompressedJsBytes: 0, firstLoadChunkPaths: ["c.js"] },
+        {
+          route: "/a",
+          firstLoadUncompressedJsBytes: 0,
+          firstLoadChunkPaths: ["a.js"],
+        },
+        {
+          route: "/m",
+          firstLoadUncompressedJsBytes: 0,
+          firstLoadChunkPaths: ["a.js", "b.js", "c.js"],
+        },
+        {
+          route: "/n",
+          firstLoadUncompressedJsBytes: 0,
+          firstLoadChunkPaths: ["c.js"],
+        },
       ],
       sizeOf,
     ),
@@ -81,8 +113,12 @@ describe("compare", () => {
 describe("CLI", () => {
   it("exits 1 and says to run next build first when the stats file is missing", () => {
     const dir = mkdtempSync(join(tmpdir(), "bundle-stats-"));
-    const script = fileURLToPath(new URL("./bundle-stats.mjs", import.meta.url));
-    const run = spawnSync(process.execPath, [script, "--dir", dir], { encoding: "utf8" });
+    const script = fileURLToPath(
+      new URL("./bundle-stats.mjs", import.meta.url),
+    );
+    const run = spawnSync(process.execPath, [script, "--dir", dir], {
+      encoding: "utf8",
+    });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("run `next build` first");
   });
