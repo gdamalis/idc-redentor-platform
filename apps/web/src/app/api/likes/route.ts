@@ -1,9 +1,11 @@
 import { getLikes, toggleLike } from "@src/service/like.service";
+import {
+  VISITOR_COOKIE,
+  VISITOR_COOKIE_MAX_AGE_SECONDS,
+} from "@src/service/visitor-cookie";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-const VISITOR_COOKIE = "_visitor_id";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year in seconds
 
 function generateVisitorId(): string {
   return crypto.randomUUID();
@@ -83,7 +85,7 @@ export async function POST(request: NextRequest) {
         httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
-        maxAge: COOKIE_MAX_AGE,
+        maxAge: VISITOR_COOKIE_MAX_AGE_SECONDS,
         path: "/",
       });
     }

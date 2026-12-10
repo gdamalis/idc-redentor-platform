@@ -1,9 +1,17 @@
 import { connect, getWebsiteDb } from "./database.service";
 
+export interface VisitorLikedAt {
+  id: string;
+  at: Date;
+}
+
 interface LikesDocument {
   slug: string;
   count: number;
   visitors: string[];
+  // Parallel to `visitors`: when each visitor liked. Absent on documents written before ICR-139
+  // (until the backfill runs). See docs/architecture/data-retention.md.
+  visitorLikedAt?: VisitorLikedAt[];
   updatedAt: Date;
 }
 
@@ -71,15 +79,16 @@ export async function toggleLike(
 
     const existing = await collection.findOne({ slug });
     const alreadyLiked = existing?.visitors?.includes(visitorId) ?? false;
+    const now = new Date();
 
     if (alreadyLiked) {
       // Remove like
       await collection.updateOne(
         { slug },
         {
-          $pull: { visitors: visitorId },
+          $pull: { visitors: visitorId, visitorLikedAt: { id: visitorId } },
           $inc: { count: -1 },
-          $set: { updatedAt: new Date() },
+          $set: { updatedAt: now },
         },
       );
     } else {
@@ -88,8 +97,9 @@ export async function toggleLike(
         { slug },
         {
           $addToSet: { visitors: visitorId },
+          $push: { visitorLikedAt: { id: visitorId, at: now } },
           $inc: { count: 1 },
-          $set: { updatedAt: new Date() },
+          $set: { updatedAt: now },
           $setOnInsert: { slug },
         },
         { upsert: true },
