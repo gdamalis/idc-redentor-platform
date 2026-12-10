@@ -41,8 +41,8 @@ for every "before" number: `85053e9` (the worktree's merge base with `main`).
 
 1. **AC1 — `ANALYZE=true pnpm build` produces a bundle report without breaking the
    `withNextIntl` / headers / images config.**
-   _Pending product-judge ruling (see `## Assumptions`, A1); this spec is written for the
-   recommended reading._ The analyzer is the Turbopack-native Next.js Bundle Analyzer, switched on by
+   _Ruled by the product judge on 2026-12-10: reading B (see `## Assumptions`, A1). No
+   `@next/bundle-analyzer`._ The analyzer is the Turbopack-native Next.js Bundle Analyzer, switched on by
    the same `ANALYZE=true` flag the ticket names. `apps/web/package.json` `build` becomes
    `next build $([ "$ANALYZE" = true ] && echo --experimental-analyze)`, so:
    - `ANALYZE=true pnpm build` (repo root, through Turbo) and `ANALYZE=true pnpm --filter @idcr/web build`
@@ -166,7 +166,9 @@ missing. Run from `apps/web` (the `bundle:stats` script does).
 
 ## Assumptions
 
-- **A1 — Analyzer choice (needs a product-judge ruling: two readings build different things).**
+- **A1 — Analyzer choice: ruled reading B** (product judge, 2026-12-10, recorded in the run's
+  rulings). Next's built-in Turbopack analyzer; no `@next/bundle-analyzer`; `next.config.ts`
+  unchanged. The two readings considered, kept for the record:
   Reading A (literal "Suggested approach"): add `@next/bundle-analyzer` as a dev dependency and wrap
   `next.config.ts` with it behind `ANALYZE=true`; because the plugin only hooks webpack, the analyze
   build must also run `next build --webpack`, so the report describes a webpack bundle that production
@@ -178,7 +180,8 @@ missing. Run from `apps/web` (the `bundle:stats` script does).
   webpack plugin under "for Webpack"; and B is cheaper to reverse (two script lines and one env name,
   versus a dependency, a config wrapper and a second builder). Sources: the ticket's AC1 and Scope,
   `apps/web/package.json`, `apps/web/vercel.json`, the installed `next build --help`, and the
-  official guide. If the ruling picks A, only plan checkpoint 2 changes (see the plan).
+  official guide. The ruling adds one duty: the doc must say the flag is experimental and renamed in
+  later Next releases (see `## Documents to update`).
 - **A2 — `domAnimation` loads synchronously**, not through the async `features={() => import(...)}`
   form. Async loading saves more bytes but delays every entrance animation (and the gradient
   `Header` title, often the largest paint) until an extra chunk arrives, which risks AC4. The ticket
@@ -204,7 +207,14 @@ missing. Run from `apps/web` (the `bundle:stats` script does).
   committed `docs/architecture/bundle-size.md` so later work can diff against it. The baseline JSON
   itself is not committed (machine-local build artifact); the doc names the measured commit.
 - **A8 — No changeset.** `chore` cuts no release (`docs/architecture/versioning.md`).
-- **A9 — Risk tier stays `standard`.** The change touches sensitive paths (`apps/web/package.json`,
+- **A9 — Barrel / `import *` check (ticket's Suggested approach, step 3) is a check, not a fix.**
+  A quick look (2026-12-10) finds only namespace imports of `@sentry/nextjs`, `react` and
+  `@radix-ui/react-toast` (ESM namespaces, tree-shaken) and many local one-component `index.ts`
+  re-exports; `@idcr/ui` is already in `optimizePackageImports`. The implementer re-checks it in the
+  analyzer (plan CP6) and records the result in `bundle-size.md`. Any real bloat found is listed
+  there as a follow-up, not fixed here: AC3 asks for one code-split surface, and Framer Motion
+  meets it. Source: the ticket's Suggested approach step 3 and AC3; `apps/web/next.config.ts`.
+- **A10 — Risk tier stays `standard`.** The change touches sensitive paths (`apps/web/package.json`,
   `turbo.json`, `apps/web/config/**`); nothing here lowers the tier.
 
 ## Documents to update
@@ -213,7 +223,14 @@ missing. Run from `apps/web` (the `bundle:stats` script does).
 @idcr/web analyze`, `pnpm --filter @idcr/web bundle:stats [--compare]`), where output lands,
   measurement method (A6), baseline and after tables with commit SHAs, the five largest client
   modules on `/[locale]`, the motion rule (import only from `@src/components/ui/motion`, use `m`,
-  enforced by lint), the map skip (A3), follow-ups (async features, size gating in CI, root chunks).
+  enforced by lint), the map skip (A3), the barrel / `import *` check result (A9), follow-ups
+  (async features, size gating in CI, root chunks, any barrel finding).
+  **Required note (product-judge ruling):** a short "Experimental flag" paragraph stating that
+  `next build --experimental-analyze` and `next experimental-analyze` are experimental flags of
+  Next 16.2.11, that later Next releases rename them `next build --analyze` and `next analyze`,
+  and that on a Next upgrade the `build` and `analyze` scripts in `apps/web/package.json` must be
+  switched to the new names (an unknown flag makes `ANALYZE=true pnpm build` fail; a plain build is
+  unaffected because it passes no flag).
 - `CLAUDE.md`: Commands table gains `ANALYZE=true pnpm build` and `pnpm --filter @idcr/web bundle:stats`;
   the Stack line's "Framer Motion" notes "via `@src/components/ui/motion` (LazyMotion)".
 - `docs/architecture/code-patterns-and-conventions.md` §3.5 Animation: a dated status note that

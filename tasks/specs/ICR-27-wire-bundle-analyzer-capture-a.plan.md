@@ -7,7 +7,8 @@ Spec: [`ICR-27-wire-bundle-analyzer-capture-a.md`](./ICR-27-wire-bundle-analyzer
 > - `commitType` is `chore`: no changeset (`docs/architecture/versioning.md`).
 > - `tasks/lessons.md` is gitignored; never stage it.
 > - Sensitive paths touched: `apps/web/package.json`, `turbo.json`, `apps/web/config/plugins.js`
->   (delete). `apps/web/next.config.ts` and `pnpm-lock.yaml` must show **no diff** under reading B.
+>   (delete). `apps/web/next.config.ts` and `pnpm-lock.yaml` must show **no diff** (product-judge ruling: reading B, built-in Turbopack
+>   analyzer, no `@next/bundle-analyzer`).
 > - Run every `apps/web` command from the worktree. Builds use the blank env files
 >   (`cp apps/web/.env.example apps/web/.env.local` and the same for `apps/admin` if missing), so
 >   before and after are built the same way.
@@ -39,7 +40,7 @@ Spec: [`ICR-27-wire-bundle-analyzer-capture-a.md`](./ICR-27-wire-bundle-analyzer
 ## Checkpoint 2 — Wire the analyzer behind `ANALYZE=true`; delete the dead plugin file (AC1, AC2)
 
 - **Files touched:** `apps/web/package.json`, `turbo.json`, `apps/web/config/plugins.js` (delete).
-- **Work (reading B):**
+- **Work:**
   1. `apps/web/package.json` scripts:
      `"build": "next build $([ \"$ANALYZE\" = true ] && echo --experimental-analyze)"` and
      `"analyze": "next experimental-analyze"`.
@@ -49,17 +50,19 @@ Spec: [`ICR-27-wire-bundle-analyzer-capture-a.md`](./ICR-27-wire-bundle-analyzer
      (`pnpm --filter @idcr/web analyze` serves the UI on port 4000), take a screenshot of the
      `/[locale]` client treemap to `/tmp/yoke-1000/ICR-27-analyze-before.png`, and note the five
      largest client modules on that route in `/tmp/yoke-1000/ICR-27-bundle-before.md`.
-- **If the product judge rules reading A instead:** replace steps 1–2 with: add `@next/bundle-analyzer`
-  (dev dependency, pinned to the installed `next` minor), wrap the exported config as
-  `withBundleAnalyzer({ enabled: process.env.ANALYZE === "true" })` **inside** `withSentryConfig`
-  (outermost stays Sentry), make the `build` script pass `--webpack` when `ANALYZE=true`, add
-  `ANALYZE` to `turbo.json`, and record in the doc that the analyzer report is a webpack bundle while
-  the before/after numbers still come from `bundle:stats` on the Turbopack build. Steps 3–4 stay.
 - **Verification steps:**
-  - `ANALYZE=true pnpm build` (repo root): exit 0 and `apps/web/.next/diagnostics/analyze/` exists
-    with a `data/` folder. On the base commit the same command leaves no such folder.
-  - `rm -rf apps/web/.next && pnpm --filter @idcr/web build`: exit 0 and no `diagnostics/analyze/`
-    folder (plain build unchanged).
+  - Analyze build, repo root: `rm -rf apps/web/.next && ANALYZE=true pnpm build` exits 0, the
+    Turbo log for `@idcr/web:build` shows `next build --experimental-analyze`, and
+    `apps/web/.next/diagnostics/analyze/` exists with a `data/` folder. On the base commit the same
+    command leaves no such folder.
+  - Plain build, repo root: with `ANALYZE` unset (`env -u ANALYZE`),
+    `rm -rf apps/web/.next && env -u ANALYZE pnpm build` exits 0, the Turbo log for
+    `@idcr/web:build` shows `next build` with no `--experimental-analyze`, and
+    `apps/web/.next/diagnostics/analyze/` does not exist (`test ! -e` passes). Turbo must not replay
+    the analyze run's cache here: the log shows a cache miss for `@idcr/web:build` (ANALYZE is part
+    of the task hash).
+  - Plain build, filtered: `rm -rf apps/web/.next && env -u ANALYZE pnpm --filter @idcr/web build`
+    exits 0 and leaves no `diagnostics/analyze/` folder.
   - `git diff --stat origin/main -- apps/web/next.config.ts pnpm-lock.yaml` is empty.
 - **Commit:** `chore(ICR-27): wire turbopack bundle analyzer behind ANALYZE and drop dead plugins.js`
 
@@ -131,13 +134,23 @@ Spec: [`ICR-27-wire-bundle-analyzer-capture-a.md`](./ICR-27-wire-bundle-analyzer
      no route has a positive one. If a route grows, stop and find out why before going on.
   3. `ANALYZE=true pnpm --filter @idcr/web build`; screenshot the `/[locale]` client treemap to
      `/tmp/yoke-1000/ICR-27-analyze-after.png`.
+     3a. Barrel / `import *` check (spec A9): in the analyzer UI, for `/[locale]` and `/predicas`,
+     look for client modules the route never renders that arrive through a re-export
+     (`index.ts`, `@idcr/ui`, `lucide-react`, `@heroicons/react`) or a namespace import. Record
+     the result in `bundle-size.md` in one or two sentences; any real bloat goes under follow-ups,
+     not fixed in this ticket.
   4. Write `docs/architecture/bundle-size.md` (contents listed under the spec's
-     `## Documents to update`, with the compare table and both SHAs); update `CLAUDE.md` and
+     `## Documents to update`, with the compare table and both SHAs, the barrel check result, and
+     the required "Experimental flag" paragraph: `--experimental-analyze` / `experimental-analyze`
+     are experimental in Next 16.2.11 and renamed `next build --analyze` / `next analyze` in later
+     releases, so the two scripts must change on a Next upgrade); update `CLAUDE.md` and
      `code-patterns-and-conventions.md` §3.5 as listed there.
   5. Hand the compare table and both screenshots to the PR author for the PR body and the ticket
      comment (owner direction: numbers on the PR and the ticket).
 - **Verification steps:** `pnpm format:check` passes on the changed docs; the doc's table equals
-  `/tmp/yoke-1000/ICR-27-bundle-compare.md`.
+  `/tmp/yoke-1000/ICR-27-bundle-compare.md`; `grep -n "next build --analyze" docs/architecture/bundle-size.md`
+  and `grep -n "experimental" docs/architecture/bundle-size.md` both match; the doc has a barrel
+  check sentence.
 - **Commit:** `docs(ICR-27): record bundle baseline, after numbers and the motion import rule`
 
 ## Checkpoint 7 — Full local verification (AC5) — first gate
