@@ -144,7 +144,7 @@ Distilled from `.cursorrules` (which `AGENTS.md` supersedes). Apply these by def
 - **Always `await`** Next.js runtime APIs: `cookies()`, `headers()`, `draftMode()`, `props.params`, `props.searchParams`.
 - Forms use `useActionState` (not the deprecated `useFormState`) and the enhanced `useFormStatus`. Minimize client state.
 - **Naming**: auxiliary-verb booleans (`isLoading`, `hasError`); `handle*` event handlers; **lowercase-dash directories**; **named exports** for components.
-- **UI**: Headless UI + Heroicons / Lucide + Framer Motion; **Tailwind CSS v4**; compose classes with `cn()` (`@idcr/ui`). Validate external input with **Zod** at boundaries (`react-hook-form` + `@hookform/resolvers`).
+- **UI**: `@idcr/ui` (Radix UI) + Lucide + Framer Motion; **Tailwind CSS v4**; compose classes with `cn()` (`@idcr/ui`). Validate external input with **Zod** at boundaries (`react-hook-form` + `@hookform/resolvers`).
 - **Default site language is `es-AR`**, secondary `en-US`.
 - **Commits**: Conventional Commits (`feat`, `fix`, `chore`, `refactor`, `perf`, `docs`, `test`, `ci`), header ≤ 100 chars. Releases use **Changesets** (independent per-app) — the bump comes from a `.changeset/*.md` file, not the commit type. See `docs/architecture/versioning.md` + `docs/architecture/contributing.md`.
 

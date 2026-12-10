@@ -46,16 +46,16 @@ hold**, and a few **changed shape**.
 
 ### 🔴 Still open — each already has a ticket
 
-| Finding (doc §)                                                                                                                                                                                            | Current reality                                                    | Ticket                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------- |
-| Dead `classNames.ts`; commented-out `KeywordTags` render; `Content.tsx` `${className}` → literal `"undefined"` (§3.1, §11.9)                                                                               | All still present                                                  | **ICR-30**                       |
-| `blog/[slug]` **and** `predicas/[slug]` soft-fail a missing entry with `<div>…not found</div>` at **HTTP 200** instead of `notFound()`; still no `loading.tsx`/Suspense (§5.5, §11.4)                      | Holds (worse — the anti-pattern was copied to sermons)             | **ICR-32**                       |
-| `apps/web/lib/content/*` reader error contracts vs `contact.service` / `like.service` (`like.service` returns a result-union, `contact.service` still throws) (§6.2, §6.4, §11.5)                          | Holds; contract count went up, not down                            | **ICR-34**                       |
-| Route handlers inconsistent (now **7** routes: `NextRequest` vs `Request`, `NextResponse.json` vs raw `Response`, uneven try/catch) (§5.4, §11.6)                                                          | Holds & broader                                                    | **ICR-35** (+ ICR-152)           |
-| Locale list duplicated (`i18n/routing.ts` + `i18n/config.ts`); magic strings uncentralized (`constants.ts` holds only `revalidateDuration`); DB name `"website"` hardcoded across services (§11.8, §11.10) | Holds                                                              | **ICR-36** (+ **ICR-153**, High) |
-| Zod not at **all** boundaries (contact action + `/api/likes` still hand-roll); email template `{{placeholder}}` still **unescaped** (HTML-injection surface) (§7, §11.2)                                   | Partial — Zod adopted at 2 of the 3 boundaries; escaping untouched | **ICR-33**                       |
-| shadcn ↔ hand-rolled **seam** unconverged; two color systems; three variant strategies; `buildOgImage` still uses logical-or instead of `??` (§3, §9, §11.1)                                               | Holds — target spec now in [`design-system.md`](design-system.md)  | **ICR-37** / ICR-23              |
-| Pages/layout still fetch CMS getters **sequentially** (home = 4, layout = 3 serial round-trips) (§5.6, §11.3)                                                                                              | Holds — pages/layout still await getters sequentially              | **ICR-31** (+ ICR-42)            |
+| Finding (doc §)                                                                                                                                                                                            | Current reality                                                                                                                                                     | Ticket                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Dead `classNames.ts`; commented-out `KeywordTags` render; `Content.tsx` `${className}` → literal `"undefined"` (§3.1, §11.9)                                                                               | `Content.tsx` deleted in `ICR-37`; `classNames.ts` + `KeywordTags` comment open                                                                                     | **ICR-30**                       |
+| `blog/[slug]` **and** `predicas/[slug]` soft-fail a missing entry with `<div>…not found</div>` at **HTTP 200** instead of `notFound()`; still no `loading.tsx`/Suspense (§5.5, §11.4)                      | Holds (worse — the anti-pattern was copied to sermons)                                                                                                              | **ICR-32**                       |
+| `apps/web/lib/content/*` reader error contracts vs `contact.service` / `like.service` (`like.service` returns a result-union, `contact.service` still throws) (§6.2, §6.4, §11.5)                          | Holds; contract count went up, not down                                                                                                                             | **ICR-34**                       |
+| Route handlers inconsistent (now **7** routes: `NextRequest` vs `Request`, `NextResponse.json` vs raw `Response`, uneven try/catch) (§5.4, §11.6)                                                          | Holds & broader                                                                                                                                                     | **ICR-35** (+ ICR-152)           |
+| Locale list duplicated (`i18n/routing.ts` + `i18n/config.ts`); magic strings uncentralized (`constants.ts` holds only `revalidateDuration`); DB name `"website"` hardcoded across services (§11.8, §11.10) | Holds                                                                                                                                                               | **ICR-36** (+ **ICR-153**, High) |
+| Zod not at **all** boundaries (contact action + `/api/likes` still hand-roll); email template `{{placeholder}}` still **unescaped** (HTML-injection surface) (§7, §11.2)                                   | Partial — Zod adopted at 2 of the 3 boundaries; escaping untouched                                                                                                  | **ICR-33**                       |
+| shadcn ↔ hand-rolled **seam** unconverged; two color systems; three variant strategies; `buildOgImage` still uses logical-or instead of `??` (§3, §9, §11.1)                                               | **Resolved in `apps/web` (ICR-241 / ICR-37)** — semantic tokens, folder+barrel UI, retired Headless UI/Heroicons/sonner; `buildOgImage` `\|\|` remains under ICR-30 | **ICR-37** (done) / ICR-23       |
+| Pages/layout still fetch CMS getters **sequentially** (home = 4, layout = 3 serial round-trips) (§5.6, §11.3)                                                                                              | Holds — pages/layout still await getters sequentially                                                                                                               | **ICR-31** (+ ICR-42)            |
 
 ### 🆕 New findings (not in the original body)
 
@@ -180,7 +180,8 @@ className={`py-16 text-center sm:py-24 ${className}`}
 
 🔴 **Dead code:** `src/utils/classNames.ts` (`filter(Boolean).join(' ')`) is a pre-`cn()` helper with zero real callers — delete it before someone copies it. Standardize: **always `cn()`, never template-literal class interpolation.**
 
-> **Status 2026-07-20:** `cn()` moved to `packages/ui/src/cn.ts` (import via `@idcr/ui`); `src/utils/cn.ts` no longer exists. Everything else HOLDS — `Content.tsx` still has the `${className}` → `"undefined"` bug, `Header.tsx` + `MainMenuDesktop.tsx` still template-interpolate, and `src/utils/classNames.ts` is still dead code. Tracked in **ICR-30**.
+> **Status 2026-07-20:** `cn()` moved to `packages/ui/src/cn.ts` (import via `@idcr/ui`); `src/utils/cn.ts` no longer exists.
+> **Status 2026-12-10 (ICR-37):** `Content.tsx` was deleted as dead code; `Header.tsx`, `MainMenuDesktop.tsx`, `MainMenuMobile.tsx`, `Container.tsx`, `BibleVerse.tsx`, `SocialLinks.tsx`, and `LoadingSpinner` now use `cn()`. `src/utils/classNames.ts` remains tracked in **ICR-30**.
 
 ### 3.2 Variants — three competing strategies
 
@@ -205,7 +206,7 @@ No `compoundVariants` anywhere. `label.tsx` calls `cva` with a base string and *
 
 Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 
-> **Status 2026-07-20:** HOLDS. Tokens now ship from `@idcr/ui` (`tokens.css`). Convergence tracked in **ICR-37**.
+> **Status 2026-12-10 (ICR-37):** **Resolved in `apps/web`.** All raw Tailwind palette classes (`gray-*`, `slate-*`, `red-*`, `green-*`, `amber-*`, `yellow-*`) and undefined `primary-light`/`primary-navy` utilities were replaced with semantic tokens (guarded by `apps/web/src/design-tokens.test.ts`), `Footer` uses the `.dark` token scope, and `apps/web` now ships system dark mode with `ThemeToggle`.
 
 > **Status 2026-12-09 (ICR-240):** feedback and status colour now has semantic tokens too:
 > `info`, `warning`, `success` and `review`, each as `-fg` / `-bg` / `-border` (`text-info-fg`,
@@ -221,7 +222,7 @@ Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 - 🔴 **Three competing type ramps.** `SectionHeader` and `IconCard` hand-roll `font-serif text-4xl font-bold` headings _outside_ `Typography`, and `Typography`'s scale has **no `font-serif`** at all — so the serif display style is unreachable through the central component. There are effectively three places that decide what an `<h2>` looks like.
 - 🔴 `Typography`'s `h2` bakes in **margins** (`mt-7 mb-4 …`), coupling vertical rhythm to the text primitive.
 
-> **Status 2026-07-20:** HOLDS. (Minor precision: `IconCard` hand-rolls `font-serif text-2xl font-bold`, not `text-4xl` — the claim lumped the two headers together.)
+> **Status 2026-12-10 (ICR-37):** **Resolved.** `Typography` now applies `font-serif` on `h1`–`h3` and `font-sans` on `h4`–`h6`/body/caption/overline with semantic tokens only; baked-in vertical margins were moved out of `Typography` into `articlePreset` (`apps/web/lib/content/rich-text/presets.tsx`); and `SectionHeader` and `IconCard` delegate headings to `Typography` with optional `headingAs` props.
 
 ### 3.5 Animation
 
@@ -233,7 +234,7 @@ Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 
 ✅ Good discipline in the interactive layer: token-based `focus-visible:ring-ring` on every interactive primitive, `aria-hidden` on decorative icons, `sr-only` text wired to i18n, and `form.tsx` correctly threads `aria-describedby`/`aria-invalid`/`useId()`. 🟡 Thinner in presentational components (`IconCard` hard-codes `<h3>`, `SectionHeader` hard-codes `<h2>` — heading order is the caller's responsibility with no guardrails).
 
-> **Status 2026-07-20:** HOLDS.
+> **Status 2026-12-10 (ICR-37):** `form.tsx` was deleted as dead code (`apps/web` forms use `@idcr/ui` primitives directly). `IconCard` (`headingAs?: "h2" | "h3" | "h4"`) and `SectionHeader` (`headingAs?: "h1" | "h2" | "h3"`) now accept heading-level props instead of hardcoding `<h3>`/`<h2>`, and `Divider` sets `aria-orientation`.
 
 ---
 
@@ -440,7 +441,7 @@ The convention recommends `satisfies` for type validation; it appears in **zero*
 
 "Named exports for components" is the majority rule, broken by a few default exports (`BlogPostDetails`, `InfoCommunity`, `BibleVerse`, `SocialLinks`, `LanguageSwitcher`, `LoadingSpinner`). `LoadingSpinner` breaks two rules at once (default export _and_ flat PascalCase file).
 
-> **Status 2026-07-20:** HOLDS — all six still use default exports.
+> **Status 2026-12-10 (ICR-37):** `LoadingSpinner` moved to folder+barrel (`ui/loading-spinner/LoadingSpinner.tsx` + `index.ts`) with a named export. The remaining five (`BlogPostDetails`, `InfoCommunity`, `BibleVerse`, `SocialLinks`, `LanguageSwitcher`) still use default exports.
 
 ### 8.5 `??` vs `||` — ✅ mostly honored
 
@@ -471,7 +472,7 @@ Almost every 🔴 in this doc is the same fault line. The UI was **scaffolded wi
 
 The tell: `button/Button.tsx` is byte-for-byte shadcn code (cva/Slot/forwardRef) but was **relocated** into the folder+barrel convention — so someone _started_ normalizing the shadcn primitives into the local convention and stopped. **Pick the canonical half (recommend: folder+barrel layout, semantic tokens, `cn()` everywhere, `interface` for props, cva for multi-axis variants and const-maps for single-axis) and converge, then encode that in harness memory.**
 
-> **Status 2026-07-20:** HOLDS (paths under `apps/web/`, `cn()` now from `@idcr/ui`). The `button/Button.tsx` tell is confirmed. Convergence tracked in **ICR-37** / ICR-23; encoding the chosen canon is **ICR-38**.
+> **Status 2026-12-10 (ICR-241 & ICR-37):** **Converged.** Shared primitives live in `@idcr/ui` (folder+barrel, semantic tokens, `cn()`, `interface` props, pointer-aware hit targets). In `apps/web`, `form.tsx`, `content/`, and `dropdown/` were deleted; `LoadingSpinner`, `toast`, and `toaster` moved to folder+barrel; `Divider` vertical collapse was fixed; `@headlessui/react`, `@heroicons/react`, `sonner`, and orphaned `@radix-ui/react-slot` were retired; and raw palette classes are banned by `apps/web/src/design-tokens.test.ts`. Encoding the chosen canon into harness memory remains **ICR-38**.
 
 ---
 
@@ -496,7 +497,7 @@ Promote these — they're already consistent and worth enforcing on new code:
 
 > **Status 2026-07-20:** per-item status + owning ticket appended in **bold** below. ⚪ = the code the item referred to was removed.
 
-1. 🔴 Pick **one** half of the shadcn/hand-rolled seam (§9) and converge file layout, variants, color tokens, `type`-vs-`interface`. — **🔴 OPEN · ICR-37 / ICR-23**
+1. 🔴 Pick **one** half of the shadcn/hand-rolled seam (§9) and converge file layout, variants, color tokens, `type`-vs-`interface`. — **✅ DONE · ICR-241 & ICR-37** (encoding the baseline remains **ICR-38**)
 2. 🔴 Make Zod real at the three boundaries (contact action, `/api/subscribe`, `/api/likes`); HTML-escape email template inputs. — **🟡 PARTIAL · ICR-33** (Zod at `/api/subscribe` done; contact action + `/api/likes` + email escaping open)
 3. 🔴 Add `Promise.all` to the parallelizable page/layout getters. — **🔴 OPEN · ICR-31** (+ ICR-42) — pages/layout still sequential
 4. 🔴 `notFound()` for missing blog posts; add `error.tsx` + `loading.tsx`/`<Suspense>`. — **🟡 PARTIAL · ICR-32** (`error.tsx`/`global-error.tsx` + `notFound()` guards done; `blog/[slug]` + `predicas/[slug]` soft-fail + `loading.tsx` open)

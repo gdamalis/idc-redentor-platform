@@ -109,7 +109,7 @@ the website.
 
 `--destructive-text` is a dedicated pair for small FOREGROUND text (field errors, destructive menu items) — `--destructive` itself stays background-only. Added to `packages/ui/src/tokens.css` (both `@theme inline` as `--color-destructive-text` and the `:root`/`.dark` blocks) and mirrored verbatim in `tasks/specs/design-system/styles.css`. App-level rewires (genuine small-foreground-text usages of the old `text-destructive` utility, found by grepping both apps for `destructive` as a Tailwind text class — background usages on `Button`/`toast` were left alone):
 
-- `apps/web/src/components/ui/form.tsx` — `FormLabel`'s error state and `FormMessage` (the actual field-error text).
+- ~~`apps/web/src/components/ui/form.tsx`~~ — deleted as dead code in `ICR-37` (zero callers; `apps/web` forms use `@idcr/ui` primitives directly).
 - `apps/admin/src/app/[locale]/(auth)/login/login-form.tsx` — the sign-in error banner.
 - `apps/admin/src/components/shell/sign-out-button.tsx` — the inline sign-out error.
 
@@ -265,17 +265,22 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
 `apps/web`-only next-intl namespaces — moving them into `@idcr/ui` would drag those dependencies into
 a package `apps/admin` also consumes. Only presentation-neutral primitives cross the boundary.
 
-**Current reality (updated after ICR-241):** `packages/ui` now ships the **14 core shared primitives**
-in folder+barrel layout (`Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`,
-`Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`) alongside
-`cn()`, `LOGO`, and `tokens.css`, with an RSC-safe barrel (`packages/ui/src/index.ts` carries no
-`"use client"` directive; only interactive Radix modules carry `"use client"`).
+**Current reality (updated after ICR-241 & ICR-37):** `packages/ui` ships the **14 core shared
+primitives** in folder+barrel layout (`Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Select`,
+`Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`)
+alongside `cn()`, `LOGO`, and `tokens.css`, with an RSC-safe barrel (`packages/ui/src/index.ts`
+carries no `"use client"` directive; only interactive Radix modules carry `"use client"`).
 `apps/admin/src/components/ui/` has been **deleted completely** (all ~148 import sites migrated to
-`@idcr/ui`). In `apps/web/src/components/ui/`, the five duplicated core primitives (`button/`,
-`input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) have been removed and repointed to `@idcr/ui`;
-web-only/deferred primitives (`form.tsx`, `toast.tsx`/`toaster.tsx`, `dropdown/`, `divider/`,
-`typography/`, `container/`, `icon-card/`, `section-header/`, `LoadingSpinner.tsx`) remain in
-`apps/web` pending `ICR-37` and follow-up `P-ICR-6` tickets.
+`@idcr/ui`). In `apps/web`, `ICR-241` migrated the five duplicated core primitives (`button/`,
+`input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) to `@idcr/ui`, and `ICR-37` completed public
+site convergence: system dark mode (`defaultTheme="system"`, `enableSystem`,
+`disableTransitionOnChange`) with `ThemeToggle` in desktop + mobile `Navbar` and dark-mode logo
+switching; deletion of dead/legacy files (`form.tsx`, `content/`, `dropdown/`); retirement of
+`@headlessui/react`, `@heroicons/react`, `sonner`, and orphaned `@radix-ui/react-slot`; migration
+of all raw Tailwind palette classes and dead `primary-light`/`primary-navy` utilities onto semantic
+tokens; and folder+barrel convergence of the remaining web-local primitives (`container/`,
+`divider/`, `icon-card/`, `loading-spinner/`, `section-header/`, `toast/`, `toaster/`,
+`typography/`).
 
 ## 5. The migration table
 
@@ -289,20 +294,20 @@ SectionHeader are web components included here for migration completeness, not m
 `Dropdown` is neither migrated nor one of the 14; see the disambiguation note below the next table,
 which is the authority on its status:
 
-| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241)                                                        |
-| ------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`               |
-| Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`               |
-| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`               |
-| Label         | `label/Label.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web`                              |
-| Card          | `card/Card.tsx` + `index.ts`                    | **Migrated (ICR-241)** — removed from `apps/web`                              |
-| Toast         | `toast/Toast.tsx` + `index.ts`                  | Pending (`apps/web/src/components/ui/toast.tsx` + `toaster.tsx`, `ICR-37`)    |
-| Dropdown      | — not migrated (superseded by `Select`)         | Pending removal (`apps/web/src/components/ui/dropdown/`, `ICR-37`)            |
-| Divider       | `divider/Divider.tsx` + `index.ts`              | Pending (`apps/web/src/components/ui/divider/`; carries known defect, see §7) |
-| Typography    | `typography/Typography.tsx` + `index.ts`        | Pending (`apps/web/src/components/ui/typography/`, `ICR-37`)                  |
-| Container     | `container/Container.tsx` + `index.ts`          | Pending (`apps/web/src/components/ui/container/`)                             |
-| IconCard      | `icon-card/IconCard.tsx` + `index.ts`           | Pending (`apps/web/src/components/ui/icon-card/`)                             |
-| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | Pending (`apps/web/src/components/ui/section-header/`)                        |
+| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241 & ICR-37)                                                        |
+| ------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                        |
+| Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                        |
+| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                        |
+| Label         | `label/Label.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web`                                       |
+| Card          | `card/Card.tsx` + `index.ts`                    | **Migrated (ICR-241)** — removed from `apps/web`                                       |
+| Toast         | `toast/Toast.tsx` + `index.ts`                  | **Converged in `apps/web` (ICR-37)** — folder+barrel (`toast/`, `toaster/`), tokens    |
+| Dropdown      | — not migrated (superseded by `Select`)         | **Removed (ICR-37)** — single caller (`formFields.tsx`) migrated to `@idcr/ui` Select  |
+| Divider       | `divider/Divider.tsx` + `index.ts`              | **Fixed in `apps/web` (ICR-37)** — semantic `border-border`, visible vertical (`w-px`) |
+| Typography    | `typography/Typography.tsx` + `index.ts`        | **Converged in `apps/web` (ICR-37)** — semantic tokens, serif/sans ramp, margin-free   |
+| Container     | `container/Container.tsx` + `index.ts`          | **Converged in `apps/web` (ICR-37)** — `interface ContainerProps`, `cn()`              |
+| IconCard      | `icon-card/IconCard.tsx` + `index.ts`           | **Converged in `apps/web` (ICR-37)** — delegates heading to `Typography`, `headingAs`  |
+| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | **Converged in `apps/web` (ICR-37)** — delegates heading to `Typography`, `headingAs`  |
 
 **`apps/admin/src/components/ui/` has been removed (ICR-241).** All 11 admin primitives (`Button`,
 `Input`, `Textarea`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `ActionMenu`,
@@ -370,16 +375,18 @@ contained deprecation.
   directive is dead code; one already existed in `apps/web` and was deleted for exactly this reason
   (`monorepo-packages.md` §4). Don't reintroduce the pattern in `packages/config` either.
 
-- **Radix packages & `peerDependencies` installed in `packages/ui` (ICR-241).**
-  `packages/ui/package.json` now declares `peerDependencies` (`react`, `react-dom`) and ships the
+- **Radix packages & `peerDependencies` installed in `packages/ui` (ICR-241 & ICR-37).**
+  `packages/ui/package.json` declares `peerDependencies` (`react`, `react-dom`) and ships the
   shared primitive dependencies (`@radix-ui/react-slot`, `@radix-ui/react-label`,
   `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-select`,
   `@radix-ui/react-checkbox`, `@radix-ui/react-tooltip`, `class-variance-authority`, `lucide-react`).
   Redundant primitive deps were removed from `apps/admin/package.json` (`react-dialog`,
   `react-dropdown-menu`, `react-slot`, `class-variance-authority`) and `apps/web/package.json`
-  (`react-label`; `apps/web` retains `react-slot`, `react-toast`, and `class-variance-authority`
-  until out-of-scope `form.tsx` and `toast.tsx` migrate). Remaining Radix packages (`react-tabs`,
-  `react-avatar`, `react-toggle-group`) will be added to `packages/ui` when their primitives land.
+  (`react-label` in `ICR-241`; `@headlessui/react`, `@heroicons/react`, `sonner`, and orphaned
+  `@radix-ui/react-slot` in `ICR-37`). `apps/web` retains `@radix-ui/react-toast` and
+  `class-variance-authority` for its web-local `src/components/ui/toast/` primitive. Remaining
+  Radix packages (`react-tabs`, `react-avatar`, `react-toggle-group`) will be added to
+  `packages/ui` when their primitives land.
 
 ## 7. Known defects for the code ticket
 
@@ -397,12 +404,12 @@ Fixed by ICR-241 and removed from this list: the flat-file `apps/admin/src/compo
 convention defect (`apps/admin/src/components/ui/` was deleted in full and replaced by folder+barrel
 primitives in `@idcr/ui`).
 
-- **`apps/web/src/components/ui/divider/Divider.tsx:18`** gives the `vertical` variant the classes
-  `mx-2 h-full` on an `<hr>` that otherwise only carries border-_colour_ classes
-  (`border-gray-200 dark:border-gray-700`) — no `w-*` utility anywhere in the component. The result is
-  an `<hr>` with no explicit width, which typically collapses to an invisible zero-width box instead
-  of a visible vertical line. Verified: zero call sites use `variant="vertical"` today, so this has
-  never been exercised in the running app.
+Fixed by ICR-37 and removed from this list: the `apps/web/src/components/ui/divider/Divider.tsx`
+vertical-variant collapse defect (`Divider` now renders `border-0 border-l border-border w-px
+min-h-4 self-stretch` with `aria-orientation="vertical"` and semantic `border-border` on both
+orientations).
+
+_No open defects remain in this section._
 
 ## 8. Deviations from the v1 design prompt
 
