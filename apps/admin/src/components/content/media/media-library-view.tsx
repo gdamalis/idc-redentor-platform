@@ -14,21 +14,21 @@ import {
   Upload,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "@idcr/ui";
-import { Link, useRouter } from "@src/i18n/routing";
-import { Button } from "@src/components/ui/button";
-import { Checkbox } from "@src/components/ui/checkbox";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
 import {
+  cn,
+  Button,
+  Checkbox,
+  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@src/components/ui/dialog";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Textarea } from "@src/components/ui/textarea";
+  Field,
+  Input,
+  Notice,
+  Textarea,
+} from "@idcr/ui";
+import { Link, useRouter } from "@src/i18n/routing";
 import { InUseDialog } from "@src/components/content/in-use-dialog";
 import { StatusChip } from "@src/components/content/status-chip";
 import type { ContentReferenceUsage } from "@src/lib/content/errors";
@@ -716,7 +716,9 @@ export function MediaLibraryView({
                     <Checkbox
                       id="detail-decorative"
                       checked={editDecorative}
-                      onChange={(e) => setEditDecorative(e.target.checked)}
+                      onCheckedChange={(checked) =>
+                        setEditDecorative(checked === true)
+                      }
                       disabled={!canManageMedia || isSaving}
                       label={t("details.decorative")}
                     />

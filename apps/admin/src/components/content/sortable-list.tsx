@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { cn } from "@idcr/ui";
-import { Button } from "@src/components/ui/button";
+import { cn, Button } from "@idcr/ui";
 
 export interface SortableListProps<T> {
   readonly items: readonly T[];

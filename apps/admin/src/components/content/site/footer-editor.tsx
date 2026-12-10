@@ -13,10 +13,16 @@ import {
 } from "@idcr/content";
 import type { SerializedContentDoc } from "@src/app/[locale]/(app)/content/actions";
 import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/actions";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Select } from "@src/components/ui/select";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type { EntryEditorPermissions } from "@src/components/content/entry-editor-types";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
@@ -225,21 +231,25 @@ export function FooterEditor({
                       error={getError(`socialLinks.${idx}.platform`)}
                     >
                       <Select
-                        id={`footer-social-platform-${idx}`}
                         disabled={readOnly}
                         value={link.platform}
-                        onChange={(e) => {
-                          const next = e.target.value as SocialPlatform;
-                          if (SOCIAL_PLATFORMS.includes(next)) {
-                            updateLink(idx, { platform: next });
+                        onValueChange={(next) => {
+                          const platform = next as SocialPlatform;
+                          if (SOCIAL_PLATFORMS.includes(platform)) {
+                            updateLink(idx, { platform });
                           }
                         }}
                       >
-                        {SOCIAL_PLATFORMS.map((platform) => (
-                          <option key={platform} value={platform}>
-                            {tSite(`footer.platforms.${platform}`)}
-                          </option>
-                        ))}
+                        <SelectTrigger id={`footer-social-platform-${idx}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SOCIAL_PLATFORMS.map((platform) => (
+                            <SelectItem key={platform} value={platform}>
+                              {tSite(`footer.platforms.${platform}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
                       </Select>
                     </Field>
 

@@ -9,7 +9,7 @@ import {
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import { SortableList } from "@src/components/content/sortable-list";
 import { StatusChip } from "@src/components/content/status-chip";
-import { Field } from "@src/components/ui/field";
+import { Field } from "@idcr/ui";
 import { formatShortDate } from "@src/lib/content/status-helpers";
 import { MAX_RELATED_POSTS } from "@src/service/content/editorial/editorial-rules";
 import type { RelatedPostSummary } from "@src/service/content/editorial/editorial-loaders.service";

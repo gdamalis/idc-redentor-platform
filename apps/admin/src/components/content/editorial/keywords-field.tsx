@@ -5,8 +5,7 @@ import { useTranslations } from "next-intl";
 import type { Locale, Localized } from "@idcr/content";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
 import { SortableList } from "@src/components/content/sortable-list";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
+import { Field, Input } from "@idcr/ui";
 
 export interface KeywordsFieldProps {
   readonly activeLocale: Locale;

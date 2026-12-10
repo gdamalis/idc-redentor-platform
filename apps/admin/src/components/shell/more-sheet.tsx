@@ -8,8 +8,8 @@ import {
   DialogContent,
   DialogTitle,
   DialogTrigger,
-} from "@src/components/ui/dialog";
-import { cn } from "@idcr/ui";
+  cn,
+} from "@idcr/ui";
 import { usePathname } from "@src/i18n/routing";
 import { isNavItemActive } from "@src/components/shell/nav-items";
 

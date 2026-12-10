@@ -10,8 +10,7 @@ import {
 } from "@src/app/[locale]/(app)/content/actions";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import { StatusChip } from "@src/components/content/status-chip";
-import { Button } from "@src/components/ui/button";
-import { Field } from "@src/components/ui/field";
+import { Button, Field } from "@idcr/ui";
 import { buildPersonInitials } from "@src/service/content/editorial/editorial-rules";
 import type { AuthorSummary } from "@src/service/content/editorial/editorial-loaders.service";
 

@@ -19,11 +19,13 @@ import type {
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
 import { RichTextEditor } from "@src/components/content/rich-text/rich-text-editor";
 import { SlugField } from "@src/components/content/slug-field";
-import { Checkbox } from "@src/components/ui/checkbox";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Checkbox,
+  Field,
+  Input,
+  Notice,
+  Textarea,
+} from "@idcr/ui";
 import {
   extractPlainTextFromRichText,
   toPlainRichTextDoc,
@@ -435,8 +437,8 @@ export function TopicEditor({
                 id="topic-protected"
                 checked={Boolean(values.protected)}
                 disabled={!canToggleProtected}
-                onChange={(e) => {
-                  const next = e.target.checked;
+                onCheckedChange={(checked) => {
+                  const next = checked === true;
                   setLiveDraftProtected(next);
                   form.setField("protected", next);
                 }}

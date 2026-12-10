@@ -16,8 +16,7 @@ import { AlertCircle } from "lucide-react";
 import { useRouter, Link } from "@src/i18n/routing";
 import { getFirebaseAuth } from "@src/lib/firebase/client";
 import { i18n, isValidLocale } from "@src/i18n/config";
-import { Button } from "@src/components/ui/button";
-import { Input } from "@src/components/ui/input";
+import { Button, Input } from "@idcr/ui";
 
 interface LoginFormProps {
   readonly callbackUrl?: string;

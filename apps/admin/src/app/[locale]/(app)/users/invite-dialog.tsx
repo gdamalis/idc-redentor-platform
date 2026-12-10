@@ -11,9 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@src/components/ui/dialog";
-import { Button } from "@src/components/ui/button";
-import { Input } from "@src/components/ui/input";
+  Button,
+  Input,
+} from "@idcr/ui";
 import { inviteUserAction } from "./actions";
 import type { InviteUserResult } from "./actions";
 import { useUsersRbacErrorMessage } from "../roles/rbac-error-message";
@@ -33,7 +33,7 @@ interface InviteDialogProps {
  * The invite modal: email `<Input>` + role checkboxes, `useActionState`, and
  * server-authoritative Zod validation surfaced via `fieldErrors`/`rbac.errors`.
  * `Dialog.Title` is present (required for an accessible modal — see
- * `components/ui/dialog.tsx`).
+ * `@idcr/ui`'s `Dialog`).
  *
  * **ICR-128 P1 fix.** This used to close itself unconditionally on
  * `state.ok`, which is exactly how a swallowed email-delivery failure became

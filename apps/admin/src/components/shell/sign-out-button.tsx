@@ -6,7 +6,7 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "@src/i18n/routing";
 import { getFirebaseAuth } from "@src/lib/firebase/client";
 import { clearAdminRuntimeCaches } from "@src/lib/pwa/cache-cleanup";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 
 /**
  * Small client island shared by the `no-access` page (R9/spec §6) and the

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ContentReferenceUsage } from "@src/lib/content/errors";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@idcr/ui";
 
 export interface InUseDialogProps {
   readonly open: boolean;

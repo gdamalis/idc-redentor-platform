@@ -18,9 +18,15 @@ import type {
   SerializedContentDoc,
 } from "@src/app/[locale]/(app)/content/actions";
 import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/actions";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Select } from "@src/components/ui/select";
+import {
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type { EntryEditorPermissions } from "@src/components/content/entry-editor-types";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
@@ -406,11 +412,10 @@ export function BeliefCollectionEditor({
                           error={getError(`items.${idx}.kind`)}
                         >
                           <Select
-                            id={`${itemKey}-kind`}
                             disabled={readOnly}
-                            value={item.kind ?? ""}
-                            onChange={(e) => {
-                              const nextKind = e.target.value as BeliefKind;
+                            value={item.kind ?? defaultKind}
+                            onValueChange={(next) => {
+                              const nextKind = next as BeliefKind;
                               if (
                                 nextKind === BELIEF_KIND.Creed ||
                                 nextKind === BELIEF_KIND.Value
@@ -422,12 +427,17 @@ export function BeliefCollectionEditor({
                               }
                             }}
                           >
-                            <option value={BELIEF_KIND.Creed}>
-                              {tSite("beliefs.kinds.Creed")}
-                            </option>
-                            <option value={BELIEF_KIND.Value}>
-                              {tSite("beliefs.kinds.Value")}
-                            </option>
+                            <SelectTrigger id={`${itemKey}-kind`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={BELIEF_KIND.Creed}>
+                                {tSite("beliefs.kinds.Creed")}
+                              </SelectItem>
+                              <SelectItem value={BELIEF_KIND.Value}>
+                                {tSite("beliefs.kinds.Value")}
+                              </SelectItem>
+                            </SelectContent>
                           </Select>
                         </Field>
                       </div>

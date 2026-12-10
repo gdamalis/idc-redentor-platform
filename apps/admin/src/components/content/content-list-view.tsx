@@ -2,17 +2,21 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Plus, Search } from "lucide
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
-import { Button } from "@src/components/ui/button";
-import { Input } from "@src/components/ui/input";
-import { Select } from "@src/components/ui/select";
 import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@src/components/ui/table";
+} from "@idcr/ui";
 import {
   MissingEnChip,
   NeedsReviewChip,
@@ -161,15 +165,20 @@ export async function ContentListView({
                 {t("lists.statusFilterLabel")}:
               </label>
               <Select
-                id="content-status-filter"
                 name="status"
-                defaultValue={currentStatus}
-                className="sm:w-52"
+                defaultValue={currentStatus || "__all__"}
               >
-                <option value="">{t("lists.statusAll")}</option>
-                <option value="draft">{t("status.draft")}</option>
-                <option value="changed">{t("status.changed")}</option>
-                <option value="published">{t("status.published")}</option>
+                <SelectTrigger id="content-status-filter" className="sm:w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{t("lists.statusAll")}</SelectItem>
+                  <SelectItem value="draft">{t("status.draft")}</SelectItem>
+                  <SelectItem value="changed">{t("status.changed")}</SelectItem>
+                  <SelectItem value="published">
+                    {t("status.published")}
+                  </SelectItem>
+                </SelectContent>
               </Select>
             </div>
           )}

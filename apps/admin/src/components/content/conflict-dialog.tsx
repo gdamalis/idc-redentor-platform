@@ -1,15 +1,15 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@src/components/ui/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@src/components/ui/dialog";
+} from "@idcr/ui";
 import { formatAdminTimestamp } from "@src/lib/content/status-helpers";
 
 export interface ConflictInfo {

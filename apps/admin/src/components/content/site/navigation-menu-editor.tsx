@@ -10,8 +10,7 @@ import type {
   NavigationMenuFields,
 } from "@idcr/content";
 import type { SerializedContentDoc } from "@src/app/[locale]/(app)/content/actions";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
+import { Field, Input } from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type { EntryEditorPermissions } from "@src/components/content/entry-editor-types";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";

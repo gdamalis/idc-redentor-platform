@@ -4,10 +4,12 @@ import * as React from "react";
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { slugify } from "@idcr/content";
-import { Button } from "@src/components/ui/button";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
+import {
+  Button,
+  ConfirmDialog,
+  Field,
+  Input,
+} from "@idcr/ui";
 
 export interface SlugFieldProps {
   readonly id?: string;
@@ -84,7 +86,7 @@ export function SlugField({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 shrink-0 px-2.5 text-xs"
+                className="shrink-0 px-2.5 text-xs"
                 onClick={() => setConfirmOpen(true)}
               >
                 {t("action.change")}

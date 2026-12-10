@@ -26,11 +26,17 @@ import { LocalizedFieldReference } from "@src/components/content/localized-field
 import { MediaField } from "@src/components/content/media";
 import { RichTextEditor } from "@src/components/content/rich-text/rich-text-editor";
 import { SlugField } from "@src/components/content/slug-field";
-import { Checkbox } from "@src/components/ui/checkbox";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Select } from "@src/components/ui/select";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Checkbox,
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@idcr/ui";
 import {
   POST_CATEGORY_MESSAGE_KEYS,
   extractPlainTextFromRichText,
@@ -184,7 +190,9 @@ export function PostEditor({
             <Checkbox
               id="post-notify-subscribers"
               checked={notifySubscribers}
-              onChange={(e) => setNotifySubscribers(e.target.checked)}
+              onCheckedChange={(checked) =>
+                setNotifySubscribers(checked === true)
+              }
               label={tEd("posts.notifySubscribers")}
             />
           </div>
@@ -517,26 +525,35 @@ export function PostEditor({
               error={getError("category")}
             >
               <Select
-                id="post-category"
-                value={values.category ?? ""}
+                value={values.category ?? "__none__"}
                 disabled={readOnly}
-                onChange={(e) =>
-                  form.setField("category", e.target.value || undefined)
+                onValueChange={(next) =>
+                  form.setField(
+                    "category",
+                    next === "__none__" ? undefined : next,
+                  )
                 }
               >
-                <option value="">{tEd("categories.none")}</option>
-                {hasUnknownCategory && values.category && (
-                  <option value={values.category}>
-                    {tEd("categories.unknownOption", {
-                      value: values.category,
-                    })}
-                  </option>
-                )}
-                {POST_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {tEd(`categories.${POST_CATEGORY_MESSAGE_KEYS[cat]}`)}
-                  </option>
-                ))}
+                <SelectTrigger id="post-category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">
+                    {tEd("categories.none")}
+                  </SelectItem>
+                  {hasUnknownCategory && values.category && (
+                    <SelectItem value={values.category}>
+                      {tEd("categories.unknownOption", {
+                        value: values.category,
+                      })}
+                    </SelectItem>
+                  )}
+                  {POST_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {tEd(`categories.${POST_CATEGORY_MESSAGE_KEYS[cat]}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </Field>
 

@@ -12,8 +12,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@src/components/ui/table";
-import { Button } from "@src/components/ui/button";
+  Button,
+} from "@idcr/ui";
 import { updateRoleAction } from "./actions";
 import { rbacErrorMessageKey } from "./rbac-error-message";
 import type { ActionResult } from "@src/service/types";

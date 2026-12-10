@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@idcr/ui";
 import { TrialModeBanner } from "./trial-mode-banner";
 import type { PublishDialogContext } from "./entry-editor-types";
 

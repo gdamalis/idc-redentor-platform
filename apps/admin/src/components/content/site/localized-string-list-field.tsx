@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { Locale, Localized } from "@idcr/content";
-import { Input } from "@src/components/ui/input";
+import { Input } from "@idcr/ui";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
 import { SortableList } from "@src/components/content/sortable-list";
 

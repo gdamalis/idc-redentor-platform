@@ -412,7 +412,8 @@ describe("PostEditor", () => {
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
     // Edit ONLY category -> save patch must NOT include untouched content or publishedDate
-    await user.selectOptions(screen.getByLabelText("Categoría"), "Community");
+    await user.click(screen.getByLabelText("Categoría"));
+    await user.click(screen.getByRole("option", { name: "Comunidad" }));
     await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
 
     await waitFor(() => {

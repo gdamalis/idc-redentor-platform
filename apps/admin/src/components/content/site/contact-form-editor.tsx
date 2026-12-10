@@ -17,10 +17,12 @@ import type {
   SerializedContentDoc,
 } from "@src/app/[locale]/(app)/content/actions";
 import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/actions";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Field,
+  Input,
+  Notice,
+  Textarea,
+} from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type { EntryEditorPermissions } from "@src/components/content/entry-editor-types";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";

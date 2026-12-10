@@ -34,11 +34,13 @@ import {
   saveSermonDraftAction,
   type SerializedSermonPdfStatus,
 } from "@src/app/[locale]/(app)/content/sermons/actions";
-import { Checkbox } from "@src/components/ui/checkbox";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Checkbox,
+  Field,
+  Input,
+  Notice,
+  Textarea,
+} from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type {
   EntryEditorActionHandlers,
@@ -398,7 +400,9 @@ export function SermonEditor({
             <Checkbox
               id="sermon-publish-notify"
               checked={notifySubscribers}
-              onChange={(e) => setNotifySubscribers(e.target.checked)}
+              onCheckedChange={(checked) =>
+                setNotifySubscribers(checked === true)
+              }
               label={t("publish.emailBox")}
             />
           )}
@@ -1107,8 +1111,8 @@ export function SermonEditor({
                   id="sermon-audio-lang-es"
                   checked={effectiveAudioLanguages.includes("es-AR")}
                   disabled={readOnly}
-                  onChange={(e) =>
-                    toggleAudioLanguage("es-AR", e.target.checked)
+                  onCheckedChange={(checked) =>
+                    toggleAudioLanguage("es-AR", checked === true)
                   }
                   label={t("fields.audioLanguagesEs")}
                 />
@@ -1116,8 +1120,8 @@ export function SermonEditor({
                   id="sermon-audio-lang-en"
                   checked={effectiveAudioLanguages.includes("en-US")}
                   disabled={readOnly}
-                  onChange={(e) =>
-                    toggleAudioLanguage("en-US", e.target.checked)
+                  onCheckedChange={(checked) =>
+                    toggleAudioLanguage("en-US", checked === true)
                   }
                   label={t("fields.audioLanguagesEn")}
                 />

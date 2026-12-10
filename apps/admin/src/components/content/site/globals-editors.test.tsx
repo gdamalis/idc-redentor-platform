@@ -153,11 +153,13 @@ describe("Globals editors (menu, footer, location, subscribe, contact)", () => {
       </NextIntlClientProvider>,
     );
 
-    const platformSelect = screen.getByLabelText(/Plataforma/i);
-    const values = Array.from(platformSelect.querySelectorAll("option")).map(
-      (opt) => opt.value,
-    );
-    expect(values).toEqual(["facebook", "instagram", "youtube"]);
+    const platformTrigger = screen.getByLabelText(/Plataforma/i);
+    await user.click(platformTrigger);
+    const optionLabels = screen
+      .getAllByRole("option")
+      .map((opt) => opt.textContent);
+    expect(optionLabels).toEqual(["Facebook", "Instagram", "YouTube"]);
+    await user.keyboard("{Escape}");
     expect(screen.getByTestId("shared-location-card")).toHaveTextContent(
       "Perón 4385",
     );

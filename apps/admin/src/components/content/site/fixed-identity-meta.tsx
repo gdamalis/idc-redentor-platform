@@ -3,7 +3,7 @@
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SectionLayout } from "@idcr/content";
-import { Field } from "@src/components/ui/field";
+import { Field } from "@idcr/ui";
 
 export interface FixedIdentityMetaProps {
   readonly machineName: string;

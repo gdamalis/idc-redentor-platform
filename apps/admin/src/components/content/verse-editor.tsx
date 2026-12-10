@@ -14,11 +14,17 @@ import {
   formatVerseChipLabel,
 } from "@src/lib/content/bible-books";
 import type { SerializedContentDoc } from "@src/app/[locale]/(app)/content/actions";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Select } from "@src/components/ui/select";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Field,
+  Input,
+  Notice,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@idcr/ui";
 import { EntryEditor } from "./entry-editor";
 import type { EntryEditorPermissions } from "./entry-editor-types";
 import { LocalizedFieldReference } from "./localized-field";
@@ -109,26 +115,30 @@ export function VerseEditor({
               }
             >
               <Select
-                id={`verse-version-${activeLocale}`}
                 disabled={readOnly}
                 value={currentVersion}
-                onChange={(e) => {
+                onValueChange={(next) => {
                   const nextVersion = {
                     "es-AR":
                       values.version?.["es-AR"] ?? DEFAULT_BIBLE_VERSION_ES,
                     ...(values.version?.["en-US"]
                       ? { "en-US": values.version["en-US"] }
                       : {}),
-                    [activeLocale]: e.target.value,
+                    [activeLocale]: next,
                   };
                   form.setField("version", nextVersion);
                 }}
               >
-                {versionOptions.map((ver) => (
-                  <option key={ver} value={ver}>
-                    {ver}
-                  </option>
-                ))}
+                <SelectTrigger id={`verse-version-${activeLocale}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {versionOptions.map((ver) => (
+                    <SelectItem key={ver} value={ver}>
+                      {ver}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </Field>
 
@@ -187,27 +197,33 @@ export function VerseEditor({
               error={getError("book.es-AR") ?? getError("book")}
             >
               <Select
-                id="verse-book"
                 disabled={readOnly}
                 value={currentBookEs}
-                onChange={(e) => {
-                  const selected = findCanonicalBibleBook(e.target.value);
+                onValueChange={(next) => {
+                  const selected = findCanonicalBibleBook(next);
                   form.setField(
                     "book",
                     selected
                       ? { "es-AR": selected.es, "en-US": selected.en }
-                      : { "es-AR": e.target.value },
+                      : { "es-AR": next },
                   );
                 }}
               >
-                {!bookInCanonical && currentBookEs && (
-                  <option value={currentBookEs}>{currentBookEs}</option>
-                )}
-                {BIBLE_BOOKS.map((book) => (
-                  <option key={book.order} value={book.es}>
-                    {panelLocale === "en-US" ? book.en : book.es}
-                  </option>
-                ))}
+                <SelectTrigger id="verse-book">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {!bookInCanonical && currentBookEs && (
+                    <SelectItem value={currentBookEs}>
+                      {currentBookEs}
+                    </SelectItem>
+                  )}
+                  {BIBLE_BOOKS.map((book) => (
+                    <SelectItem key={book.order} value={book.es}>
+                      {panelLocale === "en-US" ? book.en : book.es}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </Field>
 

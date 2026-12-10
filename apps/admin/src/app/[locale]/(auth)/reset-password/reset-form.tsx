@@ -4,8 +4,7 @@ import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@src/i18n/routing";
 import { i18n, isValidLocale } from "@src/i18n/config";
-import { Button } from "@src/components/ui/button";
-import { Input } from "@src/components/ui/input";
+import { Button, Input } from "@idcr/ui";
 import { requestPasswordReset } from "./actions";
 
 interface ResetRequestState {

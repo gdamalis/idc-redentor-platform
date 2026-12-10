@@ -19,12 +19,18 @@ import {
   searchBibleVersesAction,
   type BibleVersePickerItem,
 } from "@src/app/[locale]/(app)/content/actions";
-import { Button } from "@src/components/ui/button";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Select } from "@src/components/ui/select";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  Button,
+  Field,
+  Input,
+  Notice,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@idcr/ui";
 import { PickerDialog } from "./picker-dialog";
 import { StatusChip } from "./status-chip";
 
@@ -227,16 +233,17 @@ export function VersePicker({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Field label={t("verses.fields.book")} htmlFor="vp-book" className="sm:col-span-2">
-          <Select
-            id="vp-book"
-            value={bookEs}
-            onChange={(e) => setBookEs(e.target.value)}
-          >
-            {BIBLE_BOOKS.map((book) => (
-              <option key={book.order} value={book.es}>
-                {locale === "en-US" ? book.en : book.es}
-              </option>
-            ))}
+          <Select value={bookEs} onValueChange={setBookEs}>
+            <SelectTrigger id="vp-book">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {BIBLE_BOOKS.map((book) => (
+                <SelectItem key={book.order} value={book.es}>
+                  {locale === "en-US" ? book.en : book.es}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </Field>
         <Field label={t("verses.fields.chapter")} htmlFor="vp-chapter">
@@ -272,29 +279,31 @@ export function VersePicker({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t("verses.fields.versionEs")} htmlFor="vp-ver-es">
-          <Select
-            id="vp-ver-es"
-            value={versionEs}
-            onChange={(e) => setVersionEs(e.target.value)}
-          >
-            {esVersionOptions.map((ver) => (
-              <option key={ver} value={ver}>
-                {ver}
-              </option>
-            ))}
+          <Select value={versionEs} onValueChange={setVersionEs}>
+            <SelectTrigger id="vp-ver-es">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {esVersionOptions.map((ver) => (
+                <SelectItem key={ver} value={ver}>
+                  {ver}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </Field>
         <Field label={t("verses.fields.versionEn")} htmlFor="vp-ver-en">
-          <Select
-            id="vp-ver-en"
-            value={versionEn}
-            onChange={(e) => setVersionEn(e.target.value)}
-          >
-            {enVersionOptions.map((ver) => (
-              <option key={ver} value={ver}>
-                {ver}
-              </option>
-            ))}
+          <Select value={versionEn} onValueChange={setVersionEn}>
+            <SelectTrigger id="vp-ver-en">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {enVersionOptions.map((ver) => (
+                <SelectItem key={ver} value={ver}>
+                  {ver}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </Field>
       </div>

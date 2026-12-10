@@ -8,8 +8,7 @@ import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/a
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type { EntryEditorPermissions } from "@src/components/content/entry-editor-types";
 import { MediaField } from "@src/components/content/media";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
+import { Field, Input } from "@idcr/ui";
 import type { LinkedPlatformUser } from "@src/service/content/editorial/editorial-loaders.service";
 import { PlatformUserField } from "./platform-user-field";
 

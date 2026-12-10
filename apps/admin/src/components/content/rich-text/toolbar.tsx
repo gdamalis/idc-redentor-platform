@@ -19,8 +19,7 @@ import {
   RICH_TEXT_PROFILES,
   type RichTextProfile,
 } from "@idcr/content";
-import { cn } from "@idcr/ui";
-import { Button } from "@src/components/ui/button";
+import { cn, Button } from "@idcr/ui";
 
 export interface RichTextToolbarProps {
   readonly editor: Editor;

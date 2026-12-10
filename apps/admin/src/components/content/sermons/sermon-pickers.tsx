@@ -7,8 +7,7 @@ import {
   searchContentEntriesAction,
   type ContentPickerOption,
 } from "@src/app/[locale]/(app)/content/actions";
-import { Button } from "@src/components/ui/button";
-import { Field } from "@src/components/ui/field";
+import { Button, Field } from "@idcr/ui";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import { SortableList } from "@src/components/content/sortable-list";
 import { StatusChip } from "@src/components/content/status-chip";
@@ -137,7 +136,7 @@ export function SermonAuthorField({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-7 px-2 text-xs"
+                  className="px-2 text-xs"
                   onClick={() => setOpen(true)}
                 >
                   {tContent("action.change")}
@@ -146,7 +145,7 @@ export function SermonAuthorField({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-7 text-destructive-text hover:text-destructive-text"
+                  className="size-8 text-destructive-text hover:text-destructive-text"
                   aria-label={tList("remove")}
                   onClick={() => {
                     setSelectedOption(null);

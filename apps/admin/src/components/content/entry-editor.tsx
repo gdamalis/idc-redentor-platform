@@ -29,10 +29,13 @@ import {
   type SerializedContentDoc,
   type SerializedContentFailure,
 } from "@src/app/[locale]/(app)/content/actions";
-import { ActionMenu, type ActionMenuItem } from "@src/components/ui/action-menu";
-import { Button } from "@src/components/ui/button";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
-import { Notice } from "@src/components/ui/notice";
+import {
+  ActionMenu,
+  Button,
+  ConfirmDialog,
+  Notice,
+  type ActionMenuItem,
+} from "@idcr/ui";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog";
 import type {
   EntryEditorProps,

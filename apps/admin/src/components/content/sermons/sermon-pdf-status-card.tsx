@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@idcr/content";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 import { formatAdminTimestamp } from "@src/lib/content/status-helpers";
 import {
   getSermonPdfStatusAction,

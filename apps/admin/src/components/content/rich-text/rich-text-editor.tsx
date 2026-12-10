@@ -21,9 +21,7 @@ import {
   TIPTAP_EDITOR_DEFAULTS,
   createRichTextExtensions,
 } from "@idcr/content/tiptap";
-import { cn } from "@idcr/ui";
-import { Button } from "@src/components/ui/button";
-import { Notice } from "@src/components/ui/notice";
+import { cn, Button, Notice } from "@idcr/ui";
 import { LinkDialog } from "./link-dialog";
 import { isLossyRichTextLoad } from "./lossy-check";
 import { sanitizePastedHtml } from "./paste-cleaner";
@@ -316,7 +314,7 @@ function ActiveLinkBar({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-xs"
+            className="px-2 text-xs"
             onClick={onEdit}
           >
             {t("edit")}
@@ -325,7 +323,7 @@ function ActiveLinkBar({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-xs text-destructive-text hover:text-destructive-text"
+            className="px-2 text-xs text-destructive-text hover:text-destructive-text"
             onClick={() =>
               editor.chain().focus().extendMarkRange("link").unsetLink().run()
             }
