@@ -25,6 +25,7 @@ describe("ConsentBanner", () => {
     expect(gtag).toHaveBeenCalledWith("consent", "update", {
       analytics_storage: "granted",
     });
+    expect(gtag).toHaveBeenCalledTimes(1);
   });
 
   it("decline stores denied and updates gtag", () => {
@@ -36,6 +37,7 @@ describe("ConsentBanner", () => {
     expect(gtag).toHaveBeenCalledWith("consent", "update", {
       analytics_storage: "denied",
     });
+    expect(gtag).toHaveBeenCalledTimes(1);
   });
 
   it("does not render with a stored choice and applies it to gtag on mount", () => {

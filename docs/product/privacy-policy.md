@@ -43,7 +43,7 @@ code, the code wins.
 | Five named processors: Resend, MongoDB Atlas, Vercel, Google, Sentry                                                               | See table below                                                                                                                                                                                                                                                               |
 | `_visitor_id` cookie is httpOnly, set only on first like, 1-year lifetime                                                          | `apps/web/src/app/api/likes/route.ts:82-88` (`60*60*24*365`)                                                                                                                                                                                                                  |
 | Declining (or not choosing) stops GA **cookies**, Vercel Analytics/Speed Insights and the map — not GTM cookieless pings or Sentry | `layout.tsx:26-40,138` (Consent Mode default + GTM always loads); `ConsentGatedVercelInsights.tsx:9-13`; `apps/web/src/instrumentation-client.ts:5` (Sentry always on); `docs/architecture/gtm-ga4-setup.md` § 5.1                                                            |
-| The map loads only if you accept; otherwise a link, and Google receives nothing until it is clicked                                | `apps/web/src/components/features/community-event/ConsentGatedMap.tsx:28-30` (iframe only when `granted`) and `:44-61` (placeholder, no image or remote asset); `CommunityEvent.tsx` builds the link; the server render is `"pending"`, so the iframe is never in server HTML |
+| The map loads only if you accept; otherwise a link, and Google Maps receives no request until it is clicked                        | `apps/web/src/components/features/community-event/ConsentGatedMap.tsx:30-42` (iframe only when `granted`) and `:44-61` (placeholder, no image or remote asset); `CommunityEvent.tsx` builds the link; the server render is `"pending"`, so the iframe is never in server HTML |
 | Nothing is ever auto-deleted (no TTL, no purge path)                                                                               | Grep of `apps/web/src` for `expireAfterSeconds`/`deleteMany`/`deleteOne` against `website.contact`/`website.likes`: zero hits                                                                                                                                                 |
 | Sentry's PII posture is locked (no identities, no form contents)                                                                   | `apps/web/src/utils/sentry/options.ts:91-92` (`sendDefaultPii: false`, `dataCollection.userInfo: false`)                                                                                                                                                                      |
 | Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                                | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `src/instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                                                                                          |
@@ -144,8 +144,8 @@ Estos son todos:
   cargan **solo si usted acepta** el aviso de analítica.
 - **Google** — provee las herramientas de analítica del sitio (Google Tag Manager y Google Analytics). El
   mapa de la página "Vení a conocernos" se carga desde Google Maps **solo si usted acepta** el aviso de
-  analítica; si no, la página muestra un enlace para abrir la ubicación en Google Maps, y Google no
-  recibe nada hasta que usted lo abre.
+  analítica; si no, la página muestra un enlace para abrir la ubicación en Google Maps, y Google Maps
+  no recibe ninguna solicitud hasta que usted abre ese enlace.
 - **Sentry** — recibe informes técnicos cuando algo falla y, además, una muestra de datos de rendimiento
   y de navegación durante visitas normales, aunque no ocurra ningún error. Está configurado para **no**
   enviarle datos personales: no recibe el contenido de los formularios ni su identidad, solo información
@@ -285,8 +285,8 @@ Running this site depends on outside providers, and some of them receive your da
   banner.
 - **Google** — provides the site's analytics tools (Google Tag Manager and Google Analytics). The map on
   our "Come meet us" page loads from Google Maps **only if you accept** the analytics banner; otherwise
-  the page shows a link to open the location in Google Maps, and Google receives nothing until you open
-  it.
+  the page shows a link to open the location in Google Maps, and Google Maps receives no request until
+  you open that link.
 - **Sentry** — receives technical reports when something goes wrong, and also a sample of performance and
   navigation data during ordinary visits, even when nothing fails. It is configured **not** to send it
   personal data: it does not receive your form contents or your identity, only technical information.

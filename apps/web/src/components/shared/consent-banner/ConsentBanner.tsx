@@ -14,7 +14,8 @@ export function ConsentBanner() {
   // "pending" on the server (hides the banner during SSR); null = no choice yet.
   const savedPreference = useConsentPreference();
 
-  // Side effect only: apply saved consent for returning visitors
+  // Apply the stored choice to gtag once per value change: covers returning
+  // visitors and a fresh Accept/Decline (the store update re-renders us).
   useEffect(() => {
     if (savedPreference === "granted" || savedPreference === "denied") {
       updateGtagConsent(savedPreference);
@@ -23,13 +24,11 @@ export function ConsentBanner() {
 
   const handleAccept = () => {
     setConsentPreference("granted");
-    updateGtagConsent("granted");
     setDismissed(true);
   };
 
   const handleDecline = () => {
     setConsentPreference("denied");
-    updateGtagConsent("denied");
     setDismissed(true);
   };
 

@@ -39,6 +39,17 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(2000);
 }
 
+/**
+ * True when the environment renders a map slot at all: the placeholder link or
+ * the map iframe. Skip only when neither exists; an iframe without consent must
+ * fail the test, never skip it.
+ */
+async function hasMapSlot(page: Page, text: (typeof LOCALES)[Locale]) {
+  const link = page.getByRole("link", { name: text.openLink });
+  const frame = page.locator(`iframe[title="${text.mapTitle}"]`);
+  return (await link.count()) + (await frame.count()) > 0;
+}
+
 function trackRequests(page: Page): string[] {
   const urls: string[] = [];
   page.on("request", (request) => urls.push(request.url()));
@@ -84,8 +95,10 @@ for (const locale of Object.keys(LOCALES) as Locale[]) {
       await page.goto(mapPage);
       await settle(page);
 
-      const link = page.getByRole("link", { name: text.openLink });
-      test.skip((await link.count()) === 0, "No CMS map in this environment");
+      test.skip(
+        !(await hasMapSlot(page, text)),
+        "No CMS map in this environment",
+      );
 
       expect(matching(urls, MAPS)).toEqual([]);
       await expect(page.locator("iframe")).toHaveCount(0);
@@ -111,8 +124,12 @@ for (const locale of Object.keys(LOCALES) as Locale[]) {
     }) => {
       const { page, urls, close } = await freshPage(browser);
       await page.goto(mapPage);
+      await settle(page);
       const link = page.getByRole("link", { name: text.openLink });
-      test.skip((await link.count()) === 0, "No CMS map in this environment");
+      test.skip(
+        !(await hasMapSlot(page, text)),
+        "No CMS map in this environment",
+      );
 
       await page.getByRole("button", { name: text.decline }).click();
       const reloadStart = urls.length;
@@ -151,8 +168,11 @@ for (const locale of Object.keys(LOCALES) as Locale[]) {
     }) => {
       const { page, close } = await freshPage(browser);
       await page.goto(mapPage);
-      const link = page.getByRole("link", { name: text.openLink });
-      test.skip((await link.count()) === 0, "No CMS map in this environment");
+      await settle(page);
+      test.skip(
+        !(await hasMapSlot(page, text)),
+        "No CMS map in this environment",
+      );
 
       await page.getByRole("button", { name: text.accept }).click();
       await expect(
@@ -186,8 +206,7 @@ for (const locale of Object.keys(LOCALES) as Locale[]) {
 
       const frame = page.locator(`iframe[title="${text.mapTitle}"]`);
       test.skip(
-        (await frame.count()) === 0 &&
-          (await page.getByRole("link", { name: text.openLink }).count()) === 0,
+        !(await hasMapSlot(page, text)),
         "No CMS map in this environment",
       );
       await expect(frame).toBeVisible();
