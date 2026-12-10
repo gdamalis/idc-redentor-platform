@@ -120,7 +120,8 @@ describe("SegmentedToggle", () => {
 
     expect(itemB).toBeDisabled();
 
-    itemA.focus();
+    await user.tab();
+    expect(itemA).toHaveFocus();
     await user.keyboard("{ArrowRight}");
     expect(itemC).toHaveFocus();
 

@@ -121,3 +121,45 @@ export type {
   TabsTriggerProps,
   TabsContentProps,
 } from "./components/tabs";
+
+export { Pagination, getPaginationRange } from "./components/pagination";
+export type {
+  PaginationProps,
+  PaginationLabels,
+  PaginationItem,
+} from "./components/pagination";
+
+export {
+  SegmentedToggle,
+  SegmentedToggleItem,
+} from "./components/segmented-toggle";
+export type {
+  SegmentedToggleProps,
+  SegmentedToggleItemProps,
+} from "./components/segmented-toggle";
+
+export {
+  Sidebar,
+  SidebarHeader,
+  SidebarNav,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarItem,
+  SidebarItemLabel,
+  SidebarFooter,
+  SidebarTooltipProvider,
+  SidebarTooltipItem,
+  sidebarItemVariants,
+} from "./components/sidebar";
+export type {
+  SidebarProps,
+  SidebarHeaderProps,
+  SidebarNavProps,
+  SidebarGroupProps,
+  SidebarGroupLabelProps,
+  SidebarItemProps,
+  SidebarItemLabelProps,
+  SidebarFooterProps,
+  SidebarTooltipProviderProps,
+  SidebarTooltipItemProps,
+} from "./components/sidebar";
