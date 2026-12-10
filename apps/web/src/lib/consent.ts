@@ -1,6 +1,26 @@
 const STORAGE_KEY = "analytics-consent";
 
-type ConsentValue = "granted" | "denied";
+export type ConsentValue = "granted" | "denied";
+
+const listeners = new Set<() => void>();
+
+/**
+ * Subscribes to consent changes made in this tab (setConsentPreference) or in
+ * another tab (the `storage` event). Returns an unsubscribe function.
+ */
+export function subscribeConsent(listener: () => void): () => void {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      listener();
+    }
+  };
+  listeners.add(listener);
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
 
 export function getConsentPreference(): ConsentValue | null {
   try {
@@ -20,6 +40,7 @@ export function setConsentPreference(value: ConsentValue): void {
   } catch {
     // localStorage unavailable (e.g. private browsing)
   }
+  listeners.forEach((listener) => listener());
 }
 
 export function updateGtagConsent(analyticsStorage: ConsentValue): void {
