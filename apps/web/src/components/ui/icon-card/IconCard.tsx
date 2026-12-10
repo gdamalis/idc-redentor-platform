@@ -1,7 +1,7 @@
 "use client";
 
 import { ComponentType, ReactNode } from "react";
-import { motion } from "framer-motion";
+import { MotionScope, m } from "@src/components/ui/motion";
 import { cn } from "@idcr/ui";
 
 interface IconCardProps {
@@ -28,25 +28,27 @@ export const IconCard = ({
   className,
 }: IconCardProps) => {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.15 }}
-      className={cn(
-        "bg-card p-8 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 group",
-        className,
-      )}
-    >
-      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition-transform">
-        <Icon className="w-6 h-6" />
-      </div>
+    <MotionScope>
+      <m.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ delay: index * 0.15 }}
+        className={cn(
+          "bg-card p-8 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 group",
+          className,
+        )}
+      >
+        <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition-transform">
+          <Icon className="w-6 h-6" />
+        </div>
 
-      <h3 className="font-serif text-2xl font-bold mb-3">{title}</h3>
+        <h3 className="font-serif text-2xl font-bold mb-3">{title}</h3>
 
-      {children}
+        {children}
 
-      {footer}
-    </motion.div>
+        {footer}
+      </m.div>
+    </MotionScope>
   );
 };

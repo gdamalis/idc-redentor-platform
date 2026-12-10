@@ -31,9 +31,10 @@ vi.mock("@src/i18n/routing", () => ({
   }) => <a href={href}>{children}</a>,
 }));
 
-// ── framer-motion mock ────────────────────────────────────────────────────────
-vi.mock("framer-motion", () => ({
-  motion: {
+// ── motion module mock ────────────────────────────────────────────────────────
+vi.mock("@src/components/ui/motion", () => ({
+  MotionScope: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  m: {
     div: ({
       children,
       ...props

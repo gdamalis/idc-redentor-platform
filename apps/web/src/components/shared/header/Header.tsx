@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Typography } from "@src/components/ui/typography";
 import { Container } from "@src/components/ui/container";
-import { motion } from "framer-motion";
+import { MotionScope, m } from "@src/components/ui/motion";
 
 type HeaderProps = {
   titlePath: string;
@@ -24,10 +24,11 @@ export const Header = ({
 
   if (variant === "gradient") {
     return (
+      <MotionScope>
       <section className="relative pt-32 pb-20 bg-muted/30 overflow-hidden">
         <Container className="relative z-10">
           <div className="max-w-3xl mx-auto text-center space-y-6">
-            <motion.h1 
+            <m.h1 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="font-serif text-5xl md:text-6xl font-bold leading-tight"
@@ -37,16 +38,16 @@ export const Header = ({
                   <span className="text-primary">{text}</span>
                 ),
               })}
-            </motion.h1>
+            </m.h1>
             {subtitle && (
-              <motion.p 
+              <m.p 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
                 className="text-xl text-muted-foreground leading-relaxed"
               >
                 {subtitle}
-              </motion.p>
+              </m.p>
             )}
           </div>
         </Container>
@@ -57,10 +58,12 @@ export const Header = ({
           <div className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] bg-secondary/30 rounded-full blur-[100px]" />
         </div>
       </section>
+      </MotionScope>
     );
   }
 
   return (
+    <MotionScope>
     <div
       className={`bg-white/50 bg-cover bg-center py-24 bg-blend-overlay sm:py-48 ${className}`}
     >
@@ -91,5 +94,6 @@ export const Header = ({
         </div>
       </Container>
     </div>
+    </MotionScope>
   );
 };
