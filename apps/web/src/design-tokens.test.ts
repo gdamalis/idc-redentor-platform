@@ -162,7 +162,7 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       "utf8",
     );
 
-    for (const source of [layoutSource, notFoundSource]) {
+    for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
       expect(source).toContain('defaultTheme="system"');
       expect(source).toContain("enableSystem");
       expect(source).toContain("disableTransitionOnChange");
