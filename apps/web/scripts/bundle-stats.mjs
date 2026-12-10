@@ -76,7 +76,7 @@ export function compare(before, after) {
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
-const signedKb = (bytes) => `${bytes > 0 ? "+" : ""}${kb(bytes)}`;
+const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
 
 /**
  * @param {BundleSummary} summary
