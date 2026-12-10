@@ -3,7 +3,7 @@
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SectionLayout } from "@idcr/content";
-import { Field } from "@idcr/ui";
+import { Badge, Field } from "@idcr/ui";
 
 export interface FixedIdentityMetaProps {
   readonly machineName: string;
@@ -63,12 +63,9 @@ export function FixedIdentityMeta({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {appearsOn.map((page) => (
-              <span
-                key={page}
-                className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs text-foreground"
-              >
+              <Badge key={page} variant="neutral">
                 {page}
-              </span>
+              </Badge>
             ))}
           </div>
         </div>

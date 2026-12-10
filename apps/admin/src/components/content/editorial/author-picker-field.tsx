@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { User, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -10,7 +9,7 @@ import {
 } from "@src/app/[locale]/(app)/content/actions";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import { StatusChip } from "@src/components/content/status-chip";
-import { Button, Field } from "@idcr/ui";
+import { Avatar, AvatarFallback, AvatarImage, Button, Field } from "@idcr/ui";
 import { buildPersonInitials } from "@src/service/content/editorial/editorial-rules";
 import type { AuthorSummary } from "@src/service/content/editorial/editorial-loaders.service";
 
@@ -118,24 +117,17 @@ export function AuthorPickerField({
         ) : (
           <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background p-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
-              {activeSelected?.avatarUrl ? (
-                <div className="relative size-8 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
-                  <Image
+              <Avatar size="md" className="border border-border">
+                {activeSelected?.avatarUrl && (
+                  <AvatarImage
                     src={activeSelected.avatarUrl}
                     alt={displayName}
-                    fill
-                    unoptimized
-                    className="object-cover"
                   />
-                </div>
-              ) : (
-                <div
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
-                  aria-hidden="true"
-                >
+                )}
+                <AvatarFallback aria-hidden="true">
                   {buildPersonInitials(displayName)}
-                </div>
-              )}
+                </AvatarFallback>
+              </Avatar>
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-foreground">
                   {displayName}

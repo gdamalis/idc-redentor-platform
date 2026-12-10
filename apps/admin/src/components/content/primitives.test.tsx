@@ -147,8 +147,24 @@ describe("Shared UI & content primitives (Checkpoint 2)", () => {
     );
 
     expect(screen.getByText("· faltan 2")).toBeDefined();
-    expect(screen.getByText("1")).toBeDefined();
-    await user.click(screen.getByRole("tab", { name: /English/ }));
+    const errorBadge = screen.getByText("1");
+    expect(errorBadge).toBeDefined();
+    expect(errorBadge).toHaveClass(
+      "bg-destructive",
+      "text-destructive-foreground",
+    );
+
+    const esTab = screen.getByRole("tab", { name: /Español/ });
+    const enTab = screen.getByRole("tab", { name: /English/ });
+    expect(esTab.className).toContain("max-md:min-h-11");
+    expect(esTab.className).toContain("pointer-coarse:min-h-11");
+
+    await user.click(enTab);
+    expect(onChange).toHaveBeenCalledWith("en-US");
+
+    onChange.mockClear();
+    await user.click(esTab);
+    await user.keyboard("{ArrowRight}");
     expect(onChange).toHaveBeenCalledWith("en-US");
   });
 
