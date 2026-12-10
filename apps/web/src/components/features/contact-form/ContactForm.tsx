@@ -10,8 +10,7 @@ import LoadingSpinner from "@src/components/ui/LoadingSpinner";
 import { Typography } from "@src/components/ui/typography";
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
-import { Card } from "@src/components/ui/card";
-import { Button } from "@src/components/ui/button";
+import { Button, Card } from "@idcr/ui";
 import { trackEvent } from "@src/lib/analytics";
 
 import { useTranslations } from "next-intl";

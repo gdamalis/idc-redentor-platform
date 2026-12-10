@@ -5,12 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Calendar, User, ArrowRight } from "lucide-react";
 
+import { Button, Card, CardContent } from "@idcr/ui";
 import { Typography } from "@src/components/ui/typography";
-import { Button } from "@src/components/ui/button";
 import { Link } from "@src/i18n/routing";
 import type { BlogPostView } from "@lib/content/types";
 import { formatDate } from "@src/utils/formatDate";
-import { Card, CardContent } from "@src/components/ui/card";
 
 interface BlogPostCardProps {
   readonly post: BlogPostView;

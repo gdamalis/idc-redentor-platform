@@ -5,12 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Calendar, User, PlayCircle } from "lucide-react";
 
+import { Button, Card, CardContent, cn } from "@idcr/ui";
 import { Typography } from "@src/components/ui/typography";
-import { Button } from "@src/components/ui/button";
 import { Link } from "@src/i18n/routing";
-import { Card, CardContent } from "@src/components/ui/card";
 import { formatDate } from "@src/utils/formatDate";
-import { cn } from "@idcr/ui";
 import type { SermonView } from "@lib/content/types";
 
 interface SermonCardProps {

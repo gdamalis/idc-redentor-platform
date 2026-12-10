@@ -5,7 +5,7 @@ import type { SectionView } from "@lib/content/types";
 import { Link } from "@src/i18n/routing";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@src/lib/analytics";
 

@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ShieldCheck } from "lucide-react";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 import {
   getConsentPreference,
   setConsentPreference,
