@@ -4,16 +4,16 @@ import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import { StatusChip } from "@src/components/content/status-chip";
-import { Button } from "@src/components/ui/button";
-import { Input } from "@src/components/ui/input";
 import {
+  Button,
+  Input,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@src/components/ui/table";
+} from "@idcr/ui";
 import { buildPersonInitials } from "@src/service/content/editorial/editorial-rules";
 
 export interface AuthorListRow {

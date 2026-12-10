@@ -2,16 +2,16 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@idcr/ui";
 import {
+  cn,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@src/components/ui/table";
-import { Button } from "@src/components/ui/button";
+  Button,
+} from "@idcr/ui";
 import { deleteUserAction, updateUserRolesAction, updateUserStatusAction } from "./actions";
 import { useUsersRbacErrorMessage } from "../roles/rbac-error-message";
 import type { ActionResult } from "@src/service/types";

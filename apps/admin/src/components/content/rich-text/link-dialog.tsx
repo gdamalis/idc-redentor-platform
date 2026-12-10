@@ -3,16 +3,16 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { isAllowedHref } from "@idcr/content";
-import { Button } from "@src/components/ui/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@src/components/ui/dialog";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
+  Field,
+  Input,
+} from "@idcr/ui";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BARE_DOMAIN_PATTERN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/.*)?$/i;

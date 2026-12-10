@@ -3,10 +3,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { loadMessages } from "@src/i18n/load-messages";
-import { ActionMenu } from "@src/components/ui/action-menu";
-import { Field } from "@src/components/ui/field";
-import { Notice } from "@src/components/ui/notice";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
+import {
+  ActionMenu,
+  Field,
+  Notice,
+  ConfirmDialog,
+} from "@idcr/ui";
 import {
   StatusChip,
   ProtectedChip,

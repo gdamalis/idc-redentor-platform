@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { SITE_PAGE_SLUGS } from "@idcr/content";
+import { SITE_PAGES, SITE_PAGE_SLUGS } from "@idcr/content";
 import { loadMessages } from "@src/i18n/load-messages";
 
 const { mockSearchBibleVersesAction } = vi.hoisted(() => ({
@@ -66,16 +66,33 @@ describe("Shared site-editor building blocks", () => {
     const onChange = vi.fn();
     wrap(<SitePageSelect value="home" allowEmpty onChange={onChange} />);
 
-    const select = screen.getByRole("combobox");
-    const options = Array.from(select.querySelectorAll("option")).map(
-      (opt) => opt.value,
-    );
-    expect(options).toEqual(["", ...SITE_PAGE_SLUGS]);
+    const trigger = screen.getByRole("combobox");
+    await user.click(trigger);
 
-    await user.selectOptions(select, "come-meet-us");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(1 + SITE_PAGE_SLUGS.length);
+    const expectedLabels = [
+      esMessages.contentSite.common.noTargetPage,
+      ...SITE_PAGE_SLUGS.map(
+        (slug) =>
+          `${SITE_PAGES[slug].label["es-AR"]} (${SITE_PAGES[slug].path || "/"})`,
+      ),
+    ];
+    expect(options.map((opt) => opt.textContent)).toEqual(expectedLabels);
+
+    await user.click(
+      screen.getByRole("option", {
+        name: `${SITE_PAGES["come-meet-us"].label["es-AR"]} (${SITE_PAGES["come-meet-us"].path})`,
+      }),
+    );
     expect(onChange).toHaveBeenCalledWith("come-meet-us");
 
-    await user.selectOptions(select, "");
+    await user.click(trigger);
+    await user.click(
+      screen.getByRole("option", {
+        name: esMessages.contentSite.common.noTargetPage,
+      }),
+    );
     expect(onChange).toHaveBeenCalledWith(undefined);
   });
 

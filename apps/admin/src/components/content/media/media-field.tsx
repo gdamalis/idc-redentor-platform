@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUp, FileAudio, FileText, ImageIcon, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 import {
   formatDuration,
   formatFileSize,

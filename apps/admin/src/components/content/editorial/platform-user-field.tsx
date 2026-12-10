@@ -5,8 +5,7 @@ import { Link2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { searchPlatformUsersAction } from "@src/app/[locale]/(app)/content/authors/actions";
 import { PickerDialog } from "@src/components/content/picker-dialog";
-import { Button } from "@src/components/ui/button";
-import { Field } from "@src/components/ui/field";
+import { Button, Field } from "@idcr/ui";
 import type { LinkedPlatformUser } from "@src/service/content/editorial/editorial-loaders.service";
 
 export interface PlatformUserFieldProps {
@@ -111,7 +110,7 @@ export function PlatformUserField({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs text-destructive-text hover:text-destructive-text"
+                className="text-xs text-destructive-text hover:text-destructive-text"
                 onClick={() => onChange(undefined)}
               >
                 {t("action.remove")}

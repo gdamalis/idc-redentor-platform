@@ -1,8 +1,6 @@
 import { Dropdown, DropDownOption } from "@src/components/ui/dropdown";
 import { Typography } from "@src/components/ui/typography";
-import { Input } from "@src/components/ui/input";
-import { Textarea } from "@src/components/ui/textarea";
-import { Label } from "@src/components/ui/label";
+import { Input, Label, Textarea } from "@idcr/ui";
 import { ReactNode } from "react";
 
 export type Field = {

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@idcr/content";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 
 export interface LocalizedFieldReferenceProps {
   readonly activeLocale: Locale;
@@ -44,7 +44,7 @@ export function LocalizedFieldReference({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-xs"
+              className="px-2 text-xs"
               onClick={() => setExpanded((prev) => !prev)}
             >
               {expanded ? t("hideOriginal") : t("showOriginal")}
@@ -55,7 +55,7 @@ export function LocalizedFieldReference({
               type="button"
               variant="outline"
               size="sm"
-              className="h-6 px-2 text-xs"
+              className="px-2 text-xs"
               onClick={onCopyFromSpanish}
             >
               {t("copy")}

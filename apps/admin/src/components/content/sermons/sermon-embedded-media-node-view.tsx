@@ -9,7 +9,7 @@ import {
 import { ExternalLink, FileAudio, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@idcr/content";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 import { MediaPicker } from "@src/components/content/media";
 import {
   getMediaByIdsAction,
@@ -109,7 +109,7 @@ export function SermonEmbeddedMediaNodeView({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 px-2 text-xs"
+                className="px-2 text-xs"
                 onClick={() => setPickerOpen(true)}
               >
                 {t("change")}
@@ -118,7 +118,7 @@ export function SermonEmbeddedMediaNodeView({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-destructive-text hover:text-destructive-text"
+                className="px-2 text-xs text-destructive-text hover:text-destructive-text"
                 onClick={() => deleteNode()}
               >
                 {t("remove")}
@@ -157,15 +157,21 @@ export function SermonEmbeddedMediaNodeView({
 
             <div className="flex shrink-0 items-center gap-1.5">
               {isPdf && (
-                <a
-                  href={doc.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="gap-1 px-2 text-xs"
                 >
-                  {t("openPdf")}
-                  <ExternalLink className="size-3" aria-hidden="true" />
-                </a>
+                  <a
+                    href={doc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("openPdf")}
+                    <ExternalLink className="size-3" aria-hidden="true" />
+                  </a>
+                </Button>
               )}
               {!readOnly && (
                 <>
@@ -173,7 +179,7 @@ export function SermonEmbeddedMediaNodeView({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 px-2 text-xs"
+                    className="px-2 text-xs"
                     onClick={() => setPickerOpen(true)}
                   >
                     {t("change")}
@@ -182,7 +188,7 @@ export function SermonEmbeddedMediaNodeView({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-xs text-destructive-text hover:text-destructive-text"
+                    className="px-2 text-xs text-destructive-text hover:text-destructive-text"
                     onClick={() => deleteNode()}
                   >
                     {t("remove")}
@@ -267,7 +273,7 @@ export function SermonRichTextToolbarExtras({
         size="sm"
         disabled={readOnly}
         title={t("insertAudioTitle")}
-        className="h-7 gap-1 px-2 text-xs"
+        className="gap-1 px-2 text-xs"
         onClick={() => setPickerKind("audio")}
       >
         <FileAudio className="size-3.5" aria-hidden="true" />
@@ -279,7 +285,7 @@ export function SermonRichTextToolbarExtras({
         size="sm"
         disabled={readOnly}
         title={t("insertPdfTitle")}
-        className="h-7 gap-1 px-2 text-xs"
+        className="gap-1 px-2 text-xs"
         onClick={() => setPickerKind("pdf")}
       >
         <FileText className="size-3.5" aria-hidden="true" />

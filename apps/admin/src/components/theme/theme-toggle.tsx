@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@idcr/ui";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -19,11 +20,12 @@ export function ThemeToggle() {
 
   if (!isMounted) {
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         aria-hidden
         disabled
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border"
       />
     );
   }
@@ -35,13 +37,14 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="icon"
       onClick={handleToggle}
       aria-label={isDark ? t("toggleLight") : t("toggleDark")}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
     >
-      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-    </button>
+      {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+    </Button>
   );
 }

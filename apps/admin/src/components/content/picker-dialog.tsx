@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import { Check, Search } from "lucide-react";
-import { cn } from "@idcr/ui";
-import { Button } from "@src/components/ui/button";
 import {
+  cn,
+  Button,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@src/components/ui/dialog";
-import { Input } from "@src/components/ui/input";
+  Input,
+} from "@idcr/ui";
 
 export interface PickerDialogProps<T> {
   readonly open: boolean;

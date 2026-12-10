@@ -7,6 +7,9 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@idcr/content", "@idcr/ui"],
+  experimental: {
+    optimizePackageImports: ["@idcr/ui"],
+  },
   // Keep serverless Chromium + Playwright unbundled; @playwright/test is a
   // devDependency only dynamically imported on local non-Vercel runs (ICR-114/200).
   serverExternalPackages: [

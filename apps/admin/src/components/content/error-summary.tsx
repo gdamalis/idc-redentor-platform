@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Locale } from "@idcr/content";
 import type { TranslatedFieldError } from "@src/lib/content/field-errors";
-import { Notice } from "@src/components/ui/notice";
+import { Notice } from "@idcr/ui";
 
 export interface ErrorSummaryProps {
   readonly heading: string;

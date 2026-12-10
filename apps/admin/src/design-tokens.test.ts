@@ -51,7 +51,7 @@ describe("admin design-token usage (ICR-240)", () => {
     expect(hits).toEqual([]);
   });
 
-  it.each(["components/ui/notice.tsx", "components/content/status-chip.tsx"])(
+  it.each(["components/content/status-chip.tsx"])(
     "%s uses semantic feedback tokens, not raw palette classes",
     (rel) => {
       expect(matchesIn(path.join(SRC_DIR, rel), RAW_FEEDBACK_PALETTE)).toEqual(

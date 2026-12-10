@@ -8,7 +8,13 @@ import {
   type Locale,
   type SitePageSlug,
 } from "@idcr/content";
-import { Select } from "@src/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@idcr/ui";
 
 export interface SitePageSelectProps {
   readonly id?: string;
@@ -34,12 +40,10 @@ export function SitePageSelect({
 
   return (
     <Select
-      id={id}
       disabled={disabled}
-      value={value ?? ""}
-      onChange={(e) => {
-        const next = e.target.value;
-        if (!next) {
+      value={value ?? "__none__"}
+      onValueChange={(next) => {
+        if (next === "__none__") {
           onChange(undefined);
           return;
         }
@@ -48,18 +52,23 @@ export function SitePageSelect({
         }
       }}
     >
-      <option value="">
-        {allowEmpty ? t("noTargetPage") : t("pagePlaceholder")}
-      </option>
-      {SITE_PAGE_SLUGS.map((slug) => {
-        const page = SITE_PAGES[slug];
-        const pathLabel = page.path || "/";
-        return (
-          <option key={slug} value={slug}>
-            {`${page.label[panelLocale]} (${pathLabel})`}
-          </option>
-        );
-      })}
+      <SelectTrigger id={id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__none__">
+          {allowEmpty ? t("noTargetPage") : t("pagePlaceholder")}
+        </SelectItem>
+        {SITE_PAGE_SLUGS.map((slug) => {
+          const page = SITE_PAGES[slug];
+          const pathLabel = page.path || "/";
+          return (
+            <SelectItem key={slug} value={slug}>
+              {`${page.label[panelLocale]} (${pathLabel})`}
+            </SelectItem>
+          );
+        })}
+      </SelectContent>
     </Select>
   );
 }

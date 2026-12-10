@@ -4,8 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { FileAudio, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "@idcr/ui";
-import { ConfirmDialog } from "@src/components/ui/confirm-dialog";
+import { cn, ConfirmDialog } from "@idcr/ui";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import {
   formatDuration,

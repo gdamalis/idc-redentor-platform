@@ -5,13 +5,15 @@ import Image from "next/image";
 import { FileAudio, FileText, Upload, X, RefreshCw, CheckCircle2 } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "@idcr/ui";
-import { Button } from "@src/components/ui/button";
-import { Checkbox } from "@src/components/ui/checkbox";
-import { Field } from "@src/components/ui/field";
-import { Input } from "@src/components/ui/input";
-import { Notice } from "@src/components/ui/notice";
-import { Textarea } from "@src/components/ui/textarea";
+import {
+  cn,
+  Button,
+  Checkbox,
+  Field,
+  Input,
+  Notice,
+  Textarea,
+} from "@idcr/ui";
 import {
   MEDIA_KINDS,
   filenameStemToDefaultTitle,
@@ -553,7 +555,7 @@ export function MediaUploadPanel({
             <Checkbox
               id="media-upload-decorative"
               checked={decorative}
-              onChange={(e) => setDecorative(e.target.checked)}
+              onCheckedChange={(checked) => setDecorative(checked === true)}
               label={t("details.decorative")}
             />
           </>

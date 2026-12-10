@@ -7,8 +7,7 @@ import type { Locale } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import { formatVerseChipLabel } from "@src/lib/content/bible-books";
 import type { BibleVersePickerItem } from "@src/app/[locale]/(app)/content/actions";
-import { Button } from "@src/components/ui/button";
-import { Field } from "@src/components/ui/field";
+import { Button, Field } from "@idcr/ui";
 import { SortableList } from "@src/components/content/sortable-list";
 import { VersePicker } from "@src/components/content/verse-picker";
 
@@ -129,18 +128,22 @@ export function SermonScriptureField({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs"
+                      className="px-2 text-xs"
                       onClick={() => handleOpenReplace(index)}
                     >
                       {tContent("action.change")}
                     </Button>
-                    <Link
-                      href={`/content/verses/${verseId}`}
-                      className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
                     >
-                      <Pencil className="size-3" aria-hidden="true" />
-                      {t("editVerseLink")}
-                    </Link>
+                      <Link href={`/content/verses/${verseId}`}>
+                        <Pencil className="size-3" aria-hidden="true" />
+                        {t("editVerseLink")}
+                      </Link>
+                    </Button>
                   </div>
                 )}
               </div>

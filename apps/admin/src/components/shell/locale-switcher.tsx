@@ -1,8 +1,7 @@
 "use client";
 
-import { Button } from "@src/components/ui/button";
+import { Button, cn } from "@idcr/ui";
 import { routing, usePathname, useRouter } from "@src/i18n/routing";
-import { cn } from "@idcr/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { setPreferredLocale } from "./locale-actions";
 
@@ -43,7 +42,7 @@ export function LocaleSwitcher() {
             variant={isActive ? "default" : "ghost"}
             size="sm"
             aria-pressed={isActive}
-            className={cn("h-7 px-2 text-xs", isActive && "pointer-events-none")}
+            className={cn("px-2 text-xs", isActive && "pointer-events-none")}
             onClick={() => handleSelectLocale(locale)}
           >
             {t(LOCALE_LABEL_KEYS[locale])}

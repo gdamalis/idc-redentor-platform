@@ -9,7 +9,7 @@ import {
   type BibleVersePickerItem,
 } from "@src/app/[locale]/(app)/content/actions";
 import { formatVerseChipLabel } from "@src/lib/content/bible-books";
-import { Button } from "@src/components/ui/button";
+import { Button } from "@idcr/ui";
 import { StatusChip } from "@src/components/content/status-chip";
 import { VersePicker } from "@src/components/content/verse-picker";
 

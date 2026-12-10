@@ -9,9 +9,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@src/components/ui/table";
-import { Button } from "@src/components/ui/button";
-import { Input } from "@src/components/ui/input";
+  Button,
+  Input,
+} from "@idcr/ui";
 import { createRoleAction, deleteRoleAction } from "./actions";
 import { rbacErrorMessageKey } from "./rbac-error-message";
 import type { ActionResult } from "@src/service/types";

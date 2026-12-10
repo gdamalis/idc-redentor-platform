@@ -1,4 +1,4 @@
-import { Notice } from "@src/components/ui/notice";
+import { Notice } from "@idcr/ui";
 
 export interface TrialModeBannerProps {
   readonly message: string;
