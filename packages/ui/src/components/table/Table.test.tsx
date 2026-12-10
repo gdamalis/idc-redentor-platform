@@ -41,7 +41,9 @@ describe("Table", () => {
     expect(container.firstElementChild?.tagName).toBe("TABLE");
     expect(ref.current).toBeInstanceOf(HTMLTableElement);
     expect(screen.getByText("Lista de roles").tagName).toBe("CAPTION");
-    expect(screen.getByRole("columnheader", { name: "Nombre" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Nombre" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Admin" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Total: 1" })).toBeInTheDocument();
   });

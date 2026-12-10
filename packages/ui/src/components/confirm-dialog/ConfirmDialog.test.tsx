@@ -25,7 +25,9 @@ describe("ConfirmDialog", () => {
     );
 
     expect(screen.getByText("Eliminar elemento")).toBeInTheDocument();
-    expect(screen.getByText("Esta acción no se puede deshacer.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Esta acción no se puede deshacer."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cerrar" })).toBeInTheDocument();
 
     const confirmButton = screen.getByRole("button", { name: "Eliminar" });
@@ -53,7 +55,9 @@ describe("ConfirmDialog", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancelar" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Recargar" })).toBeDisabled();
   });
 });

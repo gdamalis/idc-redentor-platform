@@ -5,8 +5,10 @@ import { cn } from "../../cn";
 
 export type NoticeVariant = "info" | "warning" | "error" | "success";
 
-export interface NoticeProps
-  extends Omit<React.ComponentPropsWithoutRef<"div">, "title"> {
+export interface NoticeProps extends Omit<
+  React.ComponentPropsWithoutRef<"div">,
+  "title"
+> {
   readonly variant?: NoticeVariant;
   readonly title?: React.ReactNode;
   readonly actions?: React.ReactNode;

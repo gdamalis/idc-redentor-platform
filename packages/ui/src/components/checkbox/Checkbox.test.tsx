@@ -29,9 +29,7 @@ describe("Checkbox", () => {
   });
 
   it("supports indeterminate and disabled states", () => {
-    render(
-      <Checkbox aria-label="Parcial" checked="indeterminate" disabled />,
-    );
+    render(<Checkbox aria-label="Parcial" checked="indeterminate" disabled />);
     const checkbox = screen.getByRole("checkbox", { name: "Parcial" });
 
     expect(checkbox).toHaveAttribute("data-state", "indeterminate");

@@ -19,7 +19,9 @@ describe("Field", () => {
       </Field>,
     );
 
-    expect(container.querySelector('[data-field-path="title.es"]')).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-field-path="title.es"]'),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/Título/)).toHaveAttribute("id", "post-title");
     expect(screen.getByText("Necesario para publicar")).toBeInTheDocument();
     expect(screen.getByText("Máximo 80 caracteres")).toBeInTheDocument();

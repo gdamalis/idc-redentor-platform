@@ -6,8 +6,9 @@ import { Check, Minus } from "lucide-react";
 
 import { cn } from "../../cn";
 
-export interface CheckboxProps
-  extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root> {
+export interface CheckboxProps extends React.ComponentPropsWithoutRef<
+  typeof CheckboxPrimitive.Root
+> {
   readonly label?: React.ReactNode;
 }
 

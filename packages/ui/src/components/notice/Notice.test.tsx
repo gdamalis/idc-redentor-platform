@@ -13,7 +13,11 @@ describe("Notice", () => {
     "renders %s variant with semantic classes and default ARIA role %s",
     (variant, role, bgClass, fgClass) => {
       render(
-        <Notice variant={variant} title="Aviso" actions={<button type="button">Ver</button>}>
+        <Notice
+          variant={variant}
+          title="Aviso"
+          actions={<button type="button">Ver</button>}
+        >
           Detalle del aviso
         </Notice>,
       );

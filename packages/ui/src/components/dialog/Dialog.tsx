@@ -23,8 +23,9 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
-export interface DialogContentProps
-  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+export interface DialogContentProps extends React.ComponentPropsWithoutRef<
+  typeof DialogPrimitive.Content
+> {
   /** Accessible name for the close (X) button, announced by screen readers.
    * Required (not defaulted to English) so no consumer can ship this shared
    * primitive with an unlocalized control. Pass the translated `common.close` key. */

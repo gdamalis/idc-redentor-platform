@@ -6,7 +6,9 @@ import { ActionMenu } from "../../index";
 
 describe("ActionMenu", () => {
   it("renders null when items is empty", () => {
-    const { container } = render(<ActionMenu triggerLabel="Acciones" items={[]} />);
+    const { container } = render(
+      <ActionMenu triggerLabel="Acciones" items={[]} />,
+    );
     expect(container.firstChild).toBeNull();
   });
 
