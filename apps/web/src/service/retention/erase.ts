@@ -25,6 +25,15 @@ export function isVisitorUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
+// Stored ids come from `crypto.randomUUID()` (always lower case), so match on the lower-cased id.
+export function normalizeVisitorId(raw: string): string {
+  const visitorId = raw.trim().toLowerCase();
+  if (!isVisitorUuid(visitorId)) {
+    throw new Error("visitor id must be a UUID");
+  }
+  return visitorId;
+}
+
 export function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
   return `${local.slice(0, 1)}***@${domain}`;
@@ -57,9 +66,9 @@ export async function eraseByRequest(
     throw new Error("erase needs an email, a visitor id, or both");
   }
   const normalizedEmail = email ? normalizeEmail(email) : undefined;
-  if (visitorId && !isVisitorUuid(visitorId)) {
-    throw new Error("visitor id must be a UUID");
-  }
+  const normalizedVisitorId = visitorId
+    ? normalizeVisitorId(visitorId)
+    : undefined;
 
   const contact = { matched: 0, deleted: 0, createdAt: [] as Date[] };
   if (normalizedEmail) {
@@ -81,9 +90,12 @@ export async function eraseByRequest(
   }
 
   const likes = { matched: 0, modified: 0, slugs: [] as string[] };
-  if (visitorId) {
+  if (normalizedVisitorId) {
     const filter = {
-      $or: [{ visitors: visitorId }, { "visitorLikedAt.id": visitorId }],
+      $or: [
+        { visitors: normalizedVisitorId },
+        { "visitorLikedAt.id": normalizedVisitorId },
+      ],
     };
     const docs = await db
       .collection("likes")
@@ -93,7 +105,10 @@ export async function eraseByRequest(
     likes.slugs = docs.map((doc) => String(doc.slug));
     if (apply && docs.length > 0) {
       const result = await db.collection("likes").updateMany(filter, {
-        $pull: { visitors: visitorId, visitorLikedAt: { id: visitorId } },
+        $pull: {
+          visitors: normalizedVisitorId,
+          visitorLikedAt: { id: normalizedVisitorId },
+        },
       } as never);
       likes.modified = result.modifiedCount;
     }
