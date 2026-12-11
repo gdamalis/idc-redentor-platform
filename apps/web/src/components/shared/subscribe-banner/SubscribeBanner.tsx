@@ -76,7 +76,11 @@ export const SubscribeBanner = ({ content }: SubscribeBannerProps) => {
             className="min-w-0 flex-1 md:w-64"
           />
           <Button type="submit" disabled={isPending} className="shrink-0">
-            {isPending ? <Spinner size="sm" label={t("status.sr-loading")} /> : content.ctaText}
+            {isPending ? (
+              <Spinner size="sm" label={t("status.sr-loading")} />
+            ) : (
+              content.ctaText
+            )}
           </Button>
         </form>
       </Container>
