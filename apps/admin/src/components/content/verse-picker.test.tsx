@@ -73,9 +73,7 @@ describe("VersePicker (Checkpoint 5)", () => {
       expect(screen.getByText("Juan 3:16 · RVR1960")).toBeDefined();
     });
     expect(screen.getByText("Joel 2:13 · RVR")).toBeDefined();
-    expect(
-      screen.getByText(/Esta cita se usa en 3 entradas/),
-    ).toBeDefined();
+    expect(screen.getByText(/Esta cita se usa en 3 entradas/)).toBeDefined();
 
     await user.click(screen.getByText("Juan 3:16 · RVR1960"));
     await user.click(screen.getByRole("button", { name: "Usar esta cita" }));
@@ -111,7 +109,8 @@ describe("VersePicker (Checkpoint 5)", () => {
       </NextIntlClientProvider>,
     );
 
-    await user.click(screen.getByRole("tab", { name: "Crear cita nueva" }));
+    expect(screen.getByRole("radiogroup")).toBeDefined();
+    await user.click(screen.getByRole("radio", { name: "Crear cita nueva" }));
     await user.click(screen.getByRole("button", { name: "Guardar y usar" }));
 
     await waitFor(() => {

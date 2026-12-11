@@ -4,7 +4,12 @@ import * as React from "react";
 import Image from "next/image";
 import { FileAudio, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Badge, cn, ConfirmDialog } from "@idcr/ui";
+import {
+  Badge,
+  ConfirmDialog,
+  SegmentedToggle,
+  SegmentedToggleItem,
+} from "@idcr/ui";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import {
   formatDuration,
@@ -258,44 +263,22 @@ export function MediaPicker({
 
   const headerSlot = (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div
-        role="tablist"
-        className="inline-flex rounded-md border border-border p-0.5"
+      <SegmentedToggle
+        value={tab}
+        onValueChange={(next) => {
+          if (isUploading) return;
+          setTab(next as typeof tab);
+        }}
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "library"}
-          disabled={isUploading}
-          onClick={() => {
-            if (!isUploading) setTab("library");
-          }}
-          className={cn(
-            "rounded px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            tab === "library"
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
+        <SegmentedToggleItem value="library" size="sm" disabled={isUploading}>
           {t("picker.tabLibrary")}
-        </button>
+        </SegmentedToggleItem>
         {canUpload && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "upload"}
-            onClick={() => setTab("upload")}
-            className={cn(
-              "rounded px-3 py-1 text-xs font-medium transition-colors",
-              tab === "upload"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
+          <SegmentedToggleItem value="upload" size="sm">
             {t("picker.tabUpload")}
-          </button>
+          </SegmentedToggleItem>
         )}
-      </div>
+      </SegmentedToggle>
       <span className="text-xs text-muted-foreground">
         {t("kinds.showing", { kinds: kindsLabel })}
       </span>

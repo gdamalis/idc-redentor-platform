@@ -75,8 +75,14 @@ describe("Paste cleaner & TipTap profile schema validation (AC8)", () => {
     expect(RICH_TEXT_SCHEMAS.article.safeParse(doc).success).toBe(true);
 
     // Check heading mapping
-    expect(doc.content[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
-    expect(doc.content[2]).toMatchObject({ type: "heading", attrs: { level: 3 } });
+    expect(doc.content[0]).toMatchObject({
+      type: "heading",
+      attrs: { level: 2 },
+    });
+    expect(doc.content[2]).toMatchObject({
+      type: "heading",
+      attrs: { level: 3 },
+    });
 
     // Check Google Docs normal-weight text is NOT marked bold, while weight:700 IS bold
     const pNode = doc.content[1];
@@ -86,7 +92,9 @@ describe("Paste cleaner & TipTap profile schema validation (AC8)", () => {
         (n) => n.type === "text" && n.text.includes("Texto normal"),
       );
       expect(normalRun?.type === "text" && normalRun.marks).toBeFalsy();
-      expect(normalRun?.type === "text" && normalRun.text).not.toContain("\u00a0");
+      expect(normalRun?.type === "text" && normalRun.text).not.toContain(
+        "\u00a0",
+      );
 
       const boldRun = pNode.content.find(
         (n) => n.type === "text" && n.text.includes("negrita real"),
@@ -201,22 +209,52 @@ describe("RichTextEditor component & lossy-load detection", () => {
       expect(screen.getByRole("button", { name: "Negrita" })).toBeDefined();
     });
     expect(screen.queryByRole("button", { name: "Enlace" })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "Estilo de párrafo" })).toBeNull();
+    expect(
+      screen.queryByRole("combobox", { name: "Estilo de párrafo" }),
+    ).toBeNull();
 
     rerender(
       <NextIntlClientProvider locale="es-AR" messages={esMessages}>
         <RichTextEditor
           profile="sermon"
           onChange={() => {}}
-          toolbarExtras={() => (
-            <button type="button">Insertar audio</button>
-          )}
+          toolbarExtras={() => <button type="button">Insertar audio</button>}
         />
       </NextIntlClientProvider>,
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Insertar audio" })).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Insertar audio" }),
+      ).toBeDefined();
+    });
+  });
+
+  it("shows a tooltip with the label when hovering a toolbar button", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<RichTextEditor profile="inline" onChange={() => {}} />);
+    const bold = await screen.findByRole("button", { name: "Negrita" });
+    await user.hover(bold);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Negrita");
+    expect(bold).not.toHaveAttribute("title");
+  });
+
+  it("changes the block style through the shared Select", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIntl(<RichTextEditor profile="article" onChange={onChange} />);
+    const trigger = await screen.findByRole("combobox", {
+      name: "Estilo de párrafo",
+    });
+    await user.click(trigger);
+    await user.click(await screen.findByRole("option", { name: "Título" }));
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalled();
+    });
+    const last = onChange.mock.calls.at(-1)?.[0] as RichTextDoc;
+    expect(last.content?.[0]).toMatchObject({
+      type: "heading",
+      attrs: { level: 2 },
     });
   });
 
@@ -260,11 +298,15 @@ describe("RichTextEditor component & lossy-load detection", () => {
     const roundTripped = editor.getJSON() as RichTextDoc;
     editor.destroy();
 
-    expect(isLossyRichTextLoad(validArticle, roundTripped, "article")).toBe(false);
+    expect(isLossyRichTextLoad(validArticle, roundTripped, "article")).toBe(
+      false,
+    );
     expect(validateRichText(roundTripped, "article")).toEqual([]);
 
     // Unsupported node in inline profile triggers lossy-load detection
-    expect(isLossyRichTextLoad(validArticle, roundTripped, "inline")).toBe(true);
+    expect(isLossyRichTextLoad(validArticle, roundTripped, "inline")).toBe(
+      true,
+    );
   });
 
   it("emits only plain Object.prototype objects (never Object.create(null) attrs) for React 19 Flight Server Actions", async () => {

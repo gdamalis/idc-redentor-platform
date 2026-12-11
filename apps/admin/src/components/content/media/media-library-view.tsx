@@ -28,6 +28,9 @@ import {
   Input,
   Notice,
   PageHeader,
+  Pagination,
+  SegmentedToggle,
+  SegmentedToggleItem,
   Textarea,
   toast,
 } from "@idcr/ui";
@@ -370,22 +373,27 @@ export function MediaLibraryView({
         </form>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-border p-0.5">
+          <SegmentedToggle
+            value={currentKind || "all"}
+            onValueChange={(next) =>
+              router.push(
+                buildFilterHref({
+                  kind: next === "all" ? "" : (next as MediaKind),
+                  page: 1,
+                }),
+              )
+            }
+          >
             {filterKinds.map((opt) => (
-              <Link
+              <SegmentedToggleItem
                 key={opt.value || "all"}
-                href={buildFilterHref({ kind: opt.value, page: 1 })}
-                className={cn(
-                  "rounded px-2.5 py-1 text-xs font-medium transition-colors",
-                  currentKind === opt.value
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                value={opt.value || "all"}
+                size="sm"
               >
                 {opt.label}
-              </Link>
+              </SegmentedToggleItem>
             ))}
-          </div>
+          </SegmentedToggle>
 
           <Link
             href={buildFilterHref({ unused: !currentUnused, page: 1 })}
@@ -477,30 +485,19 @@ export function MediaLibraryView({
       {total > 0 && (
         <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
           <span>{t("library.showingCount", { from, to, total })}</span>
-          <div className="flex items-center gap-2">
-            {page > 1 ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={buildFilterHref({ page: page - 1 })}>
-                  {t("library.previous")}
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                {t("library.previous")}
-              </Button>
-            )}
-            {page < totalPages ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={buildFilterHref({ page: page + 1 })}>
-                  {t("library.next")}
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                {t("library.next")}
-              </Button>
-            )}
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            linkComponent={Link}
+            getPageHref={(n) => buildFilterHref({ page: n })}
+            labels={{
+              navigation: tCommon("pagination.navigation"),
+              previous: tCommon("pagination.previous"),
+              next: tCommon("pagination.next"),
+              page: (n) => tCommon("pagination.page", { page: n }),
+            }}
+            className="w-auto"
+          />
         </div>
       )}
 

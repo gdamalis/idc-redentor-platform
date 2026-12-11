@@ -19,7 +19,16 @@ import {
   RICH_TEXT_PROFILES,
   type RichTextProfile,
 } from "@idcr/content";
-import { cn, Button } from "@idcr/ui";
+import {
+  Button,
+  cn,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tooltip,
+} from "@idcr/ui";
 
 export interface RichTextToolbarProps {
   readonly editor: Editor;
@@ -88,17 +97,24 @@ export function RichTextToolbar({
       className="sticky top-14 z-raised flex items-center gap-1 overflow-x-auto border-b border-border bg-muted/60 px-2 py-1.5 backdrop-blur-sm"
     >
       {allowHeading && (
-        <select
-          aria-label={t("styleLabel")}
+        <Select
           disabled={readOnly}
           value={state.blockStyle}
-          onChange={(e) => handleStyleChange(e.target.value)}
-          className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+          onValueChange={handleStyleChange}
         >
-          <option value="paragraph">{t("styles.paragraph")}</option>
-          <option value="h2">{t("styles.h2")}</option>
-          <option value="h3">{t("styles.h3")}</option>
-        </select>
+          <SelectTrigger
+            aria-label={t("styleLabel")}
+            className="h-8 w-auto text-xs md:text-xs font-medium"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          {/* Focus returns to the editor, not the trigger, once a style is chosen. */}
+          <SelectContent onCloseAutoFocus={(e) => e.preventDefault()}>
+            <SelectItem value="paragraph">{t("styles.paragraph")}</SelectItem>
+            <SelectItem value="h2">{t("styles.h2")}</SelectItem>
+            <SelectItem value="h3">{t("styles.h3")}</SelectItem>
+          </SelectContent>
+        </Select>
       )}
 
       <ToolbarButton
@@ -206,21 +222,22 @@ function ToolbarButton({
   readonly children: React.ReactNode;
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className={cn(
-        "size-8 shrink-0",
-        active && "bg-accent text-accent-foreground",
-      )}
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
+    <Tooltip content={label}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className={cn(
+          "size-8 shrink-0",
+          active && "bg-accent text-accent-foreground",
+        )}
+        aria-label={label}
+        aria-pressed={active}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {children}
+      </Button>
+    </Tooltip>
   );
 }

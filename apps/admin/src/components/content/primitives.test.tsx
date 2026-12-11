@@ -3,12 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { loadMessages } from "@src/i18n/load-messages";
-import {
-  ActionMenu,
-  Field,
-  Notice,
-  ConfirmDialog,
-} from "@idcr/ui";
+import { ActionMenu, Field, Notice, ConfirmDialog } from "@idcr/ui";
 import {
   StatusChip,
   ProtectedChip,
@@ -192,6 +187,23 @@ describe("Shared UI & content primitives (Checkpoint 2)", () => {
 
     await user.click(screen.getByRole("button", { name: "Agregar punto" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a tooltip on the move buttons of SortableList", async () => {
+    const user = userEvent.setup();
+    render(
+      <SortableList
+        items={["Uno", "Dos"]}
+        getKey={(x) => x}
+        onChange={() => {}}
+        moveUpLabel="Subir"
+        moveDownLabel="Bajar"
+        removeLabel="Quitar"
+        renderItem={(x) => <span>{x}</span>}
+      />,
+    );
+    await user.hover(screen.getAllByRole("button", { name: "Bajar" })[0]!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Bajar");
   });
 
   it("renders the shared EmptyState when SortableList has no items and an emptyMessage", () => {

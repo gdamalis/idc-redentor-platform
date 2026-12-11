@@ -1,15 +1,24 @@
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import { StatusChip } from "@src/components/content/status-chip";
-import { Avatar, AvatarFallback, AvatarImage, Button, EmptyState, Input, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@idcr/ui";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  Button,
+  EmptyState,
+  Input,
+  PageHeader,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@idcr/ui";
 import { buildPersonInitials } from "@src/service/content/editorial/editorial-rules";
 
 export interface AuthorListRow {
@@ -72,6 +81,7 @@ export async function AuthorsListView({
   rows,
 }: AuthorsListViewProps) {
   const t = await getTranslations("content");
+  const tCommon = await getTranslations("common");
   const hasFilters = Boolean(currentQuery.trim());
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -230,46 +240,19 @@ export async function AuthorsListView({
 
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:flex-row">
             <span>{t("lists.showingRange", { from, to, total })}</span>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  asChild={page > 1}
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                >
-                  {page > 1 ? (
-                    <Link href={buildPageHref(currentQuery, page - 1)}>
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </Link>
-                  ) : (
-                    <>
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </>
-                  )}
-                </Button>
-                <Button
-                  asChild={page < totalPages}
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                >
-                  {page < totalPages ? (
-                    <Link href={buildPageHref(currentQuery, page + 1)}>
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <>
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              linkComponent={Link}
+              getPageHref={(n) => buildPageHref(currentQuery, n)}
+              labels={{
+                navigation: tCommon("pagination.navigation"),
+                previous: tCommon("pagination.previous"),
+                next: tCommon("pagination.next"),
+                page: (n) => tCommon("pagination.page", { page: n }),
+              }}
+              className="w-auto"
+            />
           </div>
         </>
       )}

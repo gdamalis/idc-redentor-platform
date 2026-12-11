@@ -245,7 +245,7 @@ describe("MediaUploadPanel (AC1, AC3, AC4)", () => {
       </form>,
     );
 
-    await user.click(screen.getByRole("tab", { name: "Subir" }));
+    await user.click(screen.getByRole("radio", { name: "Subir" }));
 
     const fileInput = screen.getByLabelText("Elegir archivo");
     const file = new File([new Uint8Array([1, 2, 3])], "retiro-2026.jpg", {
@@ -305,8 +305,8 @@ describe("MediaPicker & MediaField (AC3, AC6)", () => {
       expect(screen.getByText("Bautismo 2026")).toBeDefined();
     });
     // AC6: content:write-only sees Library tab only (no Subir tab)
-    expect(screen.getByRole("tab", { name: "Biblioteca" })).toBeDefined();
-    expect(screen.queryByRole("tab", { name: "Subir" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Biblioteca" })).toBeDefined();
+    expect(screen.queryByRole("radio", { name: "Subir" })).toBeNull();
 
     // Selecting undescribed image disables confirm button (AC3)
     await user.click(screen.getByText("Foto sin descripción"));
@@ -554,7 +554,7 @@ describe("MediaPicker & MediaField (AC3, AC6)", () => {
         onSelect={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole("tab", { name: "Subir" }));
+    await user.click(screen.getByRole("radio", { name: "Subir" }));
     const fileInput = screen.getByLabelText("Elegir archivo");
     const file = new File([new Uint8Array([1, 2, 3])], "mid.jpg", {
       type: "image/jpeg",
@@ -562,7 +562,7 @@ describe("MediaPicker & MediaField (AC3, AC6)", () => {
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: "Biblioteca" })).toBeDisabled();
+      expect(screen.getByRole("radio", { name: "Biblioteca" })).toBeDisabled();
     });
     unmount();
     resolveUpload({
@@ -689,7 +689,8 @@ describe("MediaLibraryView (AC5, AC7)", () => {
       "es-AR",
     );
 
-    expect(screen.getByRole("link", { name: "Imágenes" })).toBeDefined();
+    expect(screen.getByRole("radiogroup")).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Imágenes" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Sin usar" })).toBeDefined();
 
     await user.click(screen.getByText("Bautismo 2026"));
@@ -729,6 +730,51 @@ describe("MediaLibraryView (AC5, AC7)", () => {
     await waitFor(() => {
       expect(screen.getByText("Can't be deleted")).toBeDefined();
     });
+  });
+
+  it("pages through the shared Pagination as client navigation links", () => {
+    renderIntl(
+      <MediaLibraryView
+        initialItems={[IMAGE_DOC]}
+        total={60}
+        page={2}
+        pageSize={24}
+        currentKind=""
+        currentUnused={false}
+        currentQuery=""
+        canManageMedia
+      />,
+    );
+    expect(
+      screen.getByRole("navigation", { name: "Paginación" }),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Página 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      screen.getByRole("link", { name: "Página siguiente" }),
+    ).toBeDefined();
+  });
+
+  it("pushes the filter href when another kind is chosen", async () => {
+    const user = userEvent.setup();
+    renderIntl(
+      <MediaLibraryView
+        initialItems={[IMAGE_DOC]}
+        total={1}
+        page={1}
+        pageSize={24}
+        currentKind=""
+        currentUnused={false}
+        currentQuery=""
+        canManageMedia
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: "Audio" }));
+    expect(mockRouterPush).toHaveBeenCalledWith(
+      expect.stringContaining("kind=audio"),
+    );
   });
 
   it("shows the shared EmptyState with a clear-filters action when a filter has no hits", () => {

@@ -15,9 +15,17 @@ const SELF = path.resolve(__filename);
 
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
-const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
 const ARBITRARY_FONT_SIZE =
   /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
+// ICR-250: the whole tree, not two files. Colour comes from semantic tokens
+// (success-fg, warning-fg, primary-foreground, ...), never a raw palette step
+// or a literal white/black. Logo artwork would be the only exception; none is
+// painted with classes today, so the list stays empty (design-system.md §3d).
+const RAW_PALETTE_STEP =
+  /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|divide|placeholder|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?![\w-])/g;
+const RAW_WHITE_BLACK =
+  /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|divide|placeholder|caret|accent|shadow)-(?:white|black)(?![\w-])/g;
+const BRAND_MARK_EXCEPTIONS: readonly string[] = [];
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 const GLOBALS_CSS = `@import "tailwindcss";
 @import "@idcr/ui/tokens.css";
@@ -57,15 +65,6 @@ describe("admin design-token usage (ICR-240)", () => {
       matchesIn(f, UNSAFE_TEXT_DESTRUCTIVE),
     );
     expect(hits).toEqual([]);
-  });
-
-  it.each([
-    "components/content/status-chip.tsx",
-    "components/content/media/media-picker.tsx",
-  ])("%s uses semantic feedback tokens, not raw palette classes", (rel) => {
-    expect(matchesIn(path.join(SRC_DIR, rel), RAW_FEEDBACK_PALETTE)).toEqual(
-      [],
-    );
   });
 
   it("scans @idcr/ui with Tailwind v4 @source", () => {
@@ -215,6 +214,29 @@ describe("shared admin UI (ICR-250)", () => {
         const found = matchesIn(file, /role="alert"/g);
         return found.length > (ALLOWED[rel] ?? 0) ? found : [];
       });
+    expect(hits).toEqual([]);
+  });
+
+  it("paints with semantic tokens only: no raw palette step, white or black", () => {
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => file.endsWith(".tsx") && !/\.test\.tsx$/.test(file))
+      .filter(
+        (file) =>
+          !BRAND_MARK_EXCEPTIONS.includes(
+            path.relative(SRC_DIR, file).split(path.sep).join("/"),
+          ),
+      )
+      .flatMap((f) => [
+        ...matchesIn(f, RAW_PALETTE_STEP),
+        ...matchesIn(f, RAW_WHITE_BLACK),
+      ]);
+    expect(hits).toEqual([]);
+  });
+
+  it("takes its spinner from @idcr/ui, never a hand-rolled Loader2", () => {
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => !/\.test\.tsx?$/.test(file))
+      .flatMap((f) => matchesIn(f, /\bLoader2\b/g));
     expect(hits).toEqual([]);
   });
 

@@ -24,6 +24,8 @@ import {
   Field,
   Input,
   Notice,
+  SegmentedToggle,
+  SegmentedToggleItem,
   Select,
   SelectContent,
   SelectItem,
@@ -192,34 +194,17 @@ export function VersePicker({
         </Notice>
       )}
       {canCreate && (
-        <div role="tablist" className="inline-flex rounded-md border border-border bg-muted/40 p-1">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "search"}
-            onClick={() => setTab("search")}
-            className={`cursor-pointer rounded-sm px-3 py-1 text-xs font-medium ${
-              tab === "search"
-                ? "bg-background text-foreground shadow-card"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
+        <SegmentedToggle
+          value={tab}
+          onValueChange={(next) => setTab(next as typeof tab)}
+        >
+          <SegmentedToggleItem value="search" size="sm">
             {t("verses.tabSearch")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "create"}
-            onClick={() => setTab("create")}
-            className={`cursor-pointer rounded-sm px-3 py-1 text-xs font-medium ${
-              tab === "create"
-                ? "bg-background text-foreground shadow-card"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
+          </SegmentedToggleItem>
+          <SegmentedToggleItem value="create" size="sm">
             {t("verses.tabCreate")}
-          </button>
-        </div>
+          </SegmentedToggleItem>
+        </SegmentedToggle>
       )}
     </div>
   );
@@ -232,7 +217,11 @@ export function VersePicker({
       {createError && <Notice variant="error">{createError}</Notice>}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <Field label={t("verses.fields.book")} htmlFor="vp-book" className="sm:col-span-2">
+        <Field
+          label={t("verses.fields.book")}
+          htmlFor="vp-book"
+          className="sm:col-span-2"
+        >
           <Select value={bookEs} onValueChange={setBookEs}>
             <SelectTrigger id="vp-book">
               <SelectValue />

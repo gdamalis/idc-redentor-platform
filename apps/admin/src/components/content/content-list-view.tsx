@@ -1,15 +1,25 @@
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  Plus,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, Lock, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
-import { Button, EmptyState, Input, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@idcr/ui";
+import {
+  Button,
+  EmptyState,
+  Input,
+  PageHeader,
+  Pagination,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@idcr/ui";
 import {
   MissingEnChip,
   NeedsReviewChip,
@@ -96,6 +106,7 @@ export async function ContentListView({
   emptyMessage,
 }: ContentListViewProps) {
   const t = await getTranslations("content");
+  const tCommon = await getTranslations("common");
   const hasFilters = Boolean(currentQuery.trim() || currentStatus.trim());
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -354,58 +365,25 @@ export async function ContentListView({
           {/* Pagination */}
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:flex-row">
             <span>{t("lists.showingRange", { from, to, total })}</span>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  asChild={page > 1}
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                >
-                  {page > 1 ? (
-                    <Link
-                      href={buildPageHref(baseHref, {
-                        q: currentQuery,
-                        status: currentStatus,
-                        page: page - 1,
-                      })}
-                    >
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </Link>
-                  ) : (
-                    <>
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </>
-                  )}
-                </Button>
-                <Button
-                  asChild={page < totalPages}
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                >
-                  {page < totalPages ? (
-                    <Link
-                      href={buildPageHref(baseHref, {
-                        q: currentQuery,
-                        status: currentStatus,
-                        page: page + 1,
-                      })}
-                    >
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <>
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              linkComponent={Link}
+              getPageHref={(n) =>
+                buildPageHref(baseHref, {
+                  q: currentQuery,
+                  status: currentStatus,
+                  page: n,
+                })
+              }
+              labels={{
+                navigation: tCommon("pagination.navigation"),
+                previous: tCommon("pagination.previous"),
+                next: tCommon("pagination.next"),
+                page: (n) => tCommon("pagination.page", { page: n }),
+              }}
+              className="w-auto"
+            />
           </div>
         </>
       )}

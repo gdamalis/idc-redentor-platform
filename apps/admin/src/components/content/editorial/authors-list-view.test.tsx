@@ -32,10 +32,7 @@ function installImageStub() {
 
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => {
-    const root = (esMessages as Record<string, unknown>)[ns] as Record<
-      string,
-      unknown
-    >;
+    const root = (esMessages as Record<string, unknown>)[ns] as Record<string, unknown>;
     return (key: string, params?: Record<string, unknown>) => {
       const val = key.split(".").reduce<unknown>((acc, part) => {
         if (acc && typeof acc === "object") {
@@ -113,6 +110,25 @@ describe("AuthorsListView (C3)", () => {
     expect(screen.getAllByText("Borrador").length).toBeGreaterThan(0);
   });
 
+  it("pages through the shared Pagination with numbered links, previous and next", async () => {
+    const ui = await AuthorsListView({
+      newHref: undefined,
+      currentQuery: "ana",
+      page: 2,
+      pageSize: 25,
+      total: 60,
+      rows: sampleRows,
+    });
+    render(ui);
+
+    expect(screen.getByRole("navigation", { name: "Paginación" })).toBeDefined();
+    const current = screen.getByRole("link", { name: "Página 2" });
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Página 3" }).getAttribute("href")).toContain("page=3");
+    expect(screen.getByRole("link", { name: "Página anterior" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Página siguiente" })).toBeDefined();
+  });
+
   it("renders empty filtered state with Limpiar filtros and hides Nueva persona when read-only", async () => {
     const ui = await AuthorsListView({
       newHref: undefined,
@@ -125,14 +141,8 @@ describe("AuthorsListView (C3)", () => {
     const { container } = render(ui);
 
     expect(container.querySelector('[data-slot="empty-state"]')).not.toBeNull();
-    expect(
-      screen.queryByRole("link", { name: /Nueva persona/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("No encontramos nada con esos filtros."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("link", { name: "Limpiar filtros" }).length,
-    ).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: /Nueva persona/i })).not.toBeInTheDocument();
+    expect(screen.getByText("No encontramos nada con esos filtros.")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Limpiar filtros" }).length).toBeGreaterThan(0);
   });
 });

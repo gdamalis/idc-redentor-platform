@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { Button, cn, EmptyState } from "@idcr/ui";
+import { Button, cn, EmptyState, Tooltip } from "@idcr/ui";
 
 export interface SortableListProps<T> {
   readonly items: readonly T[];
@@ -73,38 +73,44 @@ export function SortableList<T>({
               <div className="min-w-0 flex-1">{renderItem(item, index)}</div>
               {!readOnly && (
                 <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={index === 0}
-                    aria-label={moveUpLabel}
-                    onClick={() => handleMove(index, index - 1)}
-                  >
-                    <ArrowUp className="size-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={index === items.length - 1}
-                    aria-label={moveDownLabel}
-                    onClick={() => handleMove(index, index + 1)}
-                  >
-                    <ArrowDown className="size-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 text-destructive-text hover:text-destructive-text"
-                    aria-label={removeLabel}
-                    onClick={() => handleRemove(index)}
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </Button>
+                  <Tooltip content={moveUpLabel}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      disabled={index === 0}
+                      aria-label={moveUpLabel}
+                      onClick={() => handleMove(index, index - 1)}
+                    >
+                      <ArrowUp className="size-4" aria-hidden="true" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content={moveDownLabel}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      disabled={index === items.length - 1}
+                      aria-label={moveDownLabel}
+                      onClick={() => handleMove(index, index + 1)}
+                    >
+                      <ArrowDown className="size-4" aria-hidden="true" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content={removeLabel}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 text-destructive-text hover:text-destructive-text"
+                      aria-label={removeLabel}
+                      onClick={() => handleRemove(index)}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </Button>
+                  </Tooltip>
                 </div>
               )}
             </li>

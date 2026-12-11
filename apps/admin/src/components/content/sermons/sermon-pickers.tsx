@@ -7,7 +7,7 @@ import {
   searchContentEntriesAction,
   type ContentPickerOption,
 } from "@src/app/[locale]/(app)/content/actions";
-import { Button, Field } from "@idcr/ui";
+import { Button, Field, Tooltip } from "@idcr/ui";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import { SortableList } from "@src/components/content/sortable-list";
 import { StatusChip } from "@src/components/content/status-chip";
@@ -95,7 +95,9 @@ export function SermonAuthorField({
         if (!active) return;
         setIsLoading(false);
         if (res.ok) {
-          const excluded = new Set(excludeKey ? excludeKey.split("\u0000") : []);
+          const excluded = new Set(
+            excludeKey ? excludeKey.split("\u0000") : [],
+          );
           setItems(res.items.filter((item) => !excluded.has(item.id)));
         }
       },
@@ -141,19 +143,21 @@ export function SermonAuthorField({
                 >
                   {tContent("action.change")}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-destructive-text hover:text-destructive-text"
-                  aria-label={tList("remove")}
-                  onClick={() => {
-                    setSelectedOption(null);
-                    onChange(undefined);
-                  }}
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                </Button>
+                <Tooltip content={tList("remove")}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-destructive-text hover:text-destructive-text"
+                    aria-label={tList("remove")}
+                    onClick={() => {
+                      setSelectedOption(null);
+                      onChange(undefined);
+                    }}
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </Tooltip>
               </div>
             )}
           </div>
@@ -253,10 +257,7 @@ export function SermonAdditionalPreachersField({
 
   return (
     <>
-      <Field
-        label={t("additionalPreachers")}
-        fieldPath="additionalPreacherIds"
-      >
+      <Field label={t("additionalPreachers")} fieldPath="additionalPreacherIds">
         <SortableList<string>
           items={value}
           getKey={(id) => id}
