@@ -365,14 +365,16 @@ Target layout for every primitive is **folder+barrel** (`button/Button.tsx` + `i
 `code-patterns-and-conventions.md`'s "Folder-per-thing + barrel" convention — not flat files.
 
 **Exists today in `apps/web`** (migrate into `@idcr/ui`, converting flat files to folder+barrel).
-This table is the **full current `apps/web/src/components/ui/` inventory**, a superset of the 14
+This table is the **`apps/web/src/components/ui/` inventory as it stood when ICR-247 started**
+(several rows have since migrated), a superset of the 14
 system primitives listed in §4 — Label, Card, Toast, Divider, Typography, Container, IconCard, and
 SectionHeader are web components included here for migration completeness, not members of that 14.
-(ICR-247 has since promoted five of them plus Toast and a Spinner; see the table.)
+(ICR-247 has since promoted Toast, Divider, Typography, Container and SectionHeader from that
+list, plus Spinner, formerly `LoadingSpinner`; IconCard stays app-local. See the table.)
 `Dropdown` is neither migrated nor one of the 14; see the disambiguation note below the next table,
 which is the authority on its status:
 
-| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241 & ICR-37)                                                       |
+| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241, ICR-37 & ICR-247)                                              |
 | ------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
 | Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |

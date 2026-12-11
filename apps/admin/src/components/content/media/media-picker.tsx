@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { FileAudio, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn, ConfirmDialog } from "@idcr/ui";
+import { Badge, cn, ConfirmDialog } from "@idcr/ui";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import {
   formatDuration,
@@ -190,8 +190,7 @@ export function MediaPicker({
     return t("picker.titleAny");
   }, [acceptKinds, multiple, t]);
 
-  const isImageOnly =
-    acceptKinds.length === 1 && acceptKinds[0] === "image";
+  const isImageOnly = acceptKinds.length === 1 && acceptKinds[0] === "image";
 
   const allKnownById = React.useMemo(() => {
     const map = new Map<string, SerializedMediaDoc>();
@@ -259,7 +258,10 @@ export function MediaPicker({
 
   const headerSlot = (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div role="tablist" className="inline-flex rounded-md border border-border p-0.5">
+      <div
+        role="tablist"
+        className="inline-flex rounded-md border border-border p-0.5"
+      >
         <button
           type="button"
           role="tab"
@@ -304,7 +306,7 @@ export function MediaPicker({
     if (selectedDocs.length === 0) return null;
     if (hasUnselectableSelection) {
       return (
-        <span className="font-medium text-amber-700 dark:text-amber-300">
+        <span className="font-medium text-warning-fg">
           {t("picker.missingDescriptionHint")}
         </span>
       );
@@ -395,9 +397,9 @@ export function MediaPicker({
                   {itemTitle}
                 </p>
                 {!selectable && (
-                  <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-2xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                  <Badge variant="warning" className="rounded px-1.5 text-2xs">
                     {t("picker.missingDescriptionBadge")}
-                  </span>
+                  </Badge>
                 )}
               </div>
             );
@@ -407,9 +409,15 @@ export function MediaPicker({
             <div className="flex items-center gap-3 pr-6">
               <div className="flex size-10 shrink-0 items-center justify-center rounded bg-muted">
                 {item.contentType.startsWith("audio/") ? (
-                  <FileAudio className="size-5 text-muted-foreground" aria-hidden="true" />
+                  <FileAudio
+                    className="size-5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <FileText className="size-5 text-muted-foreground" aria-hidden="true" />
+                  <FileText
+                    className="size-5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 )}
               </div>
               <div className="min-w-0 flex-1">

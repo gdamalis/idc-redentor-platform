@@ -1,4 +1,14 @@
-import { Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, Typography } from "@idcr/ui";
+import {
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+  Typography,
+} from "@idcr/ui";
 import type { ReactNode } from "react";
 
 export interface Field {
