@@ -30,6 +30,11 @@ const RETIRED_UI_IMPORT =
 const LEGACY_IMPORT =
   /from\s+["'](?:@headlessui\/react|@heroicons\/react(?:\/[^"']*)?|sonner)["']/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
+const GLOBALS_CSS = `@import "tailwindcss";
+@import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
+${SOURCE_LINE}
+`;
 
 function sourceFiles(
   dir: string,
@@ -203,6 +208,11 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       readFileSync(file, "utf8").includes("next/font/google"),
     );
     expect(hits).toEqual([]);
+  });
+
+  it("keeps globals.css to the shared imports and the @source line", () => {
+    const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
+    expect(globals).toBe(GLOBALS_CSS);
   });
 });
 

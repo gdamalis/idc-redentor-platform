@@ -18,6 +18,11 @@ const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
 const ARBITRARY_FONT_SIZE =
   /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
+const GLOBALS_CSS = `@import "tailwindcss";
+@import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
+${SOURCE_LINE}
+`;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -94,6 +99,11 @@ describe("admin design-token usage (ICR-240)", () => {
         readFileSync(file, "utf8").includes("next-themes"),
     );
     expect(hits).toEqual([]);
+  });
+
+  it("keeps globals.css to the shared imports and the @source line", () => {
+    const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
+    expect(globals).toBe(GLOBALS_CSS);
   });
 });
 
