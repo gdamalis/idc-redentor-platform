@@ -86,17 +86,21 @@ import {
   MotionScope,
   m,
   AnimatePresence,
+  entranceProps,
   useReducedMotion,
 } from "@src/components/ui/motion";
 
+const reduce = useReducedMotion();
 return (
   <MotionScope>
-    <m.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} />
+    <m.div {...entranceProps(reduce)} />
   </MotionScope>
 );
 ```
 
-`MotionScope` is `<LazyMotion features={domAnimation} strict>`. `domAnimation` covers `initial`, `animate`,
+`MotionScope` is `<MotionConfig reducedMotion="user"><LazyMotion features={domAnimation} strict>`. Entrances
+use `entranceProps` / `entranceVariants` instead of hand-written `initial` / `whileInView`, so they render
+their final state at once for visitors who ask to reduce motion (`docs/architecture/design-system.md` §4b). `domAnimation` covers `initial`, `animate`,
 `exit`, `whileInView`, `whileTap` and `AnimatePresence`; it leaves out the `layout` and `drag` features that
 `motion` always bundles. Enforcement:
 

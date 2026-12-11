@@ -52,7 +52,8 @@ Tailwind's class scanner at `@idcr/ui` (ICR-240, see §6):
 @source "../../../../packages/ui";
 ```
 
-`base.css` holds the shared `@layer base` rules (ICR-248). `apps/{admin,web}/src/design-tokens.test.ts`
+`base.css` holds the shared `@layer base` rules (ICR-248), including the reduce-motion rule (§4b).
+`layers.ts` and `motion.ts` sit next to `brand.ts` as RSC-safe mirrors of the layer and duration tokens. `apps/{admin,web}/src/design-tokens.test.ts`
 assert each `globals.css` is exactly these four lines.
 
 **Non-CSS hex/font mirror (ICR-243).** Email clients and headless-Chromium print/image templates
@@ -364,6 +365,72 @@ pairing, not enforced. `display` copies the home-hero heading; `small` and `disp
 site yet. `text-2xs` is `0.6875rem` (11px) with no line-height token, so line height stays inherited
 exactly as the arbitrary `text-[11px]` classes it replaced (§8).
 
+## 4b. Elevation, layers and motion (ICR-249)
+
+Shadows, stacking order and animation speeds are named tokens in `packages/ui/src/tokens.css`.
+**No `z-[…]`, numeric `z-N`, `shadow-sm|md|lg|xl`, raw `duration-N`, `ease-[…]` or `tw-animate-css`
+class** in `apps/*/src` or `packages/ui/src` (enforced by `design-tokens.test.ts` in all three).
+
+**Elevation.** Literals in `@theme inline` (not `:root` variables, so Tailwind still parses their
+colours exactly as it did for `shadow-sm`). Same values in dark mode.
+
+| Utility          | Value (was)          | Use                                          |
+| ---------------- | -------------------- | -------------------------------------------- |
+| `shadow-card`    | Tailwind `shadow-sm` | Cards, inputs, buttons, sticky banners       |
+| `shadow-raised`  | Tailwind `shadow-md` | Hover lift, popovers, tooltips               |
+| `shadow-overlay` | Tailwind `shadow-lg` | Dialogs, toasts, menus, error and 404 panels |
+
+Text shadows and the `box-shadow:` inside email and image HTML templates are not Tailwind utilities
+and stay as written (emails cannot read CSS variables).
+
+**Layers** (`:root --z-*`, one `@utility z-<name>` each; `Z_LAYERS` in `layers.ts` mirrors them),
+bottom to top:
+
+| Layer        | Value | What sits on it                                                    |
+| ------------ | ----- | ------------------------------------------------------------------ |
+| `z-base`     | 0     | Decorative backgrounds behind content                              |
+| `z-raised`   | 10    | Lift inside one component (hero copy, sticky table cells, toolbar) |
+| `z-sticky`   | 20    | Page-level sticky header (admin entry editor)                      |
+| `z-fixed`    | 40    | Fixed chrome: website navbar, admin mobile nav, consent banner     |
+| `z-overlay`  | 50    | Dialog backdrop                                                    |
+| `z-modal`    | 50    | Dialog panel                                                       |
+| `z-dropdown` | 60    | Select, dropdown menu, tooltip: above an open dialog               |
+| `z-banner`   | 70    | Website draft-preview banner                                       |
+| `z-toast`    | 100   | Toasts, above everything                                           |
+
+`overlay` and `modal` share 50 on purpose: a nested dialog's backdrop must cover the dialog under
+it, which DOM order decides when the values are equal. Radix popper wrappers copy the content's
+computed `z-index`, so `z-dropdown` on the content reaches the portal wrapper.
+
+**Motion.** `:root --duration-fast|normal|slow|slower|slowest` (150, 300, 400, 500, 700 ms: every
+duration the apps used) and `--ease-standard` / `--ease-gentle`. `--default-transition-duration`
+and `--default-transition-timing-function` point at `fast` and `standard`, so a bare `transition-*`
+class takes the tokens. Other speeds use `duration-(--duration-normal)` (Tailwind has no theme
+namespace for durations). `MOTION_DURATIONS` (seconds) feeds Framer Motion.
+
+**Reduce motion.** `base.css` carries a `prefers-reduced-motion: reduce` block inside `@layer base`:
+animation and transition durations 0.01 ms, delays 0, one iteration, `scroll-behavior: auto`, all
+`!important` (an earlier layer's `!important` beats every utility). `.animate-spin` is exempt:
+loading indicators keep turning (essential motion). Hover lifts and zooms become instant, not
+removed.
+
+**Website entrances.** Framer Motion's `reducedMotion="user"` (in `MotionScope`) disables transform
+animations but keeps opacity fades, so entrances go through `entranceProps()` / `entranceVariants()`
+in `apps/web/src/components/ui/motion/entrance.ts`. Under reduced motion they render the final state
+as soon as the page hydrates (no `whileInView`, instant transition); `initial` is the same in both
+branches so server and client HTML match. Components never write `initial={{ opacity: 0 …}}` or
+`whileInView` themselves (tested). The admin has no Framer Motion; its one smooth scroll
+(`error-summary.tsx`) checks the media query.
+
+**`cn()` is extended.** tailwind-merge reads an unknown `shadow-card` as a shadow colour and does
+not know `z-modal` is a z-index, so `cn("shadow-card", "shadow-black/20")` would drop one and
+`cn("z-50", "z-modal")` would keep both. `cn.ts` uses `extendTailwindMerge` with `ELEVATIONS` and
+`Z_LAYERS`; `cn.test.ts` pins it.
+
+**Adding a level or layer.** Add the token to `tokens.css` (`@theme inline` shadow, or `:root`
+value plus its `@utility`), the name to `layers.ts`, mirror `:root` values into
+`tasks/specs/design-system/styles.css` and its Foundations swatches, and this section.
+
 ## 5. The migration table
 
 Target layout for every primitive is **folder+barrel** (`button/Button.tsx` + `index.ts`), per
@@ -543,6 +610,12 @@ decision, not a silent drift:
   badge used `text-[10px]`; the owner's answer of 2026-12-11 folded them all into one named step at
   `0.6875rem` (11px), so the nine sites keep their pixels and the badge grows by 1px (accepted).
   No `--text-2xs--line-height` is declared: `text-[11px]` set none, so line height stays inherited.
+- **Elevation, layers and motion (ICR-249).** The website mobile menu's shadow goes from
+  `shadow-xl` to `shadow-overlay` (`lg`; owner-accepted). The navbar and consent banner move from
+  `z-50` to `z-fixed` (40): nothing sat between 40 and 50, so no visible order changes. Popovers
+  (select, dropdown menu, tooltip) sit above dialogs by value (`z-dropdown`, 60) instead of by DOM
+  order at an equal `z-50`. The `animate-in`, `slide-in-*`, `fade-in` classes (from `tw-animate-css`,
+  which is not installed) emitted no CSS and were removed; nothing a visitor saw changes.
 
 ## 9. i18n
 
