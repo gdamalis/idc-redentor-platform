@@ -1,17 +1,24 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Toaster } from "@idcr/ui";
+import { resetToasts } from "@src/test-utils/toasts";
 
 // next-intl requires a locale/translation context; echo back
 // `${namespace}.${key}` so assertions can target the exact message key
 // (mirrors topbar.test.tsx's mocking style).
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string) =>
+    `${namespace}.${key}`,
 }));
 
 // Not exercised (canManage is false below, so no <form> renders at all) —
 // mocked only so importing the component doesn't pull in the real Server
 // Action's Mongo/auth dependency chain into this render test.
-vi.mock("./actions", () => ({ updateRoleAction: vi.fn() }));
+const updateRoleAction = vi.fn();
+vi.mock("./actions", () => ({
+  updateRoleAction: (...args: unknown[]) => updateRoleAction(...args),
+}));
 
 /**
  * The AC this proves: "adding a permission key requires touching only
@@ -22,7 +29,8 @@ vi.mock("./actions", () => ({ updateRoleAction: vi.fn() }));
  * ever grows a hardcoded row/group list, this test is what would catch it.
  */
 vi.mock("@src/lib/rbac/permissions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@src/lib/rbac/permissions")>();
+  const actual =
+    await importOriginal<typeof import("@src/lib/rbac/permissions")>();
   return {
     ...actual,
     PERMISSIONS: { ...actual.PERMISSIONS, "widgets:read": "View widgets" },
@@ -53,7 +61,9 @@ describe("PermissionMatrix — registry extensibility", () => {
     }
     // ...and so does the fixture key that exists ONLY in the mocked
     // registry — the component required no change to pick it up.
-    expect(screen.getByText("permissions.widgets:read.label")).toBeInTheDocument();
+    expect(
+      screen.getByText("permissions.widgets:read.label"),
+    ).toBeInTheDocument();
     // Its group heading is derived from the "widgets" prefix the same way.
     expect(screen.getByText("permissions.groups.widgets")).toBeInTheDocument();
 
@@ -159,11 +169,17 @@ describe("PermissionMatrix — Admin role's protected keys survive submission", 
     const formData = new FormData(form as HTMLFormElement);
 
     const submittedPermissions = formData.getAll("permissions");
-    expect(submittedPermissions.filter((v) => v === "users:manage")).toHaveLength(1);
-    expect(submittedPermissions.filter((v) => v === "roles:manage")).toHaveLength(1);
+    expect(
+      submittedPermissions.filter((v) => v === "users:manage"),
+    ).toHaveLength(1);
+    expect(
+      submittedPermissions.filter((v) => v === "roles:manage"),
+    ).toHaveLength(1);
     // people:read is a real, enabled, defaultChecked box on the Admin role —
     // confirms the form picked up ordinary (non-mirrored) checkboxes too.
-    expect(submittedPermissions.filter((v) => v === "people:read")).toHaveLength(1);
+    expect(
+      submittedPermissions.filter((v) => v === "people:read"),
+    ).toHaveLength(1);
   });
 
   it("does not render the protected-key hidden mirrors at all when canManage is false", async () => {
@@ -213,5 +229,62 @@ describe("PermissionMatrix — Admin role's protected keys survive submission", 
     );
     expect(leaderDescription).not.toBeNull();
     expect(leaderDescription?.value).toBe("");
+  });
+});
+
+describe("PermissionMatrix — save feedback is a toast (ICR-250)", () => {
+  afterEach(() => {
+    resetToasts();
+    updateRoleAction.mockReset();
+  });
+
+  const LEADER_ROLE = {
+    id: "r-leader",
+    key: "leader",
+    name: "Leader",
+    permissions: ["users:manage"],
+  };
+
+  async function save() {
+    const { PermissionMatrix } = await import("./permission-matrix");
+    const user = userEvent.setup();
+    render(
+      <>
+        <PermissionMatrix roles={[LEADER_ROLE]} canManage />
+        <Toaster />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "roles.matrix.save" }));
+  }
+
+  it("confirms a saved role with a default toast and no inline alert", async () => {
+    updateRoleAction.mockResolvedValueOnce({ ok: true, data: undefined });
+    await save();
+    const text = await screen.findByText("roles.matrix.saved");
+    expect(text.closest("li")?.className).not.toContain("bg-destructive");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reports a refusal with a destructive toast and no inline alert", async () => {
+    updateRoleAction.mockResolvedValueOnce({ ok: false, reason: "last-admin" });
+    await save();
+    const text = await screen.findByText("rbac.errors.lastAdmin");
+    expect(text.closest("li")?.className).toContain("bg-destructive");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("PermissionMatrix — group header contrast", () => {
+  it("sets group header text on the muted tint with the AA-safe inactive token", async () => {
+    const { PermissionMatrix } = await import("./permission-matrix");
+    render(
+      <PermissionMatrix
+        roles={[{ id: "r1", name: "Leader", permissions: [] }]}
+        canManage={false}
+      />,
+    );
+    const cell = screen.getByText("permissions.groups.widgets").closest("td");
+    expect(cell?.className).toContain("text-status-inactive-fg");
+    expect(cell?.className).not.toContain("text-muted-foreground");
   });
 });

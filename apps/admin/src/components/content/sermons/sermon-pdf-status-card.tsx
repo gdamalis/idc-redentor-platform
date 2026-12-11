@@ -6,12 +6,11 @@ import {
   CheckCircle2,
   ExternalLink,
   FileText,
-  Loader2,
   RefreshCw,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@idcr/content";
-import { Button } from "@idcr/ui";
+import { Button, Spinner } from "@idcr/ui";
 import { formatAdminTimestamp } from "@src/lib/content/status-helpers";
 import {
   getSermonPdfStatusAction,
@@ -120,21 +119,22 @@ export function SermonPdfStatusCard({
           {state === "ok" && (
             <>
               <CheckCircle2
-                className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                className="size-4 shrink-0 text-success-fg"
                 aria-hidden="true"
               />
               <span className="text-foreground">
-                {formattedWhen ? t("ok", { when: formattedWhen }) : t("okNoDate")}
+                {formattedWhen
+                  ? t("ok", { when: formattedWhen })
+                  : t("okNoDate")}
               </span>
             </>
           )}
           {state === "pending" && (
             <>
-              <Loader2
-                className="size-4 shrink-0 animate-spin text-primary"
-                aria-hidden="true"
-              />
-              <span className="text-foreground">{t("pending")}</span>
+              <Spinner label={t("pending")} className="text-primary" />
+              <span aria-hidden="true" className="text-foreground">
+                {t("pending")}
+              </span>
             </>
           )}
           {state === "failed" && (

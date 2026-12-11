@@ -1,6 +1,14 @@
 {
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "loading": "Loading…",
+    "notifications": "Notifications",
+    "pagination": {
+      "navigation": "Pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}"
+    }
   },
   "shell": {
     "appName": "Admin Panel",
@@ -221,7 +229,9 @@
     "form": {
       "nameLabel": "Name",
       "descriptionLabel": "Description",
-      "deleteConfirm": "Delete the \"{name}\" role? This action cannot be undone."
+      "deleteConfirm": "Delete the \"{name}\" role? This action cannot be undone.",
+      "created": "Role created.",
+      "deleted": "Role deleted."
     },
     "system": {
       "admin": {
@@ -252,7 +262,9 @@
       "enable": "Enable",
       "disable": "Disable",
       "delete": "Delete",
-      "deleteConfirm": "Delete \"{email}\"? This action cannot be undone."
+      "deleteConfirm": "Delete \"{email}\"? This action cannot be undone.",
+      "statusUpdated": "User status updated.",
+      "deleted": "User deleted."
     },
     "status": {
       "active": "Active",

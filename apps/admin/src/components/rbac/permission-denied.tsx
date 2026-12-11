@@ -1,3 +1,4 @@
+import { PageHeader } from "@idcr/ui";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@src/i18n/routing";
 
@@ -12,10 +13,7 @@ export async function PermissionDenied() {
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="max-w-md text-sm text-muted-foreground">{t("body")}</p>
-      </div>
+      <PageHeader title={t("title")} description={t("body")} align="center" />
       <Link
         href="/"
         className="text-sm font-medium underline-offset-4 hover:underline"

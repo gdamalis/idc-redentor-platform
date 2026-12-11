@@ -3,6 +3,8 @@
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
+import { TOOLTIP_CONTENT_CLASSES } from "../tooltip";
+
 export type SidebarTooltipProviderProps = React.ComponentPropsWithoutRef<
   typeof TooltipPrimitive.Provider
 >;
@@ -39,7 +41,7 @@ function SidebarTooltipItem({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={8}
-          className="z-dropdown rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-raised"
+          className={TOOLTIP_CONTENT_CLASSES}
         >
           {tooltip}
         </TooltipPrimitive.Content>

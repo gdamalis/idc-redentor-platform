@@ -15,18 +15,24 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  cn,
   Button,
   Checkbox,
+  cn,
   ConfirmDialog,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  EmptyState,
   Field,
   Input,
   Notice,
+  PageHeader,
+  Pagination,
+  SegmentedToggle,
+  SegmentedToggleItem,
   Textarea,
+  toast,
 } from "@idcr/ui";
 import { Link, useRouter } from "@src/i18n/routing";
 import { InUseDialog } from "@src/components/content/in-use-dialog";
@@ -110,8 +116,10 @@ export function MediaLibraryView({
   const [editDecorative, setEditDecorative] = React.useState(false);
   const [editDuration, setEditDuration] = React.useState("");
   const [isSaving, setIsSaving] = React.useState(false);
+  // Inline only for what the user fixes before resubmitting (name, alt text).
+  // Saved, deleted and server failures are toasts.
   const [saveNotice, setSaveNotice] = React.useState<{
-    readonly variant: "success" | "error";
+    readonly variant: "error";
     readonly text: string;
   } | null>(null);
 
@@ -240,13 +248,11 @@ export function MediaLibraryView({
         patch,
       });
       if (!res.ok) {
-        setSaveNotice({
-          variant: "error",
-          text:
-            res.reason === "invalid" && res.fieldErrors["alt.es-AR"]
-              ? t("errors.altRequired")
-              : t("errors.saveFailed"),
-        });
+        if (res.reason === "invalid" && res.fieldErrors["alt.es-AR"]) {
+          setSaveNotice({ variant: "error", text: t("errors.altRequired") });
+        } else {
+          toast({ title: t("errors.saveFailed"), variant: "destructive" });
+        }
         return;
       }
 
@@ -254,7 +260,7 @@ export function MediaLibraryView({
       setItems((prev) =>
         prev.map((item) => (item._id === res.doc._id ? res.doc : item)),
       );
-      setSaveNotice({ variant: "success", text: t("details.saved") });
+      toast({ title: t("details.saved") });
     } finally {
       setIsSaving(false);
     }
@@ -287,13 +293,14 @@ export function MediaLibraryView({
           });
           return;
         }
-        setSaveNotice({ variant: "error", text: t("errors.deleteFailed") });
+        toast({ title: t("errors.deleteFailed"), variant: "destructive" });
         return;
       }
 
       setDeleteDialogOpen(false);
       setItems((prev) => prev.filter((item) => item._id !== selected._id));
       setSelected(null);
+      toast({ title: t("details.deleted") });
       router.refresh();
     } finally {
       setIsDeleting(false);
@@ -305,7 +312,10 @@ export function MediaLibraryView({
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, (page - 1) * pageSize + items.length);
 
-  const filterKinds: readonly { readonly value: MediaKind | ""; readonly label: string }[] = [
+  const filterKinds: readonly {
+    readonly value: MediaKind | "";
+    readonly label: string;
+  }[] = [
     { value: "", label: t("library.filters.all") },
     { value: "image", label: t("library.filters.image") },
     { value: "audio", label: t("library.filters.audio") },
@@ -314,8 +324,10 @@ export function MediaLibraryView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <PageHeader
+        title={t("library.title")}
+        description={t("library.subtitle")}
+        breadcrumb={
           <Link
             href="/content"
             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -323,25 +335,20 @@ export function MediaLibraryView({
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{tContent("header.backToHub")}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {t("library.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("library.subtitle")}
-          </p>
-        </div>
-
-        {canManageMedia && (
-          <Button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="w-full sm:w-auto"
-          >
-            <Upload className="mr-1.5 size-4" aria-hidden="true" />
-            {t("library.uploadButton")}
-          </Button>
-        )}
-      </div>
+        }
+        actions={
+          canManageMedia ? (
+            <Button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              className="w-full sm:w-auto"
+            >
+              <Upload className="mr-1.5 size-4" aria-hidden="true" />
+              {t("library.uploadButton")}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -366,22 +373,28 @@ export function MediaLibraryView({
         </form>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-border p-0.5">
+          <SegmentedToggle
+            aria-label={t("library.filters.label")}
+            value={currentKind || "all"}
+            onValueChange={(next) =>
+              router.push(
+                buildFilterHref({
+                  kind: next === "all" ? "" : (next as MediaKind),
+                  page: 1,
+                }),
+              )
+            }
+          >
             {filterKinds.map((opt) => (
-              <Link
+              <SegmentedToggleItem
                 key={opt.value || "all"}
-                href={buildFilterHref({ kind: opt.value, page: 1 })}
-                className={cn(
-                  "rounded px-2.5 py-1 text-xs font-medium transition-colors",
-                  currentKind === opt.value
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                value={opt.value || "all"}
+                size="sm"
               >
                 {opt.label}
-              </Link>
+              </SegmentedToggleItem>
             ))}
-          </div>
+          </SegmentedToggle>
 
           <Link
             href={buildFilterHref({ unused: !currentUnused, page: 1 })}
@@ -400,20 +413,22 @@ export function MediaLibraryView({
 
       {/* Grid / Empty States */}
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-14 text-center">
-          <p className="text-sm text-muted-foreground">
-            {currentUnused && !currentKind && !currentQuery
+        <EmptyState
+          description={
+            currentUnused && !currentKind && !currentQuery
               ? t("library.empty.unused")
               : hasFilters
                 ? t("library.empty.filtered")
-                : t("library.empty.all")}
-          </p>
-          {hasFilters && (
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/content/media">{t("library.filters.clear")}</Link>
-            </Button>
-          )}
-        </div>
+                : t("library.empty.all")
+          }
+          action={
+            hasFilters ? (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/content/media">{t("library.filters.clear")}</Link>
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {items.map((doc) => {
@@ -471,30 +486,19 @@ export function MediaLibraryView({
       {total > 0 && (
         <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
           <span>{t("library.showingCount", { from, to, total })}</span>
-          <div className="flex items-center gap-2">
-            {page > 1 ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={buildFilterHref({ page: page - 1 })}>
-                  {t("library.previous")}
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                {t("library.previous")}
-              </Button>
-            )}
-            {page < totalPages ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={buildFilterHref({ page: page + 1 })}>
-                  {t("library.next")}
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                {t("library.next")}
-              </Button>
-            )}
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            linkComponent={Link}
+            getPageHref={(n) => buildFilterHref({ page: n })}
+            labels={{
+              navigation: tCommon("pagination.navigation"),
+              previous: tCommon("pagination.previous"),
+              next: tCommon("pagination.next"),
+              page: (n) => tCommon("pagination.page", { page: n }),
+            }}
+            className="w-auto"
+          />
         </div>
       )}
 
@@ -585,7 +589,10 @@ export function MediaLibraryView({
               ) : selected.contentType.startsWith("audio/") ? (
                 <div className="space-y-2 rounded-md border border-border bg-muted/30 p-4">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <FileAudio className="size-5 text-muted-foreground" aria-hidden="true" />
+                    <FileAudio
+                      className="size-5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <span className="truncate">{selected.filename}</span>
                   </div>
                   <audio
@@ -598,7 +605,10 @@ export function MediaLibraryView({
               ) : (
                 <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 p-4">
                   <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <FileText
+                      className="size-5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <span className="truncate">{selected.filename}</span>
                   </div>
                   <Button variant="outline" size="sm" asChild>
@@ -607,7 +617,10 @@ export function MediaLibraryView({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <ExternalLink className="mr-1.5 size-3.5" aria-hidden="true" />
+                      <ExternalLink
+                        className="mr-1.5 size-3.5"
+                        aria-hidden="true"
+                      />
                       {t("details.openFile")}
                     </a>
                   </Button>
@@ -662,11 +675,16 @@ export function MediaLibraryView({
               </div>
 
               {/* Live-edit metadata form */}
-              <form onSubmit={handleSaveDetails} className="space-y-3 border-t border-border pt-4">
+              <form
+                onSubmit={handleSaveDetails}
+                className="space-y-3 border-t border-border pt-4"
+              >
                 <Notice variant="info">{t("details.liveEdit")}</Notice>
 
                 {saveNotice && (
-                  <Notice variant={saveNotice.variant}>{saveNotice.text}</Notice>
+                  <Notice variant={saveNotice.variant}>
+                    {saveNotice.text}
+                  </Notice>
                 )}
 
                 <Field label={t("details.nameLabel")} htmlFor="detail-title-es">
@@ -678,7 +696,10 @@ export function MediaLibraryView({
                   />
                 </Field>
 
-                <Field label={t("details.nameEnLabel")} htmlFor="detail-title-en">
+                <Field
+                  label={t("details.nameEnLabel")}
+                  htmlFor="detail-title-en"
+                >
                   <Input
                     id="detail-title-en"
                     value={editTitleEn}
@@ -704,7 +725,10 @@ export function MediaLibraryView({
                       />
                     </Field>
 
-                    <Field label={t("details.altEnLabel")} htmlFor="detail-alt-en">
+                    <Field
+                      label={t("details.altEnLabel")}
+                      htmlFor="detail-alt-en"
+                    >
                       <Input
                         id="detail-alt-en"
                         value={editAltEn}
@@ -760,9 +784,10 @@ export function MediaLibraryView({
                     {t("details.usedInLoading")}
                   </p>
                 ) : usages.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t("details.usedInEmpty")}
-                  </p>
+                  <EmptyState
+                    size="sm"
+                    description={t("details.usedInEmpty")}
+                  />
                 ) : (
                   <ul className="space-y-1.5">
                     {usages.map((usage) => {

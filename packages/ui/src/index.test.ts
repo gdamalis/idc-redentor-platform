@@ -35,3 +35,15 @@ describe("@idcr/ui root barrel (ICR-249)", () => {
     expect(MOTION_DURATIONS.fast).toBe(0.15);
   });
 });
+
+describe("@idcr/ui root barrel (ICR-250)", () => {
+  it.each([
+    "PageHeader",
+    "EmptyState",
+    "Skeleton",
+    "Tooltip",
+    "TOOLTIP_CONTENT_CLASSES",
+  ] as const)("exports %s", (name) => {
+    expect((ui as Record<string, unknown>)[name]).toBeDefined();
+  });
+});

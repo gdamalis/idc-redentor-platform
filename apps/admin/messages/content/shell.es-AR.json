@@ -101,8 +101,6 @@
     "confirm": "Confirmar",
     "retry": "Reintentar",
     "clearFilters": "Limpiar filtros",
-    "previous": "Anterior",
-    "next": "Siguiente",
     "loadMore": "Cargar más",
     "add": "Agregar",
     "remove": "Quitar",
@@ -368,6 +366,7 @@
   },
   "verses": {
     "pickerTitle": "Elegir cita bíblica",
+    "tabsLabel": "Origen del versículo",
     "tabSearch": "Buscar existente",
     "tabCreate": "Crear cita nueva",
     "searchPlaceholder": "Buscar (ej. Juan 3:16, John 3, RVR1960)…",
@@ -393,5 +392,11 @@
     "empty": "No hay elementos para mostrar.",
     "confirm": "Seleccionar",
     "selectedCount": "{count, plural, one {1 seleccionado} other {# seleccionados}}"
+  },
+  "toast": {
+    "draftSaved": "Borrador guardado.",
+    "discarded": "Cambios descartados.",
+    "unpublished": "Entrada despublicada.",
+    "deleted": "Entrada eliminada."
   }
 }

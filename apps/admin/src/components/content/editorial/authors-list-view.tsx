@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
@@ -8,7 +8,10 @@ import {
   AvatarFallback,
   AvatarImage,
   Button,
+  EmptyState,
   Input,
+  PageHeader,
+  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -78,6 +81,7 @@ export async function AuthorsListView({
   rows,
 }: AuthorsListViewProps) {
   const t = await getTranslations("content");
+  const tCommon = await getTranslations("common");
   const hasFilters = Boolean(currentQuery.trim());
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -85,8 +89,9 @@ export async function AuthorsListView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <PageHeader
+        title={t("types.authors")}
+        breadcrumb={
           <Link
             href="/content"
             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -94,20 +99,18 @@ export async function AuthorsListView({
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{t("header.backToHub")}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {t("types.authors")}
-          </h1>
-        </div>
-
-        {newHref && (
-          <Button asChild className="w-full sm:w-auto">
-            <Link href={newHref}>
-              <Plus className="size-4" aria-hidden="true" />
-              <span>{t("action.new.authors")}</span>
-            </Link>
-          </Button>
-        )}
-      </div>
+        }
+        actions={
+          newHref ? (
+            <Button asChild className="w-full sm:w-auto">
+              <Link href={newHref}>
+                <Plus className="size-4" aria-hidden="true" />
+                <span>{t("action.new.authors")}</span>
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
       <form
         method="GET"
@@ -139,25 +142,27 @@ export async function AuthorsListView({
       </form>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-6 py-12 text-center">
-          <p className="max-w-md text-sm text-muted-foreground">
-            {hasFilters ? t("lists.empty.filtered") : t("lists.empty.authors")}
-          </p>
-          {hasFilters ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/content/authors">{t("action.clearFilters")}</Link>
-            </Button>
-          ) : (
-            newHref && (
-              <Button asChild size="sm">
-                <Link href={newHref}>
-                  <Plus className="size-4" aria-hidden="true" />
-                  <span>{t("action.new.authors")}</span>
-                </Link>
+        <EmptyState
+          description={
+            hasFilters ? t("lists.empty.filtered") : t("lists.empty.authors")
+          }
+          action={
+            hasFilters ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/content/authors">{t("action.clearFilters")}</Link>
               </Button>
+            ) : (
+              newHref && (
+                <Button asChild size="sm">
+                  <Link href={newHref}>
+                    <Plus className="size-4" aria-hidden="true" />
+                    <span>{t("action.new.authors")}</span>
+                  </Link>
+                </Button>
+              )
             )
-          )}
-        </div>
+          }
+        />
       ) : (
         <>
           <div className="hidden overflow-x-auto rounded-md border border-border md:block">
@@ -235,46 +240,19 @@ export async function AuthorsListView({
 
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:flex-row">
             <span>{t("lists.showingRange", { from, to, total })}</span>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  asChild={page > 1}
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                >
-                  {page > 1 ? (
-                    <Link href={buildPageHref(currentQuery, page - 1)}>
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </Link>
-                  ) : (
-                    <>
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </>
-                  )}
-                </Button>
-                <Button
-                  asChild={page < totalPages}
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                >
-                  {page < totalPages ? (
-                    <Link href={buildPageHref(currentQuery, page + 1)}>
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <>
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              linkComponent={Link}
+              getPageHref={(n) => buildPageHref(currentQuery, n)}
+              labels={{
+                navigation: tCommon("pagination.navigation"),
+                previous: tCommon("pagination.previous"),
+                next: tCommon("pagination.next"),
+                page: (n) => tCommon("pagination.page", { page: n }),
+              }}
+              className="w-auto"
+            />
           </div>
         </>
       )}

@@ -15,9 +15,17 @@ const SELF = path.resolve(__filename);
 
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
-const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
 const ARBITRARY_FONT_SIZE =
   /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
+// ICR-250: the whole tree, not two files. Colour comes from semantic tokens
+// (success-fg, warning-fg, primary-foreground, ...), never a raw palette step
+// or a literal white/black. Logo artwork would be the only exception; none is
+// painted with classes today, so the list stays empty (design-system.md §3d).
+const RAW_PALETTE_STEP =
+  /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|divide|placeholder|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?![\w-])/g;
+const RAW_WHITE_BLACK =
+  /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|divide|placeholder|caret|accent|shadow)-(?:white|black)(?![\w-])/g;
+const BRAND_MARK_EXCEPTIONS: readonly string[] = [];
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 const GLOBALS_CSS = `@import "tailwindcss";
 @import "@idcr/ui/tokens.css";
@@ -59,13 +67,25 @@ describe("admin design-token usage (ICR-240)", () => {
     expect(hits).toEqual([]);
   });
 
-  it.each([
-    "components/content/status-chip.tsx",
-    "components/content/media/media-picker.tsx",
-  ])("%s uses semantic feedback tokens, not raw palette classes", (rel) => {
-    expect(matchesIn(path.join(SRC_DIR, rel), RAW_FEEDBACK_PALETTE)).toEqual(
-      [],
+  it("never sets text-muted-foreground on a bg-muted tint of 30% or more", () => {
+    // ICR-250: muted-foreground on bg-muted/40 measures 4.47:1 in light mode
+    // (AA needs 4.5:1). Small text on those tints uses text-status-inactive-fg.
+    // Linear scan: cheap substring gates, then two anchored regexes per line.
+    const TINT = /(?<![\w-])bg-muted\/(?:[3-9]\d|100)(?![\w-])/;
+    const MUTED_TEXT = /(?<![\w-])text-muted-foreground(?![\w-])/;
+    const hits = sourceFiles(SRC_DIR).flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, i) =>
+          line.includes("bg-muted/") &&
+          line.includes("text-muted-foreground") &&
+          TINT.test(line) &&
+          MUTED_TEXT.test(line)
+            ? [`${path.relative(SRC_DIR, file)}:${i + 1}: ${line.trim()}`]
+            : [],
+        ),
     );
+    expect(hits).toEqual([]);
   });
 
   it("scans @idcr/ui with Tailwind v4 @source", () => {
@@ -131,7 +151,9 @@ describe("admin type scale (ICR-247)", () => {
   it("does not declare @radix-ui/react-toast (only @idcr/ui does)", () => {
     const pkg = JSON.parse(
       readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
-    ) as { dependencies?: Record<string, string> };
+    ) as {
+      dependencies?: Record<string, string>;
+    };
     expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeUndefined();
   });
 });
@@ -187,5 +209,106 @@ describe("admin shadows, layers and durations (ICR-249)", () => {
         names.includes(m[1] ?? ""),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("shared admin UI (ICR-250)", () => {
+  const read = (rel: string) => readFileSync(path.join(SRC_DIR, rel), "utf8");
+  const APP = "app/[locale]/(app)";
+
+  it("renders every page title through PageHeader, so no source file has an <h1", () => {
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => file.endsWith(".tsx") && !/\.test\.tsx$/.test(file))
+      .flatMap((f) => matchesIn(f, /<h1(?![\w-])/g));
+    expect(hits).toEqual([]);
+  });
+
+  it('keeps a literal role="alert" only where an inline field error needs it', () => {
+    const ALLOWED: Readonly<Record<string, number>> = {
+      "components/content/error-summary.tsx": 1,
+      "app/[locale]/(app)/users/invite-dialog.tsx": 2,
+    };
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => file.endsWith(".tsx") && !/\.test\.tsx$/.test(file))
+      .flatMap((file) => {
+        const rel = path.relative(SRC_DIR, file).split(path.sep).join("/");
+        const found = matchesIn(file, /role="alert"/g);
+        return found.length > (ALLOWED[rel] ?? 0) ? found : [];
+      });
+    expect(hits).toEqual([]);
+  });
+
+  it("paints with semantic tokens only: no raw palette step, white or black", () => {
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => file.endsWith(".tsx") && !/\.test\.tsx$/.test(file))
+      .filter(
+        (file) =>
+          !BRAND_MARK_EXCEPTIONS.includes(
+            path.relative(SRC_DIR, file).split(path.sep).join("/"),
+          ),
+      )
+      .flatMap((f) => [
+        ...matchesIn(f, RAW_PALETTE_STEP),
+        ...matchesIn(f, RAW_WHITE_BLACK),
+      ]);
+    expect(hits).toEqual([]);
+  });
+
+  it("takes its spinner from @idcr/ui, never a hand-rolled Loader2", () => {
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => !/\.test\.tsx?$/.test(file))
+      .flatMap((f) => matchesIn(f, /\bLoader2\b/g));
+    expect(hits).toEqual([]);
+  });
+
+  it("mounts the shared Toaster once in the locale layout", () => {
+    expect(read("app/[locale]/layout.tsx")).toContain("<Toaster");
+  });
+
+  const REQUIRED_LOADING = [
+    "",
+    "users",
+    "roles",
+    ...["posts", "sermons", "authors", "topics", "verses", "media"].map(
+      (r) => `content/${r}`,
+    ),
+    ...["posts", "sermons", "authors", "topics", "verses"].flatMap((r) => [
+      `content/${r}/[id]`,
+      `content/${r}/new`,
+    ]),
+    ...["sections", "seo", "belief-collections"].map(
+      (r) => `content/${r}/[id]`,
+    ),
+    ...[
+      "contact-form",
+      "event-banner",
+      "footer",
+      "location",
+      "menu",
+      "subscribe-form",
+    ].map((r) => `content/${r}`),
+  ];
+
+  it("has 28 required loading routes", () => {
+    expect(REQUIRED_LOADING).toHaveLength(28);
+  });
+
+  it.each(REQUIRED_LOADING)(
+    "route %j has a loading.tsx built from the shared page skeletons",
+    (route) => {
+      const rel = path.posix.join(APP, route, "loading.tsx");
+      expect(existsSync(path.join(SRC_DIR, rel)), rel).toBe(true);
+      expect(read(rel), rel).toContain("@src/components/shell/page-skeletons");
+    },
+  );
+
+  it.each([
+    "app/[locale]/(auth)/login/loading.tsx",
+    "app/[locale]/(auth)/reset-password/loading.tsx",
+    "app/[locale]/(auth)/loading.tsx",
+    "app/[locale]/no-access/loading.tsx",
+    "app/loading.tsx",
+  ])("has no %s (auth, no-access and not-found stay instant)", (rel) => {
+    expect(existsSync(path.join(SRC_DIR, rel))).toBe(false);
   });
 });

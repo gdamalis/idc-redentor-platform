@@ -31,7 +31,7 @@ export function FixedIdentityMeta({
       >
         <div
           data-testid="fixed-machine-name"
-          className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-muted-foreground"
+          className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-status-inactive-fg"
         >
           <Lock className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{machineName}</span>
@@ -45,7 +45,7 @@ export function FixedIdentityMeta({
         >
           <div
             data-testid="fixed-section-layout"
-            className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+            className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-status-inactive-fg"
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
               <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

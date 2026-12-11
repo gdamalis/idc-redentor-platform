@@ -86,3 +86,21 @@ export function useUsersRbacErrorMessage<T>(
   if (!key) return null;
   return USERS_CONTEXT_KEYS.has(key) ? tUsersErrors(key) : tErrors(key);
 }
+
+/**
+ * The same lookup as `rbacErrorMessageKey` / `useUsersRbacErrorMessage`, but
+ * returned as a function so `useToastingAction` can resolve the failure text
+ * AFTER the action settles (the result does not exist yet when the hook is
+ * called). `scope` picks which screen's copy `notFound`/`conflict` read from.
+ */
+export function useRbacErrorResolver(scope: "roles" | "users") {
+  const tErrors = useTranslations("rbac.errors");
+  const tUsersErrors = useTranslations("users.errors");
+  return <T>(result: ActionResult<T>): string | null => {
+    const key = rbacErrorMessageKey(result);
+    if (!key) return null;
+    return scope === "users" && USERS_CONTEXT_KEYS.has(key)
+      ? tUsersErrors(key)
+      : tErrors(key);
+  };
+}

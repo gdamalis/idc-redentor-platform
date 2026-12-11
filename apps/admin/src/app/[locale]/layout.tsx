@@ -1,10 +1,15 @@
+import { Toaster } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
 import { ThemeProvider } from "@idcr/ui/theme";
 import { ServiceWorkerRegister } from "@src/components/pwa/service-worker-register";
 import { routing } from "@src/i18n/routing";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import {
+  getMessages,
+  getTranslations,
+  setRequestLocale,
+} from "next-intl/server";
 import { notFound } from "next/navigation";
 import "../globals.css";
 
@@ -72,6 +77,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   const messages = await getMessages();
+  const common = await getTranslations({ locale, namespace: "common" });
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -80,6 +86,10 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             <ServiceWorkerRegister />
             {children}
+            <Toaster
+              closeLabel={common("close")}
+              label={common("notifications")}
+            />
           </NextIntlClientProvider>
         </ThemeProvider>
       </body>

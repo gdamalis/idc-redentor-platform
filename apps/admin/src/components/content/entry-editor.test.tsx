@@ -1,9 +1,11 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
+import { Toaster } from "@idcr/ui";
 import { loadMessages } from "@src/i18n/load-messages";
+import { resetToasts } from "@src/test-utils/toasts";
 import { EntryEditor } from "./entry-editor";
 import type { SerializedContentDoc } from "@src/app/[locale]/(app)/content/actions";
 
@@ -19,13 +21,11 @@ vi.mock("@src/app/[locale]/(app)/content/actions", () => ({
   checkContentUsagesAction: vi.fn(),
 }));
 
-const { mockRouterPush, mockRouterReplace, mockRouterRefresh } = vi.hoisted(
-  () => ({
-    mockRouterPush: vi.fn(),
-    mockRouterReplace: vi.fn(),
-    mockRouterRefresh: vi.fn(),
-  }),
-);
+const { mockRouterPush, mockRouterReplace, mockRouterRefresh } = vi.hoisted(() => ({
+  mockRouterPush: vi.fn(),
+  mockRouterReplace: vi.fn(),
+  mockRouterRefresh: vi.fn(),
+}));
 
 vi.mock("@src/i18n/routing", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -61,11 +61,16 @@ function renderWithIntl(ui: React.ReactElement) {
   return render(
     <NextIntlClientProvider locale="es-AR" messages={esMessages}>
       {ui}
+      <Toaster />
     </NextIntlClientProvider>,
   );
 }
 
 describe("EntryEditor frame (Checkpoint 4)", () => {
+  afterEach(() => {
+    resetToasts();
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
     mockRouterPush.mockReset();
@@ -128,9 +133,7 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
       status: "draft",
       isFirstPublish: true,
       isPublishEmailsEnabled: true,
-      willCascade: [
-        { collection: "authors", docId: "a1", label: "Juan Pérez" },
-      ],
+      willCascade: [{ collection: "authors", docId: "a1", label: "Juan Pérez" }],
     });
     const confirmPublish = vi.fn().mockResolvedValue({
       ok: true,
@@ -199,7 +202,7 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         }),
       );
     });
-    expect(screen.getByText("Publicado. Ya está en el sitio.")).toBeDefined();
+    expect(await screen.findByText("Publicado. Ya está en el sitio.")).toBeDefined();
   });
 
   it("opens ConflictDialog on revision mismatch and retries with explicit overwrite: true only on user confirmation", async () => {
@@ -216,7 +219,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
       })
       .mockResolvedValueOnce({
         ok: true,
-        doc: { ...baseDoc, revision: 6, draft: { title: { "es-AR": "Nuevo" }, slug: "mi-articulo" } },
+        doc: {
+          ...baseDoc,
+          revision: 6,
+          draft: { title: { "es-AR": "Nuevo" }, slug: "mi-articulo" },
+        },
         status: "draft",
         changedFields: ["title"],
         noOp: false,
@@ -256,24 +263,14 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Esta entrada cambió desde que la abriste"),
-      ).toBeDefined();
+      expect(screen.getByText("Esta entrada cambió desde que la abriste")).toBeDefined();
     });
-    expect(saveDraft).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ overwrite: undefined }),
-    );
+    expect(saveDraft).toHaveBeenNthCalledWith(1, expect.objectContaining({ overwrite: undefined }));
 
-    await user.click(
-      screen.getByRole("button", { name: "Sobrescribir con mi versión" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Sobrescribir con mi versión" }));
 
     await waitFor(() => {
-      expect(saveDraft).toHaveBeenNthCalledWith(
-        2,
-        expect.objectContaining({ overwrite: true }),
-      );
+      expect(saveDraft).toHaveBeenNthCalledWith(2, expect.objectContaining({ overwrite: true }));
     });
   });
 
@@ -364,9 +361,7 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await user.click(screen.getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Esta entrada cambió desde que la abriste"),
-      ).toBeDefined();
+      expect(screen.getByText("Esta entrada cambió desde que la abriste")).toBeDefined();
     });
     expect(preparePublish).toHaveBeenNthCalledWith(
       1,
@@ -374,9 +369,7 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     );
 
     // Confirm Overwrite -> MUST send full on-screen draft + overwrite: true
-    await user.click(
-      screen.getByRole("button", { name: "Sobrescribir con mi versión" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Sobrescribir con mi versión" }));
 
     await waitFor(() => {
       expect(preparePublish).toHaveBeenNthCalledWith(
@@ -427,11 +420,7 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeDefined();
     });
-    expect(replaceStateSpy).toHaveBeenCalledWith(
-      null,
-      "",
-      `/es-AR/content/posts/${newId}`,
-    );
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, "", `/es-AR/content/posts/${newId}`);
     expect(mockRouterReplace).not.toHaveBeenCalled();
     expect(screen.queryByTestId("email-box-slot")).toBeNull();
     replaceStateSpy.mockRestore();
@@ -483,9 +472,7 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await user.click(screen.getByRole("button", { name: "Simular cambio lossy" }));
     await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
 
-    expect(
-      await screen.findByText("¿Guardar y simplificar formato?"),
-    ).toBeDefined();
+    expect(await screen.findByText("¿Guardar y simplificar formato?")).toBeDefined();
     expect(saveDraft).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Guardar igual" }));
@@ -536,5 +523,94 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     expect(mockRouterPush).toHaveBeenCalledWith("/content/posts", {
       locale: "es-AR",
     });
+  });
+});
+
+describe("EntryEditor feedback (ICR-250)", () => {
+  afterEach(() => {
+    resetToasts();
+  });
+
+  function renderEditor(actionOverrides: Record<string, unknown>) {
+    return renderWithIntl(
+      <EntryEditor<TestDraft>
+        collection="posts"
+        docId={baseDoc._id}
+        initialDoc={baseDoc}
+        initialStatus="draft"
+        initialValues={baseDoc.draft}
+        backHref="/content/posts"
+        backLabel="Blog"
+        getTitle={(v) => v.title["es-AR"]}
+        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        isTrialMode
+        actionOverrides={actionOverrides}
+        renderLocalizedFields={({ form }) => (
+          <input
+            aria-label="Título"
+            value={form.values.title["es-AR"]}
+            onChange={(e) =>
+              form.setField("title", { ...form.values.title, "es-AR": e.target.value })
+            }
+          />
+        )}
+      />,
+    );
+  }
+
+  it("renders the title through PageHeader as the page's one h1", () => {
+    const { container } = renderEditor({});
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(container.querySelector('[data-slot="page-header"]')).not.toBeNull();
+  });
+
+  it("confirms a saved draft with a toast", async () => {
+    const user = userEvent.setup();
+    const saveDraft = vi.fn().mockResolvedValue({
+      ok: true,
+      doc: { ...baseDoc, revision: 3 },
+      status: "draft",
+    });
+    renderEditor({ saveDraft });
+    await user.type(screen.getByLabelText("Título"), "!");
+    await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    const text = await screen.findByText("Borrador guardado.");
+    expect(text.closest("li")?.className).not.toContain("bg-destructive");
+  });
+
+  it("reports a forbidden refusal as a destructive toast, with no inline alert", async () => {
+    const user = userEvent.setup();
+    const saveDraft = vi.fn().mockResolvedValue({ ok: false, reason: "forbidden" });
+    renderEditor({ saveDraft });
+    await user.type(screen.getByLabelText("Título"), "!");
+    await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    const text = await screen.findByText(esMessages.content.errors.forbidden);
+    expect(text.closest("li")?.className).toContain("bg-destructive");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the revalidate-failed warning inline with a Retry button", async () => {
+    const user = userEvent.setup();
+    const preparePublish = vi.fn().mockResolvedValue({
+      ok: true,
+      doc: { ...baseDoc, revision: 3 },
+      status: "draft",
+      isFirstPublish: false,
+      willCascade: [],
+    });
+    const confirmPublish = vi.fn().mockResolvedValue({
+      ok: true,
+      doc: { ...baseDoc, revision: 4, published: baseDoc.draft },
+      status: "published",
+      revalidated: false,
+    });
+    renderEditor({ preparePublish, confirmPublish });
+    await user.click(screen.getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeDefined());
+    const publishButtons = screen.getAllByRole("button", { name: "Publicar" });
+    await user.click(publishButtons[publishButtons.length - 1]!);
+    const warning = await screen.findByText(esMessages.content.dialogs.publish.revalidateFailed);
+    expect(warning.closest("li")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeDefined();
   });
 });

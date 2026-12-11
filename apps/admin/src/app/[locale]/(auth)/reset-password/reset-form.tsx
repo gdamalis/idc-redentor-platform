@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@src/i18n/routing";
 import { i18n, isValidLocale } from "@src/i18n/config";
-import { Button, Input } from "@idcr/ui";
+import { Button, Input, PageHeader } from "@idcr/ui";
 import { requestPasswordReset } from "./actions";
 
 interface ResetRequestState {
@@ -34,10 +34,7 @@ export function ResetForm() {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-6">
-      <div className="flex flex-col gap-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader title={t("title")} description={t("subtitle")} align="center" />
 
       <form action={formAction} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">

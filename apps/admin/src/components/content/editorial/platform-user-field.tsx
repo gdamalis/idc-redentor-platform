@@ -5,7 +5,7 @@ import { Link2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { searchPlatformUsersAction } from "@src/app/[locale]/(app)/content/authors/actions";
 import { PickerDialog } from "@src/components/content/picker-dialog";
-import { Button, Field } from "@idcr/ui";
+import { Button, Field, Tooltip } from "@idcr/ui";
 import type { LinkedPlatformUser } from "@src/service/content/editorial/editorial-loaders.service";
 
 export interface PlatformUserFieldProps {
@@ -39,7 +39,9 @@ export function PlatformUserField({
   );
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
-  const [options, setOptions] = React.useState<readonly LinkedPlatformUser[]>([]);
+  const [options, setOptions] = React.useState<readonly LinkedPlatformUser[]>(
+    [],
+  );
   const [draftSelection, setDraftSelection] = React.useState<string[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
 
@@ -99,7 +101,7 @@ export function PlatformUserField({
         error={error}
       >
         {!canReadUsers ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-status-inactive-fg">
             <span className="truncate font-mono text-xs">
               {value
                 ? tEd("authors.userIdLinkedId", { id: value })
@@ -151,19 +153,21 @@ export function PlatformUserField({
                 >
                   {tEd("authors.userChange")}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-muted-foreground hover:text-destructive-text"
-                  aria-label={t("action.remove")}
-                  onClick={() => {
-                    setSelected(null);
-                    onChange(undefined);
-                  }}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
+                <Tooltip content={t("action.remove")}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground hover:text-destructive-text"
+                    aria-label={t("action.remove")}
+                    onClick={() => {
+                      setSelected(null);
+                      onChange(undefined);
+                    }}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                </Tooltip>
               </div>
             )}
           </div>

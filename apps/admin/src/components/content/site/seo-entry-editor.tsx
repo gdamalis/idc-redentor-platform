@@ -118,7 +118,13 @@ export function SeoEntryEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countSeoEntryMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const titleEs = values.title?.["es-AR"] ?? "";
         const titleVal = values.title?.[activeLocale] ?? "";
         const descEs = values.description?.["es-AR"] ?? "";
@@ -142,7 +148,9 @@ export function SeoEntryEditor({
               hint={
                 <span
                   data-testid="seo-title-char-count"
-                  className={titleOver ? "font-medium text-amber-600 dark:text-amber-400" : undefined}
+                  className={
+                    titleOver ? "font-medium text-warning-fg" : undefined
+                  }
                 >
                   {tSite(titleOver ? "seo.charCountOver" : "seo.charCount", {
                     count: titleLen,
@@ -191,7 +199,9 @@ export function SeoEntryEditor({
               hint={
                 <span
                   data-testid="seo-description-char-count"
-                  className={descOver ? "font-medium text-amber-600 dark:text-amber-400" : undefined}
+                  className={
+                    descOver ? "font-medium text-warning-fg" : undefined
+                  }
                 >
                   {tSite(descOver ? "seo.charCountOver" : "seo.charCount", {
                     count: descLen,

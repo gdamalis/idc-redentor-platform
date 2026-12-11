@@ -34,6 +34,8 @@ import {
   Button,
   ConfirmDialog,
   Notice,
+  PageHeader,
+  toast,
   type ActionMenuItem,
 } from "@idcr/ui";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog";
@@ -45,11 +47,7 @@ import { ErrorSummary, focusFieldByPath } from "./error-summary";
 import { InUseDialog } from "./in-use-dialog";
 import { LocaleTabs } from "./locale-tabs";
 import { PublishDialog } from "./publish-dialog";
-import {
-  NeedsReviewChip,
-  ProtectedChip,
-  StatusChip,
-} from "./status-chip";
+import { NeedsReviewChip, ProtectedChip, StatusChip } from "./status-chip";
 import { useEntryForm } from "./use-entry-form";
 
 type PendingMutation =
@@ -110,11 +108,9 @@ export function EntryEditor<TFields extends object>({
   const [isPublishing, setIsPublishing] = React.useState(false);
   const [isMutatingMenu, setIsMutatingMenu] = React.useState(false);
   const [lastSavedAt, setLastSavedAt] = React.useState<string | null>(null);
-  const [statusFeedback, setStatusFeedback] = React.useState<{
-    readonly variant: "success" | "warning" | "error";
-    readonly message: string;
-    readonly showRetryRevalidate?: boolean;
-  } | null>(null);
+  // Only the "site not refreshed yet" warning stays inline: it carries a Retry
+  // the editor must act on. Every other confirmation or failure is a toast.
+  const [revalidateFailed, setRevalidateFailed] = React.useState(false);
   const [validationContext, setValidationContext] = React.useState<
     "publish" | "draft"
   >("publish");
@@ -284,32 +280,17 @@ export function EntryEditor<TFields extends object>({
         setInUseList(failure.usedBy);
         return;
       }
-      if (failure.reason === "forbidden") {
-        setStatusFeedback({ variant: "error", message: t("errors.forbidden") });
-        return;
-      }
-      if (failure.reason === "not-found") {
-        setStatusFeedback({ variant: "error", message: t("errors.notFound") });
-        return;
-      }
-      if (failure.reason === "operation-not-allowed") {
-        setStatusFeedback({
-          variant: "error",
-          message: t("errors.operationNotAllowed"),
-        });
-        return;
-      }
-      if (failure.reason === "published-must-unpublish") {
-        setStatusFeedback({
-          variant: "error",
-          message: t("errors.publishedMustUnpublish"),
-        });
-        return;
-      }
-      setStatusFeedback({
-        variant: "error",
-        message: t("errors.genericAction"),
-      });
+      const failureTitle =
+        failure.reason === "forbidden"
+          ? t("errors.forbidden")
+          : failure.reason === "not-found"
+            ? t("errors.notFound")
+            : failure.reason === "operation-not-allowed"
+              ? t("errors.operationNotAllowed")
+              : failure.reason === "published-must-unpublish"
+                ? t("errors.publishedMustUnpublish")
+                : t("errors.genericAction");
+      toast({ title: failureTitle, variant: "destructive" });
     },
     [focusErrorSummary, form, t],
   );
@@ -334,7 +315,7 @@ export function EntryEditor<TFields extends object>({
       form.flushRecovery();
       const submittedValues = form.values;
       setIsSaving(true);
-      setStatusFeedback(null);
+      setRevalidateFailed(false);
 
       try {
         if (!docId) {
@@ -355,6 +336,7 @@ export function EntryEditor<TFields extends object>({
             submittedValues,
           );
           setLastSavedAt(formatShortTime(new Date(), panelLocale));
+          toast({ title: t("toast.draftSaved") });
           onAfterSave?.(created.doc);
           // Replace URL to canonical persisted id without triggering leave guard
           skipLeaveGuardRef.current = true;
@@ -383,6 +365,7 @@ export function EntryEditor<TFields extends object>({
         setStatus(saved.status);
         form.commitSaved(saved.doc.draft, saved.doc.revision, submittedValues);
         setLastSavedAt(formatShortTime(new Date(), panelLocale));
+        toast({ title: t("toast.draftSaved") });
         onAfterSave?.(saved.doc);
         return saved.doc;
       } finally {
@@ -398,6 +381,7 @@ export function EntryEditor<TFields extends object>({
       onAfterSave,
       panelLocale,
       router,
+      t,
     ],
   );
 
@@ -432,7 +416,7 @@ export function EntryEditor<TFields extends object>({
       form.flushRecovery();
       const submittedValues = form.values;
       setIsPublishing(true);
-      setStatusFeedback(null);
+      setRevalidateFailed(false);
 
       try {
         const wasNew = !docId;
@@ -456,7 +440,11 @@ export function EntryEditor<TFields extends object>({
           });
 
         if (!prepared.ok) {
-          if (prepared.reason === "invalid" && "savedDoc" in prepared && prepared.savedDoc) {
+          if (
+            prepared.reason === "invalid" &&
+            "savedDoc" in prepared &&
+            prepared.savedDoc
+          ) {
             setDocId(prepared.savedDoc._id);
             setDocMeta(prepared.savedDoc);
             if (prepared.savedStatus) setStatus(prepared.savedStatus);
@@ -548,15 +536,12 @@ export function EntryEditor<TFields extends object>({
         setDocMeta(published.doc);
         setStatus(published.status);
         form.commitSaved(published.doc.draft, published.doc.revision);
-        setStatusFeedback(
-          published.revalidated
-            ? { variant: "success", message: t("dialogs.publish.success") }
-            : {
-                variant: "warning",
-                message: t("dialogs.publish.revalidateFailed"),
-                showRetryRevalidate: true,
-              },
-        );
+        if (published.revalidated) {
+          setRevalidateFailed(false);
+          toast({ title: t("dialogs.publish.success") });
+        } else {
+          setRevalidateFailed(true);
+        }
       } finally {
         setIsPublishing(false);
       }
@@ -568,10 +553,8 @@ export function EntryEditor<TFields extends object>({
     if (!docId) return;
     const res = await retryRevalidationAction({ collection, docId });
     if (res.ok && res.revalidated) {
-      setStatusFeedback({
-        variant: "success",
-        message: t("dialogs.publish.revalidateRetried"),
-      });
+      setRevalidateFailed(false);
+      toast({ title: t("dialogs.publish.revalidateRetried") });
     }
   };
 
@@ -620,6 +603,7 @@ export function EntryEditor<TFields extends object>({
       setDocMeta(res.doc);
       setStatus(res.status);
       form.commitSaved(res.doc.draft, res.doc.revision);
+      toast({ title: t("toast.discarded") });
     } finally {
       setIsMutatingMenu(false);
     }
@@ -643,6 +627,7 @@ export function EntryEditor<TFields extends object>({
       setDocMeta(res.doc);
       setStatus(res.status);
       form.commitSaved(res.doc.draft, res.doc.revision);
+      toast({ title: t("toast.unpublished") });
     } finally {
       setIsMutatingMenu(false);
     }
@@ -675,6 +660,8 @@ export function EntryEditor<TFields extends object>({
       }
       form.clearRecovery();
       skipLeaveGuardRef.current = true;
+      // The toast store is global, so it is still on screen after the redirect.
+      toast({ title: t("toast.deleted") });
       router.push(backHref);
     } finally {
       setIsMutatingMenu(false);
@@ -755,9 +742,11 @@ export function EntryEditor<TFields extends object>({
     <div className="flex flex-col gap-5">
       {/* Sticky header & action bar (wireframes §3.3–3.4) */}
       <div className="sticky top-0 z-sticky -mx-6 border-b border-border bg-background/95 px-6 py-3 backdrop-blur-sm">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+        <PageHeader
+          size="compact"
+          title={entryTitle}
+          breadcrumb={
+            <>
               <Link
                 href={backHref}
                 className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -768,20 +757,25 @@ export function EntryEditor<TFields extends object>({
               <span className="text-muted-foreground/60" aria-hidden="true">
                 /
               </span>
-              <h1 className="truncate text-lg font-bold tracking-tight">
-                {entryTitle}
-              </h1>
+            </>
+          }
+          titleAddon={
+            <>
               <StatusChip status={status} label={t(`status.${status}`)} />
               {isProtected && <ProtectedChip label={t("chip.protected")} />}
               {needsReview && <NeedsReviewChip label={t("chip.needsReview")} />}
-            </div>
-
+            </>
+          }
+          description={
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span>
                 {docMeta
                   ? t("header.lastEdit", {
                       name: docMeta.updatedByLabel || docMeta.updatedBy,
-                      when: formatAdminTimestamp(docMeta.updatedAt, panelLocale),
+                      when: formatAdminTimestamp(
+                        docMeta.updatedAt,
+                        panelLocale,
+                      ),
                     })
                   : t("header.notSavedYet")}
               </span>
@@ -803,72 +797,70 @@ export function EntryEditor<TFields extends object>({
                 </a>
               )}
             </div>
-          </div>
+          }
+          actions={
+            <>
+              {lastSavedAt && (
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t("header.savedAt", { time: lastSavedAt })}
+                </span>
+              )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            {lastSavedAt && (
-              <span
-                role="status"
-                aria-live="polite"
-                className="text-xs text-muted-foreground"
-              >
-                {t("header.savedAt", { time: lastSavedAt })}
-              </span>
-            )}
+              {actionState.preview.visible && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actionState.preview.disabled}
+                  title={
+                    actionState.preview.disabled
+                      ? t("hint.previewNeedsContent")
+                      : undefined
+                  }
+                  onClick={() => void handlePreview()}
+                >
+                  <Eye className="size-4" aria-hidden="true" />
+                  <span>{t("action.preview")}</span>
+                </Button>
+              )}
 
-            {actionState.preview.visible && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={actionState.preview.disabled}
-                title={
-                  actionState.preview.disabled
-                    ? t("hint.previewNeedsContent")
-                    : undefined
-                }
-                onClick={() => void handlePreview()}
+                disabled={actionState.save.disabled}
+                onClick={() => void runSaveDraft(false)}
               >
-                <Eye className="size-4" aria-hidden="true" />
-                <span>{t("action.preview")}</span>
+                {isSaving ? t("action.saving") : t("action.saveDraft")}
               </Button>
-            )}
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={actionState.save.disabled}
-              onClick={() => void runSaveDraft(false)}
-            >
-              {isSaving ? t("action.saving") : t("action.saveDraft")}
-            </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={actionState.publish.disabled}
+                title={publishDisabledHint}
+                onClick={() => void runPreparePublish(false)}
+              >
+                {actionState.publish.showLock && (
+                  <Lock className="size-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {isPublishing
+                    ? t("action.publishing")
+                    : t(`action.${actionState.publish.labelKey}`)}
+                </span>
+              </Button>
 
-            <Button
-              type="button"
-              size="sm"
-              disabled={actionState.publish.disabled}
-              title={publishDisabledHint}
-              onClick={() => void runPreparePublish(false)}
-            >
-              {actionState.publish.showLock && (
-                <Lock className="size-3.5" aria-hidden="true" />
+              {actionState.menu.visible && (
+                <ActionMenu triggerLabel={t("action.more")} items={menuItems} />
               )}
-              <span>
-                {isPublishing
-                  ? t("action.publishing")
-                  : t(`action.${actionState.publish.labelKey}`)}
-              </span>
-            </Button>
-
-            {actionState.menu.visible && (
-              <ActionMenu
-                triggerLabel={t("action.more")}
-                items={menuItems}
-              />
-            )}
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {publishDisabledHint && (
           <p className="mt-2 text-xs text-muted-foreground">
@@ -926,23 +918,21 @@ export function EntryEditor<TFields extends object>({
           </Notice>
         )}
 
-        {statusFeedback && (
+        {revalidateFailed && (
           <Notice
-            variant={statusFeedback.variant}
+            variant="warning"
             actions={
-              statusFeedback.showRetryRevalidate ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleRetryRevalidate()}
-                >
-                  {t("action.retry")}
-                </Button>
-              ) : undefined
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleRetryRevalidate()}
+              >
+                {t("action.retry")}
+              </Button>
             }
           >
-            {statusFeedback.message}
+            {t("dialogs.publish.revalidateFailed")}
           </Notice>
         )}
 

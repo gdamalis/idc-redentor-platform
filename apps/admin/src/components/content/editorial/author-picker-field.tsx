@@ -9,7 +9,14 @@ import {
 } from "@src/app/[locale]/(app)/content/actions";
 import { PickerDialog } from "@src/components/content/picker-dialog";
 import { StatusChip } from "@src/components/content/status-chip";
-import { Avatar, AvatarFallback, AvatarImage, Button, Field } from "@idcr/ui";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  Button,
+  Field,
+  Tooltip,
+} from "@idcr/ui";
 import { buildPersonInitials } from "@src/service/content/editorial/editorial-rules";
 import type { AuthorSummary } from "@src/service/content/editorial/editorial-loaders.service";
 
@@ -39,7 +46,9 @@ export function AuthorPickerField({
   );
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
-  const [options, setOptions] = React.useState<readonly ContentPickerOption[]>([]);
+  const [options, setOptions] = React.useState<readonly ContentPickerOption[]>(
+    [],
+  );
   const [draftSelection, setDraftSelection] = React.useState<string[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
 
@@ -153,19 +162,21 @@ export function AuthorPickerField({
                 >
                   {tEd("posts.authorChange")}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-muted-foreground hover:text-destructive-text"
-                  aria-label={t("action.remove")}
-                  onClick={() => {
-                    setSelected(null);
-                    onChange(undefined);
-                  }}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
+                <Tooltip content={t("action.remove")}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground hover:text-destructive-text"
+                    aria-label={t("action.remove")}
+                    onClick={() => {
+                      setSelected(null);
+                      onChange(undefined);
+                    }}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                </Tooltip>
               </div>
             )}
           </div>

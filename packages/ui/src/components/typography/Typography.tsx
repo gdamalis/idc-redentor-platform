@@ -15,6 +15,7 @@ export interface TypographyProps {
     | "blockquote";
   readonly variant: TypographyVariant;
   readonly id?: string;
+  readonly title?: string;
   readonly className?: string;
   readonly children: React.ReactNode;
 }
@@ -80,12 +81,17 @@ export const Typography = ({
   className,
   variant,
   id,
+  title,
   children,
 }: TypographyProps) => {
   const Component = component;
 
   return (
-    <Component id={id} className={cn(VARIANT_STYLES[variant], className)}>
+    <Component
+      id={id}
+      title={title}
+      className={cn(VARIANT_STYLES[variant], className)}
+    >
       {children}
     </Component>
   );

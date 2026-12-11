@@ -2,9 +2,17 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowUp, FileAudio, FileText, ImageIcon, Plus, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  FileAudio,
+  FileText,
+  ImageIcon,
+  Plus,
+  X,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@idcr/ui";
+import { Button, Tooltip } from "@idcr/ui";
 import {
   formatDuration,
   formatFileSize,
@@ -158,11 +166,17 @@ export function MediaField({
             </div>
           ) : doc?.contentType.startsWith("audio/") ? (
             <div className="flex size-12 shrink-0 items-center justify-center rounded border border-border bg-muted">
-              <FileAudio className="size-6 text-muted-foreground" aria-hidden="true" />
+              <FileAudio
+                className="size-6 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           ) : (
             <div className="flex size-12 shrink-0 items-center justify-center rounded border border-border bg-muted">
-              <FileText className="size-6 text-muted-foreground" aria-hidden="true" />
+              <FileText
+                className="size-6 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           )}
 
@@ -338,7 +352,10 @@ export function MediaListField({
                   </div>
                 ) : (
                   <div className="flex size-12 shrink-0 items-center justify-center rounded border border-border bg-muted">
-                    <ImageIcon className="size-5 text-muted-foreground" aria-hidden="true" />
+                    <ImageIcon
+                      className="size-5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                   </div>
                 )}
 
@@ -355,35 +372,41 @@ export function MediaListField({
 
                 {!isLocked && (
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={idx === 0}
-                      aria-label={t("field.moveUp")}
-                      onClick={() => moveItem(idx, -1)}
-                    >
-                      <ArrowUp className="size-3.5" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={idx === values.length - 1}
-                      aria-label={t("field.moveDown")}
-                      onClick={() => moveItem(idx, 1)}
-                    >
-                      <ArrowDown className="size-3.5" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t("field.remove")}
-                      onClick={() => removeItem(idx)}
-                    >
-                      <X className="size-3.5" aria-hidden="true" />
-                    </Button>
+                    <Tooltip content={t("field.moveUp")}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={idx === 0}
+                        aria-label={t("field.moveUp")}
+                        onClick={() => moveItem(idx, -1)}
+                      >
+                        <ArrowUp className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content={t("field.moveDown")}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={idx === values.length - 1}
+                        aria-label={t("field.moveDown")}
+                        onClick={() => moveItem(idx, 1)}
+                      >
+                        <ArrowDown className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content={t("field.remove")}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("field.remove")}
+                        onClick={() => removeItem(idx)}
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
                   </div>
                 )}
               </li>

@@ -1,3 +1,4 @@
+import { PageHeader } from "@idcr/ui";
 import { getTranslations } from "next-intl/server";
 import { PermissionDenied } from "@src/components/rbac/permission-denied";
 import { requirePermission } from "@src/lib/rbac/require-permission";
@@ -48,13 +49,11 @@ export default async function UsersPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        {canManage && <InviteDialog roles={roleItems} />}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={canManage ? <InviteDialog roles={roleItems} /> : undefined}
+      />
 
       <UserTable users={userItems} roles={roleItems} canManage={canManage} />
     </div>

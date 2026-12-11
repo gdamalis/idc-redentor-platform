@@ -1,10 +1,13 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Plus, Search } from "lucide-react";
+import { ArrowLeft, Lock, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import {
   Button,
+  EmptyState,
   Input,
+  PageHeader,
+  Pagination,
   Select,
   SelectContent,
   SelectItem,
@@ -103,6 +106,7 @@ export async function ContentListView({
   emptyMessage,
 }: ContentListViewProps) {
   const t = await getTranslations("content");
+  const tCommon = await getTranslations("common");
   const hasFilters = Boolean(currentQuery.trim() || currentStatus.trim());
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -110,8 +114,10 @@ export async function ContentListView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <PageHeader
+        title={title}
+        description={subtitle}
+        breadcrumb={
           <Link
             href="/content"
             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -119,21 +125,18 @@ export async function ContentListView({
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{t("header.backToHub")}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          {subtitle && (
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
-          )}
-        </div>
-
-        {newHref && newLabel && (
-          <Button asChild className="w-full sm:w-auto">
-            <Link href={newHref}>
-              <Plus className="size-4" aria-hidden="true" />
-              <span>{newLabel}</span>
-            </Link>
-          </Button>
-        )}
-      </div>
+        }
+        actions={
+          newHref && newLabel ? (
+            <Button asChild className="w-full sm:w-auto">
+              <Link href={newHref}>
+                <Plus className="size-4" aria-hidden="true" />
+                <span>{newLabel}</span>
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {(enableSearch || enableStatusFilter) && (
         <form
@@ -164,15 +167,14 @@ export async function ContentListView({
               >
                 {t("lists.statusFilterLabel")}:
               </label>
-              <Select
-                name="status"
-                defaultValue={currentStatus || "__all__"}
-              >
+              <Select name="status" defaultValue={currentStatus || "__all__"}>
                 <SelectTrigger id="content-status-filter" className="sm:w-52">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all__">{t("lists.statusAll")}</SelectItem>
+                  <SelectItem value="__all__">
+                    {t("lists.statusAll")}
+                  </SelectItem>
                   <SelectItem value="draft">{t("status.draft")}</SelectItem>
                   <SelectItem value="changed">{t("status.changed")}</SelectItem>
                   <SelectItem value="published">
@@ -197,26 +199,26 @@ export async function ContentListView({
       )}
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-6 py-12 text-center">
-          <p className="max-w-md text-sm text-muted-foreground">
-            {hasFilters ? t("lists.empty.filtered") : emptyMessage}
-          </p>
-          {hasFilters ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={baseHref}>{t("action.clearFilters")}</Link>
-            </Button>
-          ) : (
-            newHref &&
-            newLabel && (
-              <Button asChild size="sm">
-                <Link href={newHref}>
-                  <Plus className="size-4" aria-hidden="true" />
-                  <span>{newLabel}</span>
-                </Link>
+        <EmptyState
+          description={hasFilters ? t("lists.empty.filtered") : emptyMessage}
+          action={
+            hasFilters ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={baseHref}>{t("action.clearFilters")}</Link>
               </Button>
+            ) : (
+              newHref &&
+              newLabel && (
+                <Button asChild size="sm">
+                  <Link href={newHref}>
+                    <Plus className="size-4" aria-hidden="true" />
+                    <span>{newLabel}</span>
+                  </Link>
+                </Button>
+              )
             )
-          )}
-        </div>
+          }
+        />
       ) : (
         <>
           {/* Desktop table (>= md) */}
@@ -271,7 +273,9 @@ export async function ContentListView({
                                 <ProtectedChip label={t("chip.protected")} />
                               )}
                               {row.isNeedsReview && (
-                                <NeedsReviewChip label={t("chip.needsReview")} />
+                                <NeedsReviewChip
+                                  label={t("chip.needsReview")}
+                                />
                               )}
                             </div>
                           </TableCell>
@@ -361,58 +365,25 @@ export async function ContentListView({
           {/* Pagination */}
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground sm:flex-row">
             <span>{t("lists.showingRange", { from, to, total })}</span>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  asChild={page > 1}
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                >
-                  {page > 1 ? (
-                    <Link
-                      href={buildPageHref(baseHref, {
-                        q: currentQuery,
-                        status: currentStatus,
-                        page: page - 1,
-                      })}
-                    >
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </Link>
-                  ) : (
-                    <>
-                      <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>{t("action.previous")}</span>
-                    </>
-                  )}
-                </Button>
-                <Button
-                  asChild={page < totalPages}
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                >
-                  {page < totalPages ? (
-                    <Link
-                      href={buildPageHref(baseHref, {
-                        q: currentQuery,
-                        status: currentStatus,
-                        page: page + 1,
-                      })}
-                    >
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <>
-                      <span>{t("action.next")}</span>
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              linkComponent={Link}
+              getPageHref={(n) =>
+                buildPageHref(baseHref, {
+                  q: currentQuery,
+                  status: currentStatus,
+                  page: n,
+                })
+              }
+              labels={{
+                navigation: tCommon("pagination.navigation"),
+                previous: tCommon("pagination.previous"),
+                next: tCommon("pagination.next"),
+                page: (n) => tCommon("pagination.page", { page: n }),
+              }}
+              className="w-auto"
+            />
           </div>
         </>
       )}

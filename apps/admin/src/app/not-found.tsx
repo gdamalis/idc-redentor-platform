@@ -1,4 +1,4 @@
-import { LOGO } from "@idcr/ui";
+import { Button, LOGO, PageHeader } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
 import { ThemeProvider } from "@idcr/ui/theme";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -36,20 +36,18 @@ export default async function NotFound() {
                   priority
                 />
               </div>
-              <h1 className="mb-4 text-4xl font-bold text-foreground">
-                {t("title")}
-              </h1>
-              <p className="mb-8 text-lg text-muted-foreground">
-                {t("description")}
-              </p>
+              <PageHeader
+                title={t("title")}
+                description={t("description")}
+                align="center"
+                className="mb-8"
+              />
               <div className="flex flex-col justify-center gap-4 sm:flex-row">
-                <Link
-                  key={locale}
-                  href={`/${locale}`}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary"
-                >
-                  {t("backToHome")}
-                </Link>
+                <Button asChild>
+                  <Link key={locale} href={`/${locale}`}>
+                    {t("backToHome")}
+                  </Link>
+                </Button>
               </div>
             </div>
           </div>

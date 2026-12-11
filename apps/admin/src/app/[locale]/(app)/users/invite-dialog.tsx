@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -13,11 +13,12 @@ import {
   DialogTrigger,
   Button,
   Input,
+  Notice,
 } from "@idcr/ui";
 import { inviteUserAction } from "./actions";
 import type { InviteUserResult } from "./actions";
-import { useUsersRbacErrorMessage } from "../roles/rbac-error-message";
-import type { ActionResult } from "@src/service/types";
+import { useToastingAction } from "@src/components/feedback/use-toasting-action";
+import { useRbacErrorResolver, useUsersRbacErrorMessage } from "../roles/rbac-error-message";
 
 export interface InviteDialogRole {
   readonly id: string;
@@ -89,13 +90,22 @@ interface InviteFormProps {
 function InviteForm({ roles }: InviteFormProps) {
   const t = useTranslations("users.invite");
   const tSystem = useTranslations("roles.system");
-  const [state, formAction, isPending] = useActionState<
-    ActionResult<InviteUserResult> | undefined,
-    FormData
-  >(inviteUserAction, undefined);
-  const errorMessage = useUsersRbacErrorMessage(state);
+  // The result is a toast (the dialog stays open as before, so a retry is one
+  // click). `invalid` stays inline: typed fields the invitee's admin fixes.
+  const [state, formAction, isPending] = useToastingAction<InviteUserResult>(inviteUserAction, {
+    success: (outcome) =>
+      outcome.emailSent
+        ? outcome.refreshed
+          ? t("resentSuccess")
+          : t("sentSuccess")
+        : { title: t("deliveryFailed"), variant: "destructive" },
+    errorMessage: useRbacErrorResolver("users"),
+    inlineReasons: ["invalid"],
+  });
+  const inlineMessage = useUsersRbacErrorMessage(
+    state?.ok === false && state.reason === "invalid" ? state : undefined,
+  );
   const fieldErrors = state?.ok === false ? state.fieldErrors : undefined;
-  const outcome = state?.ok ? state.data : undefined;
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -133,31 +143,7 @@ function InviteForm({ roles }: InviteFormProps) {
         )}
       </fieldset>
 
-      {errorMessage && (
-        <span role="alert" className="text-xs text-destructive-text">
-          {errorMessage}
-        </span>
-      )}
-
-      {/* Not a silent success: a saved-but-undelivered invite gets a
-          warning (assertive `role="alert"`), never the same quiet
-          confirmation as a delivered one. */}
-      {!isPending && outcome && (
-        <span
-          role={outcome.emailSent ? "status" : "alert"}
-          className={
-            outcome.emailSent
-              ? "text-xs text-emerald-600 dark:text-emerald-400"
-              : "text-xs text-amber-600 dark:text-amber-400"
-          }
-        >
-          {outcome.emailSent
-            ? outcome.refreshed
-              ? t("resentSuccess")
-              : t("sentSuccess")
-            : t("deliveryFailed")}
-        </span>
-      )}
+      {inlineMessage && <Notice variant="error">{inlineMessage}</Notice>}
 
       <DialogFooter>
         <DialogClose asChild>

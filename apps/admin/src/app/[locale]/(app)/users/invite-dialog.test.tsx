@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Toaster } from "@idcr/ui";
+import { resetToasts } from "@src/test-utils/toasts";
 
 // next-intl requires a locale/translation context; echo back
 // `${namespace}.${key}` so assertions can target the exact message key
@@ -22,9 +24,18 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+afterEach(() => {
+  resetToasts();
+});
+
 async function openAndSubmit() {
   const user = userEvent.setup();
-  render(<InviteDialog roles={ROLES} />);
+  render(
+    <>
+      <InviteDialog roles={ROLES} />
+      <Toaster />
+    </>,
+  );
 
   await user.click(screen.getByRole("button", { name: "users.invite.trigger" }));
   await user.type(screen.getByLabelText("users.invite.emailLabel"), "new@idcr.org");
@@ -53,7 +64,7 @@ describe("InviteDialog — ICR-128 P1 outcome messaging", () => {
     await openAndSubmit();
 
     const message = await screen.findByText("users.invite.sentSuccess");
-    expect(message).toHaveAttribute("role", "status");
+    expect(message.closest("li")?.className).not.toContain("bg-destructive");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -68,7 +79,7 @@ describe("InviteDialog — ICR-128 P1 outcome messaging", () => {
     expect(await screen.findByText("users.invite.resentSuccess")).toBeInTheDocument();
   });
 
-  it("shows an assertive warning — not a silent success — when the invite was saved but not delivered, and keeps the dialog open for a retry", async () => {
+  it("raises a destructive toast — not a silent success — when the invite was saved but not delivered, and keeps the dialog open for a retry", async () => {
     inviteUserAction.mockResolvedValueOnce({
       ok: true,
       data: { emailSent: false, refreshed: false },
@@ -77,8 +88,27 @@ describe("InviteDialog — ICR-128 P1 outcome messaging", () => {
     await openAndSubmit();
 
     const warning = await screen.findByText("users.invite.deliveryFailed");
-    expect(warning).toHaveAttribute("role", "alert");
+    expect(warning.closest("li")?.className).toContain("bg-destructive");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("raises a destructive toast for a refusal the admin cannot fix in the form", async () => {
+    inviteUserAction.mockResolvedValueOnce({ ok: false, reason: "forbidden" });
+
+    await openAndSubmit();
+
+    const toastText = await screen.findByText("rbac.errors.forbidden");
+    expect(toastText.closest("li")?.className).toContain("bg-destructive");
+  });
+
+  it("keeps an invalid refusal inline as an error notice, with no toast", async () => {
+    inviteUserAction.mockResolvedValueOnce({ ok: false, reason: "invalid" });
+
+    await openAndSubmit();
+
+    const notice = await screen.findByText("rbac.errors.invalid");
+    expect(notice.closest("li")).toBeNull();
+    expect(screen.getByRole("dialog")).toContainElement(notice);
   });
 });
 
@@ -90,7 +120,20 @@ describe("InviteDialog — ICR-128 P1 outcome messaging", () => {
  * see a warning that actually refers to a different person.
  */
 describe("InviteDialog — ICR-128 P2 fix: no stale outcome on reopen", () => {
-  it("shows no success text and no warning when the dialog is closed and reopened", async () => {
+  it("shows no inline notice when the dialog is closed and reopened after a refusal", async () => {
+    inviteUserAction.mockResolvedValueOnce({ ok: false, reason: "invalid" });
+
+    const user = await openAndSubmit();
+    await screen.findByText("rbac.errors.invalid");
+
+    await user.click(screen.getByRole("button", { name: "users.invite.cancel" }));
+    await user.click(screen.getByRole("button", { name: "users.invite.trigger" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByText("rbac.errors.invalid")).not.toBeInTheDocument();
+  });
+
+  it("starts the reopened form clean after a delivery failure (the toast is the only trace)", async () => {
     inviteUserAction.mockResolvedValueOnce({
       ok: true,
       data: { emailSent: false, refreshed: false },
@@ -103,8 +146,7 @@ describe("InviteDialog — ICR-128 P2 fix: no stale outcome on reopen", () => {
     await user.click(screen.getByRole("button", { name: "users.invite.trigger" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.queryByText("users.invite.deliveryFailed")).not.toBeInTheDocument();
-    expect(screen.queryByText("users.invite.sentSuccess")).not.toBeInTheDocument();
-    expect(screen.queryByText("users.invite.resentSuccess")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("users.invite.emailLabel")).toHaveValue("");
+    expect(screen.getByRole("dialog").querySelector('[role="alert"]')).toBeNull();
   });
 });

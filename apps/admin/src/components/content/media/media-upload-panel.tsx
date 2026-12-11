@@ -2,18 +2,17 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { FileAudio, FileText, Upload, X, RefreshCw, CheckCircle2 } from "lucide-react";
+import {
+  FileAudio,
+  FileText,
+  Upload,
+  X,
+  RefreshCw,
+  CheckCircle2,
+} from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  cn,
-  Button,
-  Checkbox,
-  Field,
-  Input,
-  Notice,
-  Textarea,
-} from "@idcr/ui";
+import { cn, Button, Checkbox, Field, Input, Notice, Textarea } from "@idcr/ui";
 import {
   MEDIA_KINDS,
   filenameStemToDefaultTitle,
@@ -188,10 +187,15 @@ export function MediaUploadPanel({
     try {
       const [sha256, dims, durationSeconds] = await Promise.all([
         computeFileSha256(file),
-        kind === "image" ? readImageDimensions(file) : Promise.resolve(undefined),
+        kind === "image"
+          ? readImageDimensions(file)
+          : Promise.resolve(undefined),
         kind === "audio" ? readAudioDuration(file) : Promise.resolve(undefined),
       ]);
-      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+      if (
+        controller.signal.aborted ||
+        abortControllerRef.current !== controller
+      ) {
         return;
       }
 
@@ -201,7 +205,10 @@ export function MediaUploadPanel({
         size: file.size,
         sha256,
       });
-      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+      if (
+        controller.signal.aborted ||
+        abortControllerRef.current !== controller
+      ) {
         return;
       }
 
@@ -254,7 +261,10 @@ export function MediaUploadPanel({
         },
       });
 
-      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+      if (
+        controller.signal.aborted ||
+        abortControllerRef.current !== controller
+      ) {
         return;
       }
 
@@ -415,11 +425,17 @@ export function MediaUploadPanel({
             </div>
           ) : existing.contentType.startsWith("audio/") ? (
             <div className="flex size-16 shrink-0 items-center justify-center rounded border border-border bg-muted">
-              <FileAudio className="size-7 text-muted-foreground" aria-hidden="true" />
+              <FileAudio
+                className="size-7 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           ) : (
             <div className="flex size-16 shrink-0 items-center justify-center rounded border border-border bg-muted">
-              <FileText className="size-7 text-muted-foreground" aria-hidden="true" />
+              <FileText
+                className="size-7 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           )}
 
@@ -437,7 +453,7 @@ export function MediaUploadPanel({
                 : ""}
             </p>
             {!selectable && (
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+              <p className="text-xs font-medium text-warning-fg">
                 {t("picker.missingDescriptionHint")}
               </p>
             )}
@@ -483,11 +499,17 @@ export function MediaUploadPanel({
             </div>
           ) : stage.contentType.startsWith("audio/") ? (
             <div className="flex size-16 shrink-0 items-center justify-center rounded border border-border bg-muted">
-              <FileAudio className="size-7 text-muted-foreground" aria-hidden="true" />
+              <FileAudio
+                className="size-7 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           ) : (
             <div className="flex size-16 shrink-0 items-center justify-center rounded border border-border bg-muted">
-              <FileText className="size-7 text-muted-foreground" aria-hidden="true" />
+              <FileText
+                className="size-7 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           )}
 

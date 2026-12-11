@@ -5,9 +5,8 @@
     "uploadButton": "Upload file",
     "searchPlaceholder": "Search by name or filename…",
     "showingCount": "Showing {from}–{to} of {total}",
-    "previous": "Previous",
-    "next": "Next",
     "filters": {
+      "label": "Filter by file type",
       "all": "All",
       "image": "Images",
       "audio": "Audio",
@@ -33,6 +32,7 @@
     "titleAudio": "Choose audio",
     "titlePdf": "Choose PDF",
     "titleAny": "Choose file",
+    "tabsLabel": "File source",
     "tabLibrary": "Library",
     "tabUpload": "Upload",
     "searchPlaceholder": "Search by name…",
@@ -109,7 +109,8 @@
     "duration": "Duration: {duration}",
     "deleteTitle": "Delete \"{name}\"?",
     "deleteBody": "It will be permanently removed from the library and file storage. This can't be undone.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "deleted": "File deleted."
   },
   "errors": {
     "unsupportedType": "File format not allowed. Check the accepted file types.",

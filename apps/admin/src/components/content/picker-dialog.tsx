@@ -3,12 +3,13 @@
 import * as React from "react";
 import { Check, Search } from "lucide-react";
 import {
-  cn,
   Button,
+  cn,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  EmptyState,
   Input,
 } from "@idcr/ui";
 
@@ -137,9 +138,7 @@ export function PickerDialog<T>({
                   …
                 </div>
               ) : items.length === 0 ? (
-                <div className="py-10 text-center text-sm text-muted-foreground">
-                  {emptyMessage}
-                </div>
+                <EmptyState size="sm" description={emptyMessage} />
               ) : (
                 <div
                   className={cn(

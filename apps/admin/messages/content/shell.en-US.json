@@ -101,8 +101,6 @@
     "confirm": "Confirm",
     "retry": "Try again",
     "clearFilters": "Clear filters",
-    "previous": "Previous",
-    "next": "Next",
     "loadMore": "Load more",
     "add": "Add",
     "remove": "Remove",
@@ -368,6 +366,7 @@
   },
   "verses": {
     "pickerTitle": "Choose a Bible verse",
+    "tabsLabel": "Verse source",
     "tabSearch": "Search existing",
     "tabCreate": "Create new verse",
     "searchPlaceholder": "Search (e.g. John 3:16, Juan 3, RVR1960)…",
@@ -393,5 +392,11 @@
     "empty": "No items to show.",
     "confirm": "Select",
     "selectedCount": "{count, plural, one {1 selected} other {# selected}}"
+  },
+  "toast": {
+    "draftSaved": "Draft saved.",
+    "discarded": "Changes discarded.",
+    "unpublished": "Entry unpublished.",
+    "deleted": "Entry deleted."
   }
 }
