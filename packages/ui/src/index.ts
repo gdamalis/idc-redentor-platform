@@ -183,3 +183,17 @@ export type { SectionHeaderProps } from "./components/section-header";
 
 export { Spinner } from "./components/spinner";
 export type { SpinnerProps } from "./components/spinner";
+
+export {
+  Toast,
+  ToastProvider,
+  ToastViewport,
+  ToastTitle,
+  ToastDescription,
+  ToastClose,
+  ToastAction,
+  Toaster,
+  useToast,
+  toast,
+} from "./components/toast";
+export type { ToastProps, ToastActionElement } from "./components/toast";
