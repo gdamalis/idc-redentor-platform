@@ -9,20 +9,7 @@ import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import { StatusChip } from "@src/components/content/status-chip";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Button,
-  Input,
-  PageHeader,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@idcr/ui";
+import { Avatar, AvatarFallback, AvatarImage, Button, EmptyState, Input, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@idcr/ui";
 import { buildPersonInitials } from "@src/service/content/editorial/editorial-rules";
 
 export interface AuthorListRow {
@@ -145,25 +132,27 @@ export async function AuthorsListView({
       </form>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-6 py-12 text-center">
-          <p className="max-w-md text-sm text-muted-foreground">
-            {hasFilters ? t("lists.empty.filtered") : t("lists.empty.authors")}
-          </p>
-          {hasFilters ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/content/authors">{t("action.clearFilters")}</Link>
-            </Button>
-          ) : (
-            newHref && (
-              <Button asChild size="sm">
-                <Link href={newHref}>
-                  <Plus className="size-4" aria-hidden="true" />
-                  <span>{t("action.new.authors")}</span>
-                </Link>
+        <EmptyState
+          description={
+            hasFilters ? t("lists.empty.filtered") : t("lists.empty.authors")
+          }
+          action={
+            hasFilters ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/content/authors">{t("action.clearFilters")}</Link>
               </Button>
+            ) : (
+              newHref && (
+                <Button asChild size="sm">
+                  <Link href={newHref}>
+                    <Plus className="size-4" aria-hidden="true" />
+                    <span>{t("action.new.authors")}</span>
+                  </Link>
+                </Button>
+              )
             )
-          )}
-        </div>
+          }
+        />
       ) : (
         <>
           <div className="hidden overflow-x-auto rounded-md border border-border md:block">

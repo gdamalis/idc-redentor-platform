@@ -194,6 +194,24 @@ describe("Shared UI & content primitives (Checkpoint 2)", () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
+  it("renders the shared EmptyState when SortableList has no items and an emptyMessage", () => {
+    const { container } = render(
+      <SortableList
+        items={[]}
+        getKey={(x: string) => x}
+        onChange={() => {}}
+        emptyMessage="Todavía no hay puntos"
+        moveUpLabel="Subir"
+        moveDownLabel="Bajar"
+        removeLabel="Quitar"
+        renderItem={(x) => <span>{x}</span>}
+      />,
+    );
+    const empty = container.querySelector('[data-slot="empty-state"]');
+    expect(empty).not.toBeNull();
+    expect(empty).toHaveTextContent("Todavía no hay puntos");
+  });
+
   it("supports single-choice selection and confirm in PickerDialog", async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

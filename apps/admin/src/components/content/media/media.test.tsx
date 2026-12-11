@@ -724,6 +724,26 @@ describe("MediaLibraryView (AC5, AC7)", () => {
     });
   });
 
+  it("shows the shared EmptyState with a clear-filters action when a filter has no hits", () => {
+    const { container } = renderIntl(
+      <MediaLibraryView
+        initialItems={[]}
+        total={0}
+        page={1}
+        pageSize={24}
+        currentKind="image"
+        currentUnused={false}
+        currentQuery=""
+        canManageMedia
+      />,
+      "es-AR",
+    );
+    const empty = container.querySelector('[data-slot="empty-state"]');
+    expect(empty).not.toBeNull();
+    expect(empty).toHaveTextContent("No encontramos archivos con esos filtros.");
+    expect(screen.getByRole("link", { name: "Limpiar filtros" })).toBeDefined();
+  });
+
   it("deletes unused media after confirmation", async () => {
     const user = userEvent.setup();
     mockGetMediaUsagesAction.mockResolvedValue({ ok: true, usedBy: [] });

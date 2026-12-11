@@ -17,12 +17,7 @@ import type {
   SerializedContentDoc,
 } from "@src/app/[locale]/(app)/content/actions";
 import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/actions";
-import {
-  Field,
-  Input,
-  Notice,
-  Textarea,
-} from "@idcr/ui";
+import { EmptyState, Field, Input, Notice, Textarea } from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type { EntryEditorPermissions } from "@src/components/content/entry-editor-types";
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
@@ -134,9 +129,10 @@ export function ContactFormEditor({
   const tContent = useTranslations("content");
   const tSite = useTranslations("contentSite");
 
-  const [versesById, setVersesById] = React.useState<
-    Readonly<Record<string, BibleVersePickerItem>>
-  >(initialVersesById);
+  const [versesById, setVersesById] =
+    React.useState<Readonly<Record<string, BibleVersePickerItem>>>(
+      initialVersesById,
+    );
 
   const customFieldErrorMap = React.useMemo(
     () =>
@@ -177,7 +173,13 @@ export function ContactFormEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countContactFormMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const titleEs = values.title?.["es-AR"] ?? "";
         const titleVal = values.title?.[activeLocale] ?? "";
         const descEs = values.description?.["es-AR"] ?? "";
@@ -392,9 +394,10 @@ export function ContactFormEditor({
               </div>
 
               {fields.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {tSite("contactForm.emptyFields")}
-                </p>
+                <EmptyState
+                  size="sm"
+                  description={tSite("contactForm.emptyFields")}
+                />
               ) : (
                 <ol className="space-y-4">
                   {fields.map((field, idx) => {

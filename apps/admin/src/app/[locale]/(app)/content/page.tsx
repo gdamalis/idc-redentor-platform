@@ -1,4 +1,4 @@
-import { PageHeader } from "@idcr/ui";
+import { EmptyState, PageHeader } from "@idcr/ui";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus, PostFields, SermonFields } from "@idcr/content";
@@ -128,9 +128,7 @@ export default async function ContentHubPage({
           {t("hub.groups.needsReview")}
         </h2>
         {topReview.length === 0 ? (
-          <p className="rounded-md border border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-            {t("hub.groups.needsReviewEmpty")}
-          </p>
+          <EmptyState size="sm" description={t("hub.groups.needsReviewEmpty")} />
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border bg-background">
             {topReview.map((item) => (

@@ -14,21 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  Button,
-  Checkbox,
-  cn,
-  ConfirmDialog,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  Input,
-  Notice,
-  PageHeader,
-  Textarea,
-} from "@idcr/ui";
+import { Button, Checkbox, cn, ConfirmDialog, Dialog, DialogContent, DialogHeader, DialogTitle, EmptyState, Field, Input, Notice, PageHeader, Textarea } from "@idcr/ui";
 import { Link, useRouter } from "@src/i18n/routing";
 import { InUseDialog } from "@src/components/content/in-use-dialog";
 import { StatusChip } from "@src/components/content/status-chip";
@@ -401,20 +387,22 @@ export function MediaLibraryView({
 
       {/* Grid / Empty States */}
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-14 text-center">
-          <p className="text-sm text-muted-foreground">
-            {currentUnused && !currentKind && !currentQuery
+        <EmptyState
+          description={
+            currentUnused && !currentKind && !currentQuery
               ? t("library.empty.unused")
               : hasFilters
                 ? t("library.empty.filtered")
-                : t("library.empty.all")}
-          </p>
-          {hasFilters && (
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/content/media">{t("library.filters.clear")}</Link>
-            </Button>
-          )}
-        </div>
+                : t("library.empty.all")
+          }
+          action={
+            hasFilters ? (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/content/media">{t("library.filters.clear")}</Link>
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {items.map((doc) => {
@@ -781,9 +769,7 @@ export function MediaLibraryView({
                     {t("details.usedInLoading")}
                   </p>
                 ) : usages.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t("details.usedInEmpty")}
-                  </p>
+                  <EmptyState size="sm" description={t("details.usedInEmpty")} />
                 ) : (
                   <ul className="space-y-1.5">
                     {usages.map((usage) => {

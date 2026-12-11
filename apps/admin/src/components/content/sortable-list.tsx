@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { cn, Button } from "@idcr/ui";
+import { Button, cn, EmptyState } from "@idcr/ui";
 
 export interface SortableListProps<T> {
   readonly items: readonly T[];
@@ -60,7 +60,7 @@ export function SortableList<T>({
   return (
     <div className={cn("space-y-2", className)}>
       {items.length === 0 && emptyMessage && (
-        <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+        <EmptyState size="sm" description={emptyMessage} />
       )}
 
       {items.length > 0 && (

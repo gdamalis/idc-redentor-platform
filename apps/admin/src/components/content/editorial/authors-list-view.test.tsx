@@ -122,8 +122,9 @@ describe("AuthorsListView (C3)", () => {
       total: 0,
       rows: [],
     });
-    render(ui);
+    const { container } = render(ui);
 
+    expect(container.querySelector('[data-slot="empty-state"]')).not.toBeNull();
     expect(
       screen.queryByRole("link", { name: /Nueva persona/i }),
     ).not.toBeInTheDocument();

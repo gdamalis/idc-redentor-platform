@@ -9,22 +9,7 @@ import {
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
-import {
-  Button,
-  Input,
-  PageHeader,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@idcr/ui";
+import { Button, EmptyState, Input, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@idcr/ui";
 import {
   MissingEnChip,
   NeedsReviewChip,
@@ -203,26 +188,26 @@ export async function ContentListView({
       )}
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-6 py-12 text-center">
-          <p className="max-w-md text-sm text-muted-foreground">
-            {hasFilters ? t("lists.empty.filtered") : emptyMessage}
-          </p>
-          {hasFilters ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={baseHref}>{t("action.clearFilters")}</Link>
-            </Button>
-          ) : (
-            newHref &&
-            newLabel && (
-              <Button asChild size="sm">
-                <Link href={newHref}>
-                  <Plus className="size-4" aria-hidden="true" />
-                  <span>{newLabel}</span>
-                </Link>
+        <EmptyState
+          description={hasFilters ? t("lists.empty.filtered") : emptyMessage}
+          action={
+            hasFilters ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={baseHref}>{t("action.clearFilters")}</Link>
               </Button>
+            ) : (
+              newHref &&
+              newLabel && (
+                <Button asChild size="sm">
+                  <Link href={newHref}>
+                    <Plus className="size-4" aria-hidden="true" />
+                    <span>{newLabel}</span>
+                  </Link>
+                </Button>
+              )
             )
-          )}
-        </div>
+          }
+        />
       ) : (
         <>
           {/* Desktop table (>= md) */}
