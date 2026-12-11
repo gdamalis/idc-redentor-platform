@@ -15,6 +15,8 @@ const SELF = path.resolve(__filename);
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
 const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
+const ARBITRARY_FONT_SIZE =
+  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 
 function sourceFiles(dir: string): string[] {
@@ -63,5 +65,21 @@ describe("admin design-token usage (ICR-240)", () => {
   it("scans @idcr/ui with Tailwind v4 @source", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toContain(SOURCE_LINE);
+  });
+});
+
+describe("admin type scale (ICR-247)", () => {
+  it("uses no arbitrary font size; sizes are type-scale steps like text-2xs", () => {
+    const hits = sourceFiles(SRC_DIR).flatMap((f) =>
+      matchesIn(f, ARBITRARY_FONT_SIZE),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("does not declare @radix-ui/react-toast (only @idcr/ui does)", () => {
+    const pkg = JSON.parse(
+      readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
+    ) as { dependencies?: Record<string, string> };
+    expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeUndefined();
   });
 });

@@ -13,13 +13,17 @@ const COMPONENTS_DIR = path.join(__dirname, "components");
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
 const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
+const ARBITRARY_FONT_SIZE =
+  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
 const USE_CLIENT_DIRECTIVE = /^\s*["']use client["'];?/m;
 
 function componentDirs(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((entry) => {
     const abs = path.join(dir, entry);
-    return statSync(abs).isDirectory() && existsSync(path.join(abs, "index.ts"));
+    return (
+      statSync(abs).isDirectory() && existsSync(path.join(abs, "index.ts"))
+    );
   });
 }
 
@@ -50,8 +54,8 @@ function matchesIn(file: string, re: RegExp): string[] {
 }
 
 describe("@idcr/ui design-token invariants", () => {
-  it("ships all 20 primitive directories", () => {
-    expect(componentDirs(COMPONENTS_DIR).length).toBeGreaterThanOrEqual(20);
+  it("ships all 26 primitive directories", () => {
+    expect(componentDirs(COMPONENTS_DIR).length).toBeGreaterThanOrEqual(26);
   });
 
   it("never uses text-destructive as foreground text", () => {
@@ -76,6 +80,12 @@ describe("@idcr/ui design-token invariants", () => {
       path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
       path.join(COMPONENTS_DIR, "pagination/Pagination.tsx"),
       path.join(COMPONENTS_DIR, "sidebar/Sidebar.tsx"),
+      // ICR-247: stateless primitives stay importable from server components.
+      path.join(COMPONENTS_DIR, "typography/Typography.tsx"),
+      path.join(COMPONENTS_DIR, "divider/Divider.tsx"),
+      path.join(COMPONENTS_DIR, "container/Container.tsx"),
+      path.join(COMPONENTS_DIR, "section-header/SectionHeader.tsx"),
+      path.join(COMPONENTS_DIR, "spinner/Spinner.tsx"),
     ];
     for (const filePath of rscFiles) {
       expect(existsSync(filePath), filePath).toBe(true);
@@ -90,5 +100,39 @@ describe("@idcr/ui design-token invariants", () => {
       sideEffects?: unknown;
     };
     expect(pkg.sideEffects).toEqual(["./src/tokens.css"]);
+  });
+
+  it("marks the toast store and its renderers as client modules", () => {
+    for (const rel of [
+      "toast/Toast.tsx",
+      "toast/Toaster.tsx",
+      "toast/use-toast.ts",
+    ]) {
+      const filePath = path.join(COMPONENTS_DIR, rel);
+      expect(existsSync(filePath), rel).toBe(true);
+      expect(readFileSync(filePath, "utf8"), rel).toMatch(USE_CLIENT_DIRECTIVE);
+    }
+  });
+
+  it("keeps next-intl out of the package: callers pass localized text", () => {
+    const hits = componentSourceFiles(COMPONENTS_DIR).flatMap((f) =>
+      matchesIn(f, /from\s+["']next-intl[^"']*["']/g),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("uses no arbitrary font size; every size is a named type-scale step", () => {
+    const files = componentSourceFiles(__dirname);
+    expect(files.length).toBeGreaterThan(0);
+    const hits = files.flatMap((f) => matchesIn(f, ARBITRARY_FONT_SIZE));
+    expect(hits).toEqual([]);
+  });
+
+  it("declares @radix-ui/react-toast, the only workspace package that does", () => {
+    const pkgPath = path.join(__dirname, "../package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+      dependencies?: Record<string, string>;
+    };
+    expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeDefined();
   });
 });

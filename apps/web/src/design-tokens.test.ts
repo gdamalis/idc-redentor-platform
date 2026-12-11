@@ -23,11 +23,18 @@ const RAW_PALETTE_CLASS =
   /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}(?:\/[0-9]+)?(?![\w-])/g;
 const UNDEFINED_PRIMARY_UTILITY =
   /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via)-primary-(?:light|navy)(?:\/[0-9]+)?(?![\w-])/g;
+const ARBITRARY_FONT_SIZE =
+  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
+const RETIRED_UI_IMPORT =
+  /@src\/components\/ui\/(?:typography|toast|toaster|loading-spinner|container|divider|section-header)|@src\/hooks\/use-toast/g;
 const LEGACY_IMPORT =
   /from\s+["'](?:@headlessui\/react|@heroicons\/react(?:\/[^"']*)?|sonner)["']/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 
-function sourceFiles(dir: string, options?: { excludeTests?: boolean }): string[] {
+function sourceFiles(
+  dir: string,
+  options?: { excludeTests?: boolean },
+): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
     const abs = path.join(dir, entry);
@@ -111,7 +118,9 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
         .split("\n")
         .forEach((line, i) => {
           for (const m of line.matchAll(LEGACY_IMPORT)) {
-            legacyHits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
+            legacyHits.push(
+              `${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`,
+            );
           }
         });
     }
@@ -132,6 +141,9 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       "@heroicons/react",
       "sonner",
       "@radix-ui/react-slot",
+      // ICR-247: Toast moved to @idcr/ui, the only package that declares them.
+      "@radix-ui/react-toast",
+      "class-variance-authority",
     ]) {
       expect(allDeps[retired]).toBeUndefined();
     }
@@ -173,5 +185,55 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       expect(source).toContain("Outfit");
       expect(source).toContain("Playfair_Display");
     }
+  });
+});
+
+describe("web shared primitives live in @idcr/ui (ICR-247)", () => {
+  it("retires the seven local folders and the toast hook, and imports none of them", () => {
+    const uiDir = path.join(SRC_DIR, "components/ui");
+    for (const folder of [
+      "typography",
+      "toast",
+      "toaster",
+      "loading-spinner",
+      "container",
+      "divider",
+      "section-header",
+    ]) {
+      expect(existsSync(path.join(uiDir, folder)), folder).toBe(false);
+    }
+    expect(existsSync(path.join(SRC_DIR, "hooks/use-toast.ts"))).toBe(false);
+
+    const hits: string[] = [];
+    for (const file of sourceFiles(WEB_DIR)) {
+      if (file.includes(`${path.sep}node_modules${path.sep}`)) continue;
+      if (file.includes(`${path.sep}.next${path.sep}`)) continue;
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          for (const m of line.matchAll(RETIRED_UI_IMPORT)) {
+            hits.push(`${path.relative(WEB_DIR, file)}:${i + 1}: ${m[0]}`);
+          }
+        });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("uses no arbitrary font size in src/ or lib/; sizes are type-scale steps", () => {
+    const files = [
+      ...sourceFiles(SRC_DIR, { excludeTests: true }),
+      ...sourceFiles(path.join(WEB_DIR, "lib"), { excludeTests: true }),
+    ];
+    const hits: string[] = [];
+    for (const file of files) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          for (const m of line.matchAll(ARBITRARY_FONT_SIZE)) {
+            hits.push(`${path.relative(WEB_DIR, file)}:${i + 1}: ${m[0]}`);
+          }
+        });
+    }
+    expect(hits).toEqual([]);
   });
 });

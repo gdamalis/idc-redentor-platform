@@ -257,7 +257,11 @@ describe("@idcr/ui tokens.css (ICR-240)", () => {
     const body = blockBody("@theme inline");
     expect(body).not.toMatch(/--(letter-spacing|font-size|line-height)-/);
     expect(theme["tracking-snug"]).toBe("-0.011em");
-    expect(theme["text-2xs"]).toBe("0.625rem");
+    // ICR-247: the 11px step replaces every arbitrary text-[11px]. No
+    // --text-2xs--line-height: text-[11px] sets none, so line height stays
+    // inherited and the swapped sites keep their pixels.
+    expect(theme["text-2xs"]).toBe("0.6875rem");
+    expect(theme["text-2xs--line-height"]).toBeUndefined();
     expect(theme["leading-tighter"]).toBe("1.1");
     // Ruling 2026-12-09 (ICR-240): keep the Tailwind defaults so no heading
     // changes size; the design values are a recorded deviation (§8).
