@@ -51,10 +51,12 @@ export const Navbar = ({
   return (
     <nav
       className={cn(
-        "fixed left-0 right-0 z-50 transition-all duration-300",
-        hasPreviewBanner ? "top-[var(--preview-banner-height,2.5rem)]" : "top-0",
+        "fixed left-0 right-0 z-fixed transition-all duration-(--duration-normal)",
+        hasPreviewBanner
+          ? "top-[var(--preview-banner-height,2.5rem)]"
+          : "top-0",
         useSolidAppearance
-          ? "bg-background/95 backdrop-blur-md border-b border-border/60 shadow-sm py-4"
+          ? "bg-background/95 backdrop-blur-md border-b border-border/60 shadow-card py-4"
           : "bg-transparent py-6",
       )}
     >
@@ -190,7 +192,7 @@ export const Navbar = ({
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 bg-background border-b border-border p-4 md:hidden flex flex-col gap-4 animate-in slide-in-from-top-5 shadow-xl">
+        <div className="absolute top-full left-0 right-0 bg-background border-b border-border p-4 md:hidden flex flex-col gap-4 shadow-overlay">
           {menuItems.map((item) => (
             <Link
               key={item.groupLink.slug}

@@ -28,7 +28,7 @@ export const ComponentCta = ({ content }: ComponentCtaProps) => {
           <div className="mt-10 flex items-center justify-center gap-x-6">
             <Link
               href={targetUrl}
-              className="inline-flex items-center justify-center rounded-3xl px-5 py-2.5 max-md:min-h-11 pointer-coarse:min-h-11 text-sm font-semibold bg-background text-primary shadow-sm transition-colors hover:bg-background/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center rounded-3xl px-5 py-2.5 max-md:min-h-11 pointer-coarse:min-h-11 text-sm font-semibold bg-background text-primary shadow-card transition-colors hover:bg-background/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {content?.ctaText}
             </Link>

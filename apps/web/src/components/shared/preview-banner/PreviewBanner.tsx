@@ -35,7 +35,10 @@ export function PreviewBanner({
     if (!banner) return;
     const root = document.documentElement;
     const publish = () =>
-      root.style.setProperty("--preview-banner-height", `${banner.offsetHeight}px`);
+      root.style.setProperty(
+        "--preview-banner-height",
+        `${banner.offsetHeight}px`,
+      );
     publish();
     const observer = new ResizeObserver(publish);
     observer.observe(banner);
@@ -50,7 +53,7 @@ export function PreviewBanner({
       ref={bannerRef}
       role="region"
       aria-label={isAlwaysDraftEnv ? t("staging") : t("banner")}
-      className="sticky top-0 z-[60] bg-background shadow-sm"
+      className="sticky top-0 z-banner bg-background shadow-card"
     >
       <div className="border-b border-warning-border bg-warning-bg px-4 py-2.5 text-sm text-warning-fg">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">

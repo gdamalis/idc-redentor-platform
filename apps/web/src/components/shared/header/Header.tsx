@@ -2,7 +2,12 @@
 
 import { cn, Typography, Container } from "@idcr/ui";
 import { useTranslations } from "next-intl";
-import { MotionScope, m } from "@src/components/ui/motion";
+import {
+  MotionScope,
+  m,
+  entranceProps,
+  useReducedMotion,
+} from "@src/components/ui/motion";
 
 export interface HeaderProps {
   readonly titlePath: string;
@@ -20,16 +25,16 @@ export const Header = ({
   variant = "image",
 }: HeaderProps) => {
   const t = useTranslations();
+  const reduce = useReducedMotion();
 
   if (variant === "gradient") {
     return (
       <MotionScope>
         <section className="relative pt-32 pb-20 bg-muted/30 overflow-hidden">
-          <Container className="relative z-10">
+          <Container className="relative z-raised">
             <div className="max-w-3xl mx-auto text-center space-y-6">
               <m.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
+                {...entranceProps(reduce, { trigger: "mount" })}
                 className="font-serif text-5xl md:text-6xl font-bold leading-tight text-foreground"
               >
                 {t.rich(titlePath, {
@@ -40,9 +45,10 @@ export const Header = ({
               </m.h1>
               {subtitle && (
                 <m.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
+                  {...entranceProps(reduce, {
+                    trigger: "mount",
+                    transition: { delay: 0.1 },
+                  })}
                   className="text-xl text-foreground/80 dark:text-muted-foreground leading-relaxed"
                 >
                   {subtitle}
@@ -52,7 +58,7 @@ export const Header = ({
           </Container>
 
           {/* Decorative background elements */}
-          <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-0 pointer-events-none opacity-30">
+          <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-base pointer-events-none opacity-30">
             <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-primary/20 rounded-full blur-[100px]" />
             <div className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] bg-secondary/30 rounded-full blur-[100px]" />
           </div>

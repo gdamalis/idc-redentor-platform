@@ -1,7 +1,12 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import { MotionScope, m } from "@src/components/ui/motion";
+import {
+  MotionScope,
+  m,
+  entranceProps,
+  useReducedMotion,
+} from "@src/components/ui/motion";
 import { cn, Typography } from "@idcr/ui";
 
 export interface IconCardProps {
@@ -30,15 +35,13 @@ export const IconCard = ({
   index = 0,
   className,
 }: IconCardProps) => {
+  const reduce = useReducedMotion();
   return (
     <MotionScope>
       <m.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ delay: index * 0.15 }}
+        {...entranceProps(reduce, { transition: { delay: index * 0.15 } })}
         className={cn(
-          "bg-card text-card-foreground p-8 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 group",
+          "bg-card text-card-foreground p-8 rounded-2xl border border-border shadow-card hover:shadow-raised transition-all hover:-translate-y-1 group",
           className,
         )}
       >

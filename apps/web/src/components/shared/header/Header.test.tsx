@@ -28,6 +28,9 @@ vi.mock("@src/components/ui/motion", () => ({
       className?: string;
     }) => <p className={className}>{children}</p>,
   },
+  useReducedMotion: () => false,
+  entranceProps: () => ({}),
+  entranceVariants: () => ({ container: {}, item: {} }),
 }));
 
 import { Header } from "./Header";

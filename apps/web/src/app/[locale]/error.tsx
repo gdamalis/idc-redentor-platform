@@ -21,7 +21,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
-      <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-lg">
+      <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-overlay">
         <div className="flex justify-center mb-8">
           {/* Light Mode Logo */}
           <Image

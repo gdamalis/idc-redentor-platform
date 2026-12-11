@@ -2,6 +2,7 @@
 
 import { Heart } from "lucide-react";
 import { MotionScope, m, AnimatePresence } from "@src/components/ui/motion";
+import { MOTION_DURATIONS } from "@idcr/ui";
 import { useTranslations } from "next-intl";
 import { useCallback, useState, useRef } from "react";
 import { trackEvent } from "@src/lib/analytics";
@@ -99,7 +100,7 @@ export function LikeButton({
                 type: "spring",
                 stiffness: 700,
                 damping: 20,
-                duration: 0.15,
+                duration: MOTION_DURATIONS.fast,
               }}
               className="inline-flex"
             >
@@ -118,7 +119,7 @@ export function LikeButton({
                 type: "spring",
                 stiffness: 700,
                 damping: 20,
-                duration: 0.15,
+                duration: MOTION_DURATIONS.fast,
               }}
               className="inline-flex"
             >
