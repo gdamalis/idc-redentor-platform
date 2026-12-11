@@ -105,6 +105,18 @@ describe("admin design-token usage (ICR-240)", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toBe(GLOBALS_CSS);
   });
+
+  it("leaves clsx and tailwind-merge to @idcr/ui (cn() comes from there)", () => {
+    const pkg = JSON.parse(
+      readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(allDeps.clsx).toBeUndefined();
+    expect(allDeps["tailwind-merge"]).toBeUndefined();
+  });
 });
 
 describe("admin type scale (ICR-247)", () => {

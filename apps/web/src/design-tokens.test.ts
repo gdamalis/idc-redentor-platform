@@ -149,6 +149,8 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       // ICR-247: Toast moved to @idcr/ui, the only package that declares them.
       "@radix-ui/react-toast",
       "class-variance-authority",
+      "clsx",
+      "tailwind-merge",
     ]) {
       expect(allDeps[retired]).toBeUndefined();
     }
