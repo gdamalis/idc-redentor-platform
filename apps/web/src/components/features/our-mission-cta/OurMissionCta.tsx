@@ -36,8 +36,9 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
 
   return (
     <MotionScope>
-      {/* Top padding clears the fixed navbar (~6rem) plus the preview banner offset when present. */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-[calc(var(--preview-banner-height,0px)+7rem)] pb-16">
+      {/* pt-28 (7rem) clears the fixed navbar (104px on mobile). The sticky preview banner already
+          occupies flow space above the hero and the navbar is offset below it, so no banner term. */}
+      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-16">
         {/* Background Image with Parallax-like effect */}
         <div className="absolute inset-0 z-0">
           {content.image && (
@@ -80,7 +81,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
             {bodyText && (
               <m.div
                 variants={fadeInUp}
-                className="max-w-3xl mx-auto backdrop-blur-sm bg-black/20 p-6 rounded-2xl border border-white/10"
+                className="max-w-3xl mx-auto backdrop-blur-sm bg-black/60 p-6 rounded-2xl border border-white/10"
               >
                 {bodyText}
               </m.div>

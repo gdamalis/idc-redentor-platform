@@ -47,11 +47,27 @@ describe("OurMissionCta hero", () => {
     expect(classes.some((c) => c.startsWith("hover:bg-white"))).toBe(false);
   });
 
-  it("clears the fixed navbar and the preview banner offset with top padding", () => {
+  it("clears the fixed navbar with top padding and does not double-count the sticky preview banner", () => {
     const { container } = render(<OurMissionCta content={CONTENT} />);
-    const section = container.querySelector("section")!;
-    expect(section.className).toContain(
-      "pt-[calc(var(--preview-banner-height,0px)+7rem)]",
+    const classes = container.querySelector("section")!.className.split(/\s+/);
+    expect(classes).toContain("pt-28");
+    expect(container.querySelector("section")!.className).not.toContain(
+      "preview-banner-height",
     );
+  });
+
+  it("backs the body copy with a dark panel strong enough for 4.5:1 on mobile", () => {
+    const body = {
+      doc: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Cuerpo" }] },
+        ],
+      },
+      media: {},
+    };
+    render(<OurMissionCta content={{ ...CONTENT, body } as unknown as SectionView} />);
+    const panel = screen.getByText("Cuerpo").closest("div")!;
+    expect(panel.className.split(/\s+/)).toContain("bg-black/60");
   });
 });
