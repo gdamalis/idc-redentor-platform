@@ -54,6 +54,28 @@ describe("PageHeader", () => {
     expect(cls).toContain("font-serif");
   });
 
+  it("compact stacks below lg and keeps the full title in a title attribute", () => {
+    const { container } = render(
+      <PageHeader title="Dios toca la puerta" size="compact" actions={<i />} />,
+    );
+    const root = (container.firstChild as HTMLElement).className;
+    expect(root).toContain("lg:flex-row");
+    expect(root).not.toContain("sm:flex-row");
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveAttribute("title", "Dios toca la puerta");
+    expect(h1.className).toContain("min-w-0");
+  });
+
+  it("default size keeps the sm side-by-side layout and no title attribute", () => {
+    const { container } = render(<PageHeader title="Usuarios" />);
+    expect((container.firstChild as HTMLElement).className).toContain(
+      "sm:flex-row",
+    );
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveAttribute(
+      "title",
+    );
+  });
+
   it("center alignment centres the text and merges className", () => {
     const { container } = render(
       <PageHeader title="T" align="center" className="mb-8" />,

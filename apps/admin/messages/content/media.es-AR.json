@@ -5,9 +5,8 @@
     "uploadButton": "Subir archivo",
     "searchPlaceholder": "Buscar por nombre o archivo…",
     "showingCount": "Mostrando {from}–{to} de {total}",
-    "previous": "Anterior",
-    "next": "Siguiente",
     "filters": {
+      "label": "Filtrar por tipo de archivo",
       "all": "Todos",
       "image": "Imágenes",
       "audio": "Audio",
@@ -33,6 +32,7 @@
     "titleAudio": "Elegir audio",
     "titlePdf": "Elegir PDF",
     "titleAny": "Elegir archivo",
+    "tabsLabel": "Origen del archivo",
     "tabLibrary": "Biblioteca",
     "tabUpload": "Subir",
     "searchPlaceholder": "Buscar por nombre…",

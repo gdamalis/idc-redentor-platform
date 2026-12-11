@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  Badge,
   Table,
   TableBody,
   TableCell,
@@ -65,9 +66,9 @@ export function RoleList({ roles, canManage }: RoleListProps) {
                 <TableCell className="font-medium">
                   {displayName}
                   {role.isSystem && (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                    <Badge variant="neutral" className="ml-2">
                       {t("table.systemBadge")}
-                    </span>
+                    </Badge>
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">{displayDescription}</TableCell>

@@ -264,6 +264,7 @@ export function MediaPicker({
   const headerSlot = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <SegmentedToggle
+        aria-label={t("picker.tabsLabel")}
         value={tab}
         onValueChange={(next) => {
           if (isUploading) return;

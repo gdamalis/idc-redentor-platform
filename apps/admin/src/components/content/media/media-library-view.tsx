@@ -374,6 +374,7 @@ export function MediaLibraryView({
 
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedToggle
+            aria-label={t("library.filters.label")}
             value={currentKind || "all"}
             onValueChange={(next) =>
               router.push(

@@ -38,6 +38,16 @@ afterEach(() => {
   deleteRoleAction.mockReset();
 });
 
+describe("RoleList system badge (ICR-250)", () => {
+  it("renders the system badge with the AA-checked neutral token pairing", () => {
+    renderList();
+    const badge = screen.getByText("roles.table.systemBadge");
+    expect(badge.className).toContain("text-status-inactive-fg");
+    expect(badge.className).toContain("bg-muted");
+    expect(badge.className).not.toContain("text-muted-foreground");
+  });
+});
+
 describe("RoleList feedback (ICR-250)", () => {
   it("confirms a created role with a toast", async () => {
     createRoleAction.mockResolvedValueOnce({ ok: true, data: undefined });

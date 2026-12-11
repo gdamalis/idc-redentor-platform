@@ -7,7 +7,7 @@ export interface PageHeaderProps {
   /** Always rendered as the page's one `<h1>`. */
   readonly title: React.ReactNode;
   readonly description?: React.ReactNode;
-  /** Right side on sm+, stacked below the text on mobile. */
+  /** Right side on sm+ (lg+ when compact), stacked below the text before that. */
   readonly actions?: React.ReactNode;
   /** Back link above the title (inline before it when compact). */
   readonly breadcrumb?: React.ReactNode;
@@ -45,7 +45,9 @@ export function PageHeader({
         "flex gap-3",
         isCentered
           ? "flex-col items-center text-center"
-          : "flex-col sm:flex-row sm:items-start sm:justify-between",
+          : isCompact
+            ? "flex-col lg:flex-row lg:items-start lg:justify-between"
+            : "flex-col sm:flex-row sm:items-start sm:justify-between",
         className,
       )}
     >
@@ -72,7 +74,8 @@ export function PageHeader({
           <Typography
             component="h1"
             variant={isCompact ? "h4" : "h3"}
-            className={isCompact ? "font-serif truncate" : undefined}
+            className={isCompact ? "min-w-0 font-serif truncate" : undefined}
+            title={isCompact && typeof title === "string" ? title : undefined}
           >
             {title}
           </Typography>

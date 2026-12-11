@@ -195,6 +195,7 @@ export function VersePicker({
       )}
       {canCreate && (
         <SegmentedToggle
+          aria-label={t("verses.tabsLabel")}
           value={tab}
           onValueChange={(next) => setTab(next as typeof tab)}
         >
