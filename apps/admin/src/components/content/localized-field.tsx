@@ -35,7 +35,7 @@ export function LocalizedFieldReference({
   if (activeLocale !== "en-US") return null;
 
   return (
-    <div className="space-y-1.5 rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+    <div className="space-y-1.5 rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-xs text-status-inactive-fg">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{t("original")}</span>
         <div className="flex items-center gap-2">

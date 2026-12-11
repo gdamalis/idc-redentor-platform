@@ -87,7 +87,11 @@ export const Typography = ({
   const Component = component;
 
   return (
-    <Component id={id} title={title} className={cn(VARIANT_STYLES[variant], className)}>
+    <Component
+      id={id}
+      title={title}
+      className={cn(VARIANT_STYLES[variant], className)}
+    >
       {children}
     </Component>
   );

@@ -273,3 +273,18 @@ describe("PermissionMatrix — save feedback is a toast (ICR-250)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("PermissionMatrix — group header contrast", () => {
+  it("sets group header text on the muted tint with the AA-safe inactive token", async () => {
+    const { PermissionMatrix } = await import("./permission-matrix");
+    render(
+      <PermissionMatrix
+        roles={[{ id: "r1", name: "Leader", permissions: [] }]}
+        canManage={false}
+      />,
+    );
+    const cell = screen.getByText("permissions.groups.widgets").closest("td");
+    expect(cell?.className).toContain("text-status-inactive-fg");
+    expect(cell?.className).not.toContain("text-muted-foreground");
+  });
+});

@@ -46,11 +46,13 @@ describe("PageHeader", () => {
     expect(cls).toContain("pointer-coarse:min-h-11");
   });
 
-  it("compact uses the h4 variant and truncates", () => {
+  it("compact uses the h4 variant and wraps to at most two lines", () => {
     render(<PageHeader title="Editor" size="compact" />);
     const cls = screen.getByRole("heading", { level: 1 }).className;
     expect(cls).toContain("text-lg");
-    expect(cls).toContain("truncate");
+    expect(cls).toContain("line-clamp-2");
+    expect(cls).toContain("break-words");
+    expect(cls).not.toContain("truncate");
     expect(cls).toContain("font-serif");
   });
 

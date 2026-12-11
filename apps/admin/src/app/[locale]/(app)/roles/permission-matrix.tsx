@@ -101,7 +101,7 @@ export function PermissionMatrix({ roles, canManage }: PermissionMatrixProps) {
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableCell
                 colSpan={roles.length + 1}
-                className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                className="py-1.5 text-xs font-semibold uppercase tracking-wide text-status-inactive-fg"
               >
                 {t(`groups.${resource}`)}
               </TableCell>

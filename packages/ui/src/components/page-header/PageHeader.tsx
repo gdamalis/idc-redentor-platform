@@ -74,7 +74,11 @@ export function PageHeader({
           <Typography
             component="h1"
             variant={isCompact ? "h4" : "h3"}
-            className={isCompact ? "min-w-0 font-serif truncate" : undefined}
+            className={
+              isCompact
+                ? "min-w-0 break-words font-serif line-clamp-2"
+                : undefined
+            }
             title={isCompact && typeof title === "string" ? title : undefined}
           >
             {title}
