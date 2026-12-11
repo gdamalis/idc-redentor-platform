@@ -30,7 +30,7 @@
     "@next/third-parties": "^16.1.6",
     "@radix-ui/react-toast": "^1.2.7",
     "@sendgrid/mail": "^8.1.6",
-    "@sentry/nextjs": "^10.65.0",
+    "@sentry/nextjs": "^10.75.2",
     "@tailwindcss/postcss": "^4.1.16",
     "@vercel/analytics": "^1.5.0",
     "@vercel/speed-insights": "^1.2.0",
@@ -72,6 +72,6 @@
     "tsx": "^4.23.1",
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.11"
   }
 }
