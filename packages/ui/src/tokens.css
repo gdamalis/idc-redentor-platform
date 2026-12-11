@@ -90,7 +90,17 @@
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
   --leading-tighter: 1.1;
-  --animate-highlight: highlight 1s ease-in-out forwards;
+  /* Elevation (ICR-249): today's Tailwind v4 sm / md / lg values, same in dark mode.
+     Literals here (not :root variables) so Tailwind parses their colours as for shadow-sm. */
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-raised:
+    0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-overlay:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  /* Every bare transition utility takes the motion tokens by default. */
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-standard);
+  --animate-highlight: highlight 1s var(--ease-gentle) forwards;
 }
 
 /* LIGHT MODE */
@@ -182,6 +192,31 @@
   --review-fg: 270 55% 40%;
   --review-bg: 270 70% 55% / 0.1;
   --review-border: 270 60% 50% / 0.35;
+
+  /* Layers (ICR-249), bottom to top. overlay = modal on purpose: a nested dialog's backdrop must
+     cover the dialog under it, which only DOM order decides when the values are equal. */
+  --z-base: 0;
+  --z-raised: 10; /* lift inside one component */
+  --z-sticky: 20; /* page-level sticky header */
+  --z-fixed: 40; /* fixed app chrome: navbar, mobile nav, consent banner */
+  --z-overlay: 50; /* dialog backdrop */
+  --z-modal: 50; /* dialog panel */
+  --z-dropdown: 60; /* select, dropdown menu, tooltip: above an open dialog */
+  --z-banner: 70; /* website draft-preview banner */
+  --z-toast: 100; /* above everything */
+  /* Motion (ICR-249): every duration in use today, exactly. */
+  --duration-fast: 150ms; /* Tailwind's default transition; like/unlike icon */
+  --duration-normal: 300ms; /* navbar background */
+  --duration-slow: 400ms; /* blog/sermon card entrance */
+  --duration-slower: 500ms; /* card image hover zoom */
+  --duration-slowest: 700ms; /* photo grid hover zoom */
+  --ease-standard: cubic-bezier(
+    0.4,
+    0,
+    0.2,
+    1
+  ); /* Tailwind's default transition curve */
+  --ease-gentle: ease-in-out; /* the header highlight sweep */
 }
 
 .dark {
@@ -274,4 +309,33 @@
   to {
     background-size: 100% 100%;
   }
+}
+
+/* One static utility per layer (z-index has no Tailwind theme namespace). */
+@utility z-base {
+  z-index: var(--z-base);
+}
+@utility z-raised {
+  z-index: var(--z-raised);
+}
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+@utility z-fixed {
+  z-index: var(--z-fixed);
+}
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+@utility z-banner {
+  z-index: var(--z-banner);
+}
+@utility z-toast {
+  z-index: var(--z-toast);
 }

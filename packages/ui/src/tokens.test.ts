@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { ELEVATIONS, Z_LAYERS } from "./layers";
+import { MOTION_DURATIONS } from "./motion";
 import { blockBody, declarations } from "./test-utils/tokens";
 
 // ICR-240: tokens.css is the single source of the design tokens both apps
@@ -251,4 +253,61 @@ describe("@idcr/ui tokens.css (ICR-240)", () => {
       });
     });
   }
+
+  describe("elevation, layers and motion (ICR-249)", () => {
+    it("declares the three shadows as literals in @theme inline", () => {
+      expect(theme["shadow-card"]).toBe(
+        "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+      );
+      expect(theme["shadow-raised"]).toBe(
+        "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+      );
+      expect(theme["shadow-overlay"]).toBe(
+        "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+      );
+      for (const name of ELEVATIONS)
+        expect(theme[`shadow-${name}`]).toBeDefined();
+    });
+
+    it("maps bare transitions onto the motion tokens", () => {
+      expect(theme["default-transition-duration"]).toBe("var(--duration-fast)");
+      expect(theme["default-transition-timing-function"]).toBe(
+        "var(--ease-standard)",
+      );
+      expect(theme["animate-highlight"]).toContain("var(--ease-gentle)");
+    });
+
+    it("mirrors Z_LAYERS and MOTION_DURATIONS in :root, and nothing in .dark", () => {
+      for (const [name, value] of Object.entries(Z_LAYERS)) {
+        expect(light[`z-${name}`], `--z-${name}`).toBe(String(value));
+      }
+      for (const [name, seconds] of Object.entries(MOTION_DURATIONS)) {
+        expect(light[`duration-${name}`], `--duration-${name}`).toBe(
+          `${Math.round(seconds * 1000)}ms`,
+        );
+      }
+      expect(light["ease-standard"]).toMatch(/^cubic-bezier\(/);
+      expect(light["ease-gentle"]).toBe("ease-in-out");
+      const darkKeys = Object.keys(dark).filter((k) =>
+        /^(z-|duration-|ease-|shadow-)/.test(k),
+      );
+      expect(darkKeys).toEqual([]);
+    });
+
+    it("defines one @utility per layer that reads its variable", () => {
+      for (const name of Object.keys(Z_LAYERS)) {
+        expect(blockBody(`@utility z-${name}`).replace(/\s+/g, "")).toBe(
+          `z-index:var(--z-${name});`,
+        );
+      }
+    });
+
+    it("orders the layers the way the overlays must stack", () => {
+      expect(Z_LAYERS.fixed).toBeLessThan(Z_LAYERS.modal);
+      expect(Z_LAYERS.modal).toBeLessThan(Z_LAYERS.dropdown);
+      expect(Z_LAYERS.dropdown).toBeLessThan(Z_LAYERS.banner);
+      expect(Z_LAYERS.banner).toBeLessThan(Z_LAYERS.toast);
+      expect(Z_LAYERS.overlay).toBe(Z_LAYERS.modal);
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as ui from "./index";
+import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "./index";
 
 // ICR-247: the six web primitives promoted into @idcr/ui are public API of the
 // RSC-safe root barrel.
@@ -24,5 +25,13 @@ const PROMOTED = [
 describe("@idcr/ui root barrel (ICR-247)", () => {
   it.each(PROMOTED)("exports %s", (name) => {
     expect((ui as Record<string, unknown>)[name]).toBeDefined();
+  });
+});
+
+describe("@idcr/ui root barrel (ICR-249)", () => {
+  it("exports the elevation, layer and motion mirrors", () => {
+    expect(ELEVATIONS).toEqual(["card", "raised", "overlay"]);
+    expect(Z_LAYERS.toast).toBe(100);
+    expect(MOTION_DURATIONS.fast).toBe(0.15);
   });
 });

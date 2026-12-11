@@ -1,4 +1,8 @@
 export { cn } from "./cn";
+export { ELEVATIONS, Z_LAYERS } from "./layers";
+export type { Elevation, ZLayer } from "./layers";
+export { MOTION_DURATIONS } from "./motion";
+export type { MotionDurationName } from "./motion";
 export { LOGO } from "./logo";
 export { BRAND_COLORS, BRAND_COLOR_CSS_VARS, BRAND_FONTS } from "./brand";
 export type { BrandColorKey, BrandFontKey } from "./brand";
