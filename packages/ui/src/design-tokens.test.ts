@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ELEVATIONS, Z_LAYERS } from "./layers";
+import { MOTION_DURATIONS } from "./motion";
 
 // Design-token invariants for @idcr/ui primitives:
 // - `text-destructive` is a BACKGROUND colour and unsafe as foreground text;
@@ -179,15 +180,20 @@ describe("@idcr/ui design-token invariants", () => {
   // ICR-249: shadows, layers and durations are named tokens, never raw values.
   const stripComments = (src: string) =>
     src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
+  const sources = () =>
     componentSourceFiles(__dirname)
       // cn.ts names the shadow theme key and the z class group to tailwind-merge.
-      .filter((file) => path.basename(file) !== "cn.ts")
-      .flatMap((file) =>
-        [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
-          .filter((m) => !accept(m))
-          .map((m) => `${path.relative(__dirname, file)}: ${m[0]}`),
-      );
+      .filter((file) => path.basename(file) !== "cn.ts");
+  const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
+    sources().flatMap((file) =>
+      [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
+        .filter((m) => !accept(m))
+        .map((m) => `${path.relative(__dirname, file)}: ${m[0]}`),
+    );
+
+  it("scans a non-trivial source tree", () => {
+    expect(sources().length).toBeGreaterThan(20);
+  });
 
   it("uses only named z-index layers", () => {
     const names = Object.keys(Z_LAYERS);
@@ -213,6 +219,15 @@ describe("@idcr/ui design-token invariants", () => {
       scan(
         /(?<![\w-])duration-(?!\(--duration-)[\w[\]-]+|(?<![\w-])ease-\[[^\]]+\]/g,
         () => false,
+      ),
+    ).toEqual([]);
+  });
+
+  it("names only durations that exist in MOTION_DURATIONS", () => {
+    const names = Object.keys(MOTION_DURATIONS);
+    expect(
+      scan(/(?<![\w-])duration-\(--duration-([\w-]+)\)/g, (m) =>
+        names.includes(m[1] ?? ""),
       ),
     ).toEqual([]);
   });

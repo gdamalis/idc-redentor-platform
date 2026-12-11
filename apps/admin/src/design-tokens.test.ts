@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { ELEVATIONS, Z_LAYERS } from "@idcr/ui";
+import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "@idcr/ui";
 import { describe, expect, it } from "vitest";
 
 // ICR-240 source-tree invariants (docs/architecture/design-system.md §3a/§3d):
@@ -139,14 +139,18 @@ describe("admin type scale (ICR-247)", () => {
 describe("admin shadows, layers and durations (ICR-249)", () => {
   const stripComments = (src: string) =>
     src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const sources = () =>
+    sourceFiles(SRC_DIR).filter((file) => !/\.test\.tsx?$/.test(file));
   const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
-    sourceFiles(SRC_DIR)
-      .filter((file) => !/\.test\.tsx?$/.test(file))
-      .flatMap((file) =>
-        [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
-          .filter((m) => !accept(m))
-          .map((m) => `${path.relative(SRC_DIR, file)}: ${m[0]}`),
-      );
+    sources().flatMap((file) =>
+      [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
+        .filter((m) => !accept(m))
+        .map((m) => `${path.relative(SRC_DIR, file)}: ${m[0]}`),
+    );
+
+  it("scans a non-trivial source tree", () => {
+    expect(sources().length).toBeGreaterThan(30);
+  });
 
   it("uses only named z-index layers", () => {
     const names = Object.keys(Z_LAYERS);
@@ -172,6 +176,15 @@ describe("admin shadows, layers and durations (ICR-249)", () => {
       scan(
         /(?<![\w-])duration-(?!\(--duration-)[\d[\]]+|(?<![\w-])ease-\[[^\]]+\]|(?<![\w-])(?:animate-(?:in|out)|(?:slide|fade|zoom)-(?:in|out)[\w-]*)(?![\w-])/g,
         () => false,
+      ),
+    ).toEqual([]);
+  });
+
+  it("names only durations that exist in MOTION_DURATIONS", () => {
+    const names = Object.keys(MOTION_DURATIONS);
+    expect(
+      scan(/(?<![\w-])duration-\(--duration-([\w-]+)\)/g, (m) =>
+        names.includes(m[1] ?? ""),
       ),
     ).toEqual([]);
   });

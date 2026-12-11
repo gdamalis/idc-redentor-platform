@@ -154,7 +154,7 @@ test("toasts and dropdowns stack above an open dialog", async ({ page }) => {
         const el = document.createElement(tag);
         el.className = cls;
         el.setAttribute("data-probe", "");
-        el.style.cssText = `left:${x - 20}px;top:${y - 20}px;width:40px;height:40px;position:fixed;`;
+        el.style.cssText = `left:${x - 20}px;top:${y - 20}px;width:40px;height:40px;position:fixed;pointer-events:auto;`;
         parent.appendChild(el);
         const hit = document.elementFromPoint(x, y) === el;
         el.remove();

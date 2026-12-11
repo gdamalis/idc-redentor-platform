@@ -377,7 +377,7 @@ ICR-157).
      dialog panel (50), the toast viewport `ol` (100); inject a probe `<li>` into the real toast
      viewport and a probe `<div class="fixed z-dropdown">` over the dialog's centre; assert
      `document.elementFromPoint` at each probe's centre returns the probe (toast above dialog;
-     dropdown layer above dialog). Remove the probes.
+     dropdown layer above dialog). Probes need `pointer-events: auto`: an open modal dialog sets `none` on `body`. Remove the probes.
 4. **Local smoke** before the PR: `pnpm --filter @idcr/web dev`, Chrome DevTools rendering panel
    "prefers-reduced-motion: reduce", look at `/` and `/community`.
 
@@ -439,7 +439,8 @@ AC 4 on staging admin). No database writes anywhere; admin signs in through the 
   option list's wrapper computes `z-index: 60` over the dialog's `50`; screenshot. Admin mounts no
   `Toaster`, so no toast can be triggered without a write: with the picker dialog open, append a
   probe element carrying the toast viewport's exact classes from `packages/ui/src/components/toast/Toast.tsx`
-  (`fixed top-0 z-toast …`) with a visible size, assert it computes `z-index: 100` and is the
+  (`fixed top-0 z-toast …`) with a visible size and `pointer-events: auto` (an open modal dialog sets
+  `pointer-events: none` on `body`, which the probe would inherit and `elementFromPoint` would skip), assert it computes `z-index: 100` and is the
   topmost element at its centre, screenshot, remove it (owner answer 5, ICR-240 ruling).
 
 ## Assumptions
