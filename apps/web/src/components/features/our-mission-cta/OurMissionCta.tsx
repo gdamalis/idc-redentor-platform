@@ -36,7 +36,8 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
 
   return (
     <MotionScope>
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+      {/* Top padding clears the fixed navbar (~6rem) plus the preview banner offset when present. */}
+      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-[calc(var(--preview-banner-height,0px)+7rem)] pb-16">
         {/* Background Image with Parallax-like effect */}
         <div className="absolute inset-0 z-0">
           {content.image && (
@@ -53,7 +54,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
         </div>
 
         {/* Content (intentional media-overlay exception: white text over dark-scrimmed hero photo) */}
-        <div className="relative z-10 px-4 text-center text-white max-w-4xl mx-auto mt-16">
+        <div className="relative z-10 px-4 text-center text-white max-w-4xl mx-auto">
           <m.div
             initial="initial"
             animate="animate"
@@ -109,7 +110,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
                 <Link href={`/${content.targetPage.slug}`}>
                   <Button
                     size="lg"
-                    className="rounded-full px-8 text-lg h-14 bg-black/20 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]"
+                    className="rounded-full px-8 text-lg h-14 bg-black/80 hover:bg-black/90 text-white border-white/20 backdrop-blur-sm [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]"
                   >
                     {content.ctaText}
                   </Button>

@@ -74,6 +74,9 @@ describe("Footer", () => {
       expect(classes).toContain("items-center");
       expect(classes).toContain("max-md:min-h-11");
       expect(classes).toContain("pointer-coarse:min-h-11");
+      // short labels ("Inicio", "Blog") are < 44px wide without a width floor
+      expect(classes).toContain("max-md:min-w-11");
+      expect(classes).toContain("pointer-coarse:min-w-11");
     }
 
     const emailLink = screen.getByRole("link", {

@@ -83,7 +83,7 @@ export const Footer = ({ content }: FooterProps) => {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="inline-flex items-center max-md:min-h-11 pointer-coarse:min-h-11 text-muted-foreground hover:text-primary transition-colors"
+                    className="inline-flex items-center max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-muted-foreground hover:text-primary transition-colors"
                   >
                     {item.label}
                   </Link>
