@@ -85,7 +85,7 @@ export function PermissionMatrix({ roles, canManage }: PermissionMatrixProps) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="sticky left-0 z-10 bg-background">
+            <TableHead className="sticky left-0 z-raised bg-background">
               {tMatrix("permissionColumn")}
             </TableHead>
             {roles.map((role) => (
@@ -107,7 +107,7 @@ export function PermissionMatrix({ roles, canManage }: PermissionMatrixProps) {
             </TableRow>
             {keys.map((key) => (
               <TableRow key={key}>
-                <TableCell className="sticky left-0 z-10 bg-background font-medium">
+                <TableCell className="sticky left-0 z-raised bg-background font-medium">
                   {t(`${key}.label`)}
                 </TableCell>
                 {roles.map((role) => {

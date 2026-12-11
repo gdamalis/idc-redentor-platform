@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { ELEVATIONS, Z_LAYERS } from "@idcr/ui";
 import { describe, expect, it } from "vitest";
 
 // ICR-240 source-tree invariants (docs/architecture/design-system.md §3a/§3d):
@@ -132,5 +133,46 @@ describe("admin type scale (ICR-247)", () => {
       readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
     ) as { dependencies?: Record<string, string> };
     expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeUndefined();
+  });
+});
+
+describe("admin shadows, layers and durations (ICR-249)", () => {
+  const stripComments = (src: string) =>
+    src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
+    sourceFiles(SRC_DIR)
+      .filter((file) => !/\.test\.tsx?$/.test(file))
+      .flatMap((file) =>
+        [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
+          .filter((m) => !accept(m))
+          .map((m) => `${path.relative(SRC_DIR, file)}: ${m[0]}`),
+      );
+
+  it("uses only named z-index layers", () => {
+    const names = Object.keys(Z_LAYERS);
+    expect(
+      scan(
+        /(?<![\w-])(-?)z-(?!index\b)([\w.[\]()/%-]+)/g,
+        (m) => m[1] === "" && names.includes(m[2] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("uses only named elevation shadows", () => {
+    const allowed = new Set<string>([...ELEVATIONS, "none"]);
+    expect(
+      scan(/(?<![\w-])shadow(?:-([\w.[\]()/%-]+))?(?![\w-])/g, (m) =>
+        allowed.has(m[1] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes durations and easings from tokens and has no tw-animate-css classes", () => {
+    expect(
+      scan(
+        /(?<![\w-])duration-(?!\(--duration-)[\d[\]]+|(?<![\w-])ease-\[[^\]]+\]|(?<![\w-])(?:animate-(?:in|out)|(?:slide|fade|zoom)-(?:in|out)[\w-]*)(?![\w-])/g,
+        () => false,
+      ),
+    ).toEqual([]);
   });
 });

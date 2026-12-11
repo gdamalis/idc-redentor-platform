@@ -200,7 +200,7 @@ export function VersePicker({
             onClick={() => setTab("search")}
             className={`cursor-pointer rounded-sm px-3 py-1 text-xs font-medium ${
               tab === "search"
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-background text-foreground shadow-card"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -213,7 +213,7 @@ export function VersePicker({
             onClick={() => setTab("create")}
             className={`cursor-pointer rounded-sm px-3 py-1 text-xs font-medium ${
               tab === "create"
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-background text-foreground shadow-card"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >

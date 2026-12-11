@@ -15,7 +15,7 @@ export default async function NotFound() {
       <body className={`${fontVariables} font-sans antialiased`}>
         <ThemeProvider>
           <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-            <div className="max-w-lg rounded-lg p-8 shadow-lg">
+            <div className="max-w-lg rounded-lg p-8 shadow-overlay">
               <div className="mb-8 flex justify-center">
                 {/* Light Mode Logo */}
                 <Image
