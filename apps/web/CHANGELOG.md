@@ -1,5 +1,11 @@
 # @idcr/web
 
+## 1.29.5
+
+### Patch Changes
+
+- 150f326: The erase-on-request script now matches a visitor id typed in any letter case.
+
 ## 1.29.4
 
 ### Patch Changes
