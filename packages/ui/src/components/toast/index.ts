@@ -10,4 +10,5 @@ export {
   ToastAction,
 } from "./Toast";
 export { Toaster } from "./Toaster";
+export type { ToasterProps } from "./Toaster";
 export { useToast, toast } from "./use-toast";

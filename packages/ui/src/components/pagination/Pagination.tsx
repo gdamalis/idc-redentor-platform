@@ -20,6 +20,11 @@ export interface PaginationProps extends React.ComponentPropsWithoutRef<"nav"> {
   readonly onPageChange?: (page: number) => void;
   readonly getPageHref?: (page: number) => string;
   readonly labels: PaginationLabels;
+  /**
+   * Element used for page links when `getPageHref` is set (default `"a"`).
+   * Pass a router link to keep paging a client navigation.
+   */
+  readonly linkComponent?: React.ElementType;
 }
 
 function range(start: number, end: number): number[] {
@@ -58,14 +63,16 @@ export function getPaginationRange(
 
   if (showLeftEllipsis && !showRightEllipsis) {
     const rightCount = 3 + 2 * siblings;
-    return [
-      1,
-      "ellipsis",
-      ...range(totalPages - rightCount + 1, totalPages),
-    ];
+    return [1, "ellipsis", ...range(totalPages - rightCount + 1, totalPages)];
   }
 
-  return [1, "ellipsis", ...range(leftSibling, rightSibling), "ellipsis", totalPages];
+  return [
+    1,
+    "ellipsis",
+    ...range(leftSibling, rightSibling),
+    "ellipsis",
+    totalPages,
+  ];
 }
 
 const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
@@ -77,6 +84,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       onPageChange,
       getPageHref,
       labels,
+      linkComponent: LinkComponent = "a",
       className,
       ...props
     },
@@ -100,12 +108,12 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
           <li>
             {!isPrevDisabled && getPageHref ? (
               <Button asChild variant="outline" size="icon">
-                <a
+                <LinkComponent
                   href={getPageHref(current - 1)}
                   aria-label={labels.previous}
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
-                </a>
+                </LinkComponent>
               </Button>
             ) : (
               <Button
@@ -115,9 +123,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                 disabled={isPrevDisabled}
                 aria-label={labels.previous}
                 onClick={
-                  isPrevDisabled
-                    ? undefined
-                    : () => onPageChange?.(current - 1)
+                  isPrevDisabled ? undefined : () => onPageChange?.(current - 1)
                 }
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
@@ -146,13 +152,13 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
               <li key={item}>
                 {getPageHref ? (
                   <Button asChild variant={variant} size="icon">
-                    <a
+                    <LinkComponent
                       href={getPageHref(item)}
                       aria-label={labels.page(item)}
                       aria-current={isActive ? "page" : undefined}
                     >
                       {item}
-                    </a>
+                    </LinkComponent>
                   </Button>
                 ) : (
                   <Button
@@ -173,9 +179,12 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
           <li>
             {!isNextDisabled && getPageHref ? (
               <Button asChild variant="outline" size="icon">
-                <a href={getPageHref(current + 1)} aria-label={labels.next}>
+                <LinkComponent
+                  href={getPageHref(current + 1)}
+                  aria-label={labels.next}
+                >
                   <ChevronRight className="size-4" aria-hidden="true" />
-                </a>
+                </LinkComponent>
               </Button>
             ) : (
               <Button
@@ -185,9 +194,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                 disabled={isNextDisabled}
                 aria-label={labels.next}
                 onClick={
-                  isNextDisabled
-                    ? undefined
-                    : () => onPageChange?.(current + 1)
+                  isNextDisabled ? undefined : () => onPageChange?.(current + 1)
                 }
               >
                 <ChevronRight className="size-4" aria-hidden="true" />

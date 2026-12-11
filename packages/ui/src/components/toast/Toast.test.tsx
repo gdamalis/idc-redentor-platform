@@ -55,4 +55,16 @@ describe("Toast + Toaster", () => {
     await user.click(close as HTMLElement);
     expect(screen.queryByText("Dismiss me")).not.toBeInTheDocument();
   });
+
+  it("names the close button and the region from the label props", async () => {
+    render(<Toaster closeLabel="Cerrar" label="Notificaciones" />);
+    act(() => {
+      toast({ title: "Named" });
+    });
+    expect(await screen.findByText("Named")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cerrar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Notificaciones" }),
+    ).toBeInTheDocument();
+  });
 });

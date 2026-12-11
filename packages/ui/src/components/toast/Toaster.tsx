@@ -10,7 +10,14 @@ import {
 } from "./Toast";
 import { useToast } from "./use-toast";
 
-export function Toaster() {
+export interface ToasterProps {
+  /** Accessible name of each toast's close button. */
+  readonly closeLabel?: string;
+  /** Accessible name of the notifications region. */
+  readonly label?: string;
+}
+
+export function Toaster({ closeLabel, label }: ToasterProps = {}) {
   const { toasts } = useToast();
 
   return (
@@ -25,11 +32,11 @@ export function Toaster() {
               )}
             </div>
             {action}
-            <ToastClose />
+            <ToastClose aria-label={closeLabel} />
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport label={label} />
     </ToastProvider>
   );
 }
