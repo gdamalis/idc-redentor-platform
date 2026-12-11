@@ -66,6 +66,18 @@ describe("admin design-token usage (ICR-240)", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toContain(SOURCE_LINE);
   });
+
+  it("takes fonts from @idcr/ui/fonts and calls next/font/google nowhere", () => {
+    for (const rel of ["app/[locale]/layout.tsx", "app/not-found.tsx"]) {
+      const source = readFileSync(path.join(SRC_DIR, rel), "utf8");
+      expect(source, rel).toContain('from "@idcr/ui/fonts"');
+      expect(source, rel).toContain("fontVariables");
+    }
+    const hits = sourceFiles(SRC_DIR).filter((file) =>
+      readFileSync(file, "utf8").includes("next/font/google"),
+    );
+    expect(hits).toEqual([]);
+  });
 });
 
 describe("admin type scale (ICR-247)", () => {

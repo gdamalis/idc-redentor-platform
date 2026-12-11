@@ -1,20 +1,10 @@
 import { LOGO } from "@idcr/ui";
+import { fontVariables } from "@idcr/ui/fonts";
 import { ThemeProvider } from "@src/components/theme/theme-provider";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Outfit, Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
 
 export default async function NotFound() {
   const locale = await getLocale();
@@ -22,9 +12,7 @@ export default async function NotFound() {
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body
-        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased`}
-      >
+      <body className={`${fontVariables} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

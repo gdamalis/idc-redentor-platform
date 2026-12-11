@@ -1,22 +1,12 @@
 "use client";
 
 import { LOGO } from "@idcr/ui";
+import { fontVariables } from "@idcr/ui/fonts";
 import * as Sentry from "@sentry/nextjs";
-import { Outfit, Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import "./globals.css";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
 
 interface GlobalErrorProps {
   readonly error: Error & { digest?: string };
@@ -36,7 +26,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <html lang="es-AR" suppressHydrationWarning>
       <body
-        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased bg-background text-foreground`}
+        className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
         <ThemeProvider
           attribute="class"

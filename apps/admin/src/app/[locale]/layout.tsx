@@ -1,22 +1,12 @@
+import { fontVariables } from "@idcr/ui/fonts";
 import { ServiceWorkerRegister } from "@src/components/pwa/service-worker-register";
 import { ThemeProvider } from "@src/components/theme/theme-provider";
 import { routing } from "@src/i18n/routing";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
-import { Outfit, Playfair_Display } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -85,9 +75,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body
-        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased`}
-      >
+      <body className={`${fontVariables} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

@@ -77,6 +77,7 @@ describe("@idcr/ui design-token invariants", () => {
     const rscFiles = [
       path.join(__dirname, "index.ts"),
       path.join(__dirname, "brand.ts"),
+      path.join(__dirname, "fonts.ts"),
       path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
       path.join(COMPONENTS_DIR, "pagination/Pagination.tsx"),
       path.join(COMPONENTS_DIR, "sidebar/Sidebar.tsx"),
@@ -134,5 +135,18 @@ describe("@idcr/ui design-token invariants", () => {
       dependencies?: Record<string, string>;
     };
     expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeDefined();
+  });
+
+  it("keeps next/* out of the root barrel and exposes fonts as a subpath", () => {
+    const barrel = readFileSync(path.join(__dirname, "index.ts"), "utf8");
+    expect(barrel).not.toMatch(/\.\/fonts|next\//);
+    const pkg = JSON.parse(
+      readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+    ) as {
+      exports: Record<string, string>;
+      peerDependencies: Record<string, string>;
+    };
+    expect(pkg.exports["./fonts"]).toBe("./src/fonts.ts");
+    expect(pkg.peerDependencies.next).toBeDefined();
   });
 });

@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 // - Zero legacy UI/icon dependencies (@headlessui/react, @heroicons/react,
 //   sonner, orphaned @radix-ui/react-slot) and zero dead/flat files under ui/
 // - ThemeProvider defaults to system with disableTransitionOnChange and
-//   error/not-found routes load Outfit + Playfair_Display (never Nunito_Sans)
+//   the layout and error/not-found routes take their fonts from @idcr/ui/fonts (never Nunito_Sans)
 
 const SRC_DIR = __dirname;
 const WEB_DIR = path.resolve(SRC_DIR, "..");
@@ -180,11 +180,19 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       expect(source).toContain("disableTransitionOnChange");
     }
 
-    for (const source of [notFoundSource, globalErrorSource]) {
+    for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
       expect(source).not.toContain("Nunito_Sans");
-      expect(source).toContain("Outfit");
-      expect(source).toContain("Playfair_Display");
+      expect(source).not.toContain("next/font");
+      expect(source).toContain('from "@idcr/ui/fonts"');
+      expect(source).toContain("fontVariables");
     }
+  });
+
+  it("calls next/font/google nowhere under src (fonts live in @idcr/ui/fonts)", () => {
+    const hits = sourceFiles(SRC_DIR).filter((file) =>
+      readFileSync(file, "utf8").includes("next/font/google"),
+    );
+    expect(hits).toEqual([]);
   });
 });
 
