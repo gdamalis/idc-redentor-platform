@@ -20,7 +20,7 @@ export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
 
   // Ensure we have at least 4 images for the grid layout
   const gridImages = images.slice(0, 4);
-  
+
   return (
     <section className="py-12">
       <Container>
@@ -28,11 +28,11 @@ export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
           {/* Large featured image - spans 2 columns and 2 rows */}
           {gridImages[0] && (
             <div className="col-span-2 row-span-2 relative group">
-              <Image 
+              <Image
                 src={gridImages[0].url}
                 alt={gridImages[0].title}
                 fill
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                className="object-cover transition-transform duration-(--duration-slowest) group-hover:scale-105"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               {caption && (
@@ -45,41 +45,41 @@ export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
               )}
             </div>
           )}
-          
+
           {/* Small top-right image - 1 column, 1 row */}
           {gridImages[1] && (
             <div className="col-span-1 row-span-1 relative group">
-              <Image 
+              <Image
                 src={gridImages[1].url}
                 alt={gridImages[1].title}
                 fill
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                className="object-cover transition-transform duration-(--duration-slowest) group-hover:scale-105"
                 sizes="(max-width: 768px) 50vw, 25vw"
               />
             </div>
           )}
-          
+
           {/* Tall right image - 1 column, 2 rows */}
           {gridImages[2] && (
             <div className="col-span-1 row-span-2 relative group">
-              <Image 
+              <Image
                 src={gridImages[2].url}
                 alt={gridImages[2].title}
                 fill
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                className="object-cover transition-transform duration-(--duration-slowest) group-hover:scale-105"
                 sizes="(max-width: 768px) 50vw, 25vw"
               />
             </div>
           )}
-          
+
           {/* Small bottom image - 1 column, 1 row */}
           {gridImages[3] && (
             <div className="col-span-1 row-span-1 relative group">
-              <Image 
+              <Image
                 src={gridImages[3].url}
                 alt={gridImages[3].title}
                 fill
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                className="object-cover transition-transform duration-(--duration-slowest) group-hover:scale-105"
                 sizes="(max-width: 768px) 50vw, 25vw"
               />
             </div>
@@ -89,4 +89,3 @@ export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
     </section>
   );
 };
-

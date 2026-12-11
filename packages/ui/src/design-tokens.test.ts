@@ -2,6 +2,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { ELEVATIONS, Z_LAYERS } from "./layers";
+import { MOTION_DURATIONS } from "./motion";
 
 // Design-token invariants for @idcr/ui primitives:
 // - `text-destructive` is a BACKGROUND colour and unsafe as foreground text;
@@ -165,11 +167,77 @@ describe("@idcr/ui design-token invariants", () => {
     const css = readFileSync(path.join(__dirname, "base.css"), "utf8");
     expect(css).toContain("@layer base");
     expect(css).toContain("@apply border-border");
-    expect(css).toContain("@apply font-sans antialiased bg-background text-foreground");
+    expect(css).toContain(
+      "@apply font-sans antialiased bg-background text-foreground",
+    );
     expect(css).toContain("@apply font-serif font-bold tracking-tight");
     const pkg = JSON.parse(
       readFileSync(path.join(__dirname, "../package.json"), "utf8"),
     ) as { exports: Record<string, string> };
     expect(pkg.exports["./base.css"]).toBe("./src/base.css");
+  });
+
+  // ICR-249: shadows, layers and durations are named tokens, never raw values.
+  const stripComments = (src: string) =>
+    src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const sources = () =>
+    componentSourceFiles(__dirname)
+      // cn.ts names the shadow theme key and the z class group to tailwind-merge.
+      .filter((file) => path.basename(file) !== "cn.ts");
+  const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
+    sources().flatMap((file) =>
+      [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
+        .filter((m) => !accept(m))
+        .map((m) => `${path.relative(__dirname, file)}: ${m[0]}`),
+    );
+
+  it("scans a non-trivial source tree", () => {
+    expect(sources().length).toBeGreaterThan(20);
+  });
+
+  it("uses only named z-index layers", () => {
+    const names = Object.keys(Z_LAYERS);
+    expect(
+      scan(
+        /(?<![\w-])(-?)z-(?!index\b)([\w.[\]()/%-]+)/g,
+        (m) => m[1] === "" && names.includes(m[2] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("uses only named elevation shadows", () => {
+    const allowed = new Set<string>([...ELEVATIONS, "none"]);
+    expect(
+      scan(/(?<![\w-])shadow(?:-([\w.[\]()/%-]+))?(?![\w-])/g, (m) =>
+        allowed.has(m[1] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes durations and easings from tokens", () => {
+    expect(
+      scan(
+        /(?<![\w-])duration-(?!\(--duration-)[\w[\]-]+|(?<![\w-])ease-\[[^\]]+\]/g,
+        () => false,
+      ),
+    ).toEqual([]);
+  });
+
+  it("names only durations that exist in MOTION_DURATIONS", () => {
+    const names = Object.keys(MOTION_DURATIONS);
+    expect(
+      scan(/(?<![\w-])duration-\(--duration-([\w-]+)\)/g, (m) =>
+        names.includes(m[1] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("carries no classes from tw-animate-css, which is not installed", () => {
+    expect(
+      scan(
+        /(?<![\w-])(?:animate-(?:in|out)|(?:slide|fade|zoom)-(?:in|out)[\w-]*)(?![\w-])/g,
+        () => false,
+      ),
+    ).toEqual([]);
   });
 });

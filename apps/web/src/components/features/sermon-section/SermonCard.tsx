@@ -2,10 +2,22 @@
 
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { MotionScope, m } from "@src/components/ui/motion";
+import {
+  MotionScope,
+  m,
+  entranceProps,
+  useReducedMotion,
+} from "@src/components/ui/motion";
 import { Calendar, User, PlayCircle } from "lucide-react";
 
-import { Button, Card, CardContent, cn, Typography } from "@idcr/ui";
+import {
+  Button,
+  Card,
+  CardContent,
+  cn,
+  MOTION_DURATIONS,
+  Typography,
+} from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 import { formatDate } from "@src/utils/formatDate";
 import type { SermonView } from "@lib/content/types";
@@ -17,19 +29,19 @@ interface SermonCardProps {
 
 export function SermonCard({ sermon, index = 0 }: SermonCardProps) {
   const locale = useLocale();
+  const reduce = useReducedMotion();
   const t = useTranslations("Sermons");
   const formattedDate = formatDate(sermon.sermonDate, locale);
 
   return (
     <MotionScope>
       <m.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.4, delay: index * 0.1 }}
+        {...entranceProps(reduce, {
+          transition: { duration: MOTION_DURATIONS.slow, delay: index * 0.1 },
+        })}
       >
         <Link href={`/predicas/${sermon.slug}`}>
-          <Card className="group flex flex-col h-full overflow-hidden rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer">
+          <Card className="group flex flex-col h-full overflow-hidden rounded-2xl border border-border shadow-card hover:shadow-raised transition-all hover:-translate-y-1 cursor-pointer">
             <div className="relative h-48 overflow-hidden bg-muted">
               {sermon.featuredImage && (
                 <Image
@@ -37,7 +49,7 @@ export function SermonCard({ sermon, index = 0 }: SermonCardProps) {
                   src={sermon.featuredImage.url}
                   width={780}
                   height={780}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-(--duration-slower) group-hover:scale-105"
                 />
               )}
 
@@ -50,7 +62,7 @@ export function SermonCard({ sermon, index = 0 }: SermonCardProps) {
                   <span
                     className={cn(
                       "flex items-center gap-1 bg-background/90 backdrop-blur",
-                      "text-foreground text-xs font-bold px-2 py-1 rounded-full shadow-sm",
+                      "text-foreground text-xs font-bold px-2 py-1 rounded-full shadow-card",
                     )}
                   >
                     <PlayCircle className="w-3 h-3 text-primary" aria-hidden />

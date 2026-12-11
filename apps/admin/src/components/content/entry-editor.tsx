@@ -754,7 +754,7 @@ export function EntryEditor<TFields extends object>({
   return (
     <div className="flex flex-col gap-5">
       {/* Sticky header & action bar (wireframes §3.3–3.4) */}
-      <div className="sticky top-0 z-20 -mx-6 border-b border-border bg-background/95 px-6 py-3 backdrop-blur-sm">
+      <div className="sticky top-0 z-sticky -mx-6 border-b border-border bg-background/95 px-6 py-3 backdrop-blur-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">

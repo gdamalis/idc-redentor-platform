@@ -85,7 +85,7 @@ export function RichTextToolbar({
     <div
       role="toolbar"
       aria-label={t("toolbarLabel")}
-      className="sticky top-14 z-10 flex items-center gap-1 overflow-x-auto border-b border-border bg-muted/60 px-2 py-1.5 backdrop-blur-sm"
+      className="sticky top-14 z-raised flex items-center gap-1 overflow-x-auto border-b border-border bg-muted/60 px-2 py-1.5 backdrop-blur-sm"
     >
       {allowHeading && (
         <select

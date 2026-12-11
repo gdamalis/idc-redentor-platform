@@ -66,7 +66,13 @@ export function focusFieldByPath(
     );
     if (!container) return;
     if (typeof container.scrollIntoView === "function") {
-      container.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      container.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
     }
     const focusable = container.querySelector<HTMLElement>(
       'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [contenteditable="true"]',

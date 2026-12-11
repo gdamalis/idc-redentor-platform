@@ -4,25 +4,15 @@ import { ourMissionCtaPreset, renderRichText } from "@lib/content/rich-text";
 import type { SectionView } from "@lib/content/types";
 import { Link } from "@src/i18n/routing";
 import Image from "next/image";
-import { MotionScope, m } from "@src/components/ui/motion";
+import {
+  MotionScope,
+  m,
+  entranceVariants,
+  useReducedMotion,
+} from "@src/components/ui/motion";
 import { Button } from "@idcr/ui";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@src/lib/analytics";
-
-// Animation variants
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.6 },
-};
-
-const stagger = {
-  animate: {
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
 
 interface OurMissionCtaProps {
   readonly content: SectionView;
@@ -30,6 +20,10 @@ interface OurMissionCtaProps {
 
 export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
   const t = useTranslations("OurMissionCta");
+  const reduce = useReducedMotion();
+  const { container: stagger, item: fadeInUp } = entranceVariants(reduce, {
+    staggerChildren: 0.1,
+  });
   const bodyText = content.body
     ? renderRichText(content.body, ourMissionCtaPreset)
     : null;
@@ -40,7 +34,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
           occupies flow space above the hero and the navbar is offset below it, so no banner term. */}
       <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-16">
         {/* Background Image with Parallax-like effect */}
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-base">
           {content.image && (
             <Image
               src={content.image.url}
@@ -55,7 +49,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
         </div>
 
         {/* Content (intentional media-overlay exception: white text over dark-scrimmed hero photo) */}
-        <div className="relative z-10 px-4 text-center text-white max-w-4xl mx-auto">
+        <div className="relative z-raised px-4 text-center text-white max-w-4xl mx-auto">
           <m.div
             initial="initial"
             animate="animate"

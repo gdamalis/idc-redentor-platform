@@ -22,13 +22,9 @@ vi.mock("next/image", () => ({
 
 // ── i18n routing mock ─────────────────────────────────────────────────────────
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({
-    href,
-    children,
-  }: {
-    href: string;
-    children: React.ReactNode;
-  }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 // ── motion module mock ────────────────────────────────────────────────────────
@@ -38,10 +34,13 @@ vi.mock("@src/components/ui/motion", () => ({
     div: ({
       children,
       ...props
-    }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode }) => (
-      <div {...props}>{children}</div>
-    ),
+    }: React.HTMLAttributes<HTMLDivElement> & {
+      children?: React.ReactNode;
+    }) => <div {...props}>{children}</div>,
   },
+  useReducedMotion: () => false,
+  entranceProps: () => ({}),
+  entranceVariants: () => ({ container: {}, item: {} }),
 }));
 
 import { SermonCard } from "./SermonCard";

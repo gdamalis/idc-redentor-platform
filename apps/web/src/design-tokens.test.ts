@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "@idcr/ui";
 import { describe, expect, it } from "vitest";
 
 // ICR-240 & ICR-37 source-tree invariants (docs/architecture/design-system.md):
@@ -200,9 +201,9 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       readFileSync(file, "utf8").includes("next-themes"),
     );
     expect(hits).toEqual([]);
-    expect(existsSync(path.join(SRC_DIR, "components/shared/theme-toggle"))).toBe(
-      false,
-    );
+    expect(
+      existsSync(path.join(SRC_DIR, "components/shared/theme-toggle")),
+    ).toBe(false);
   });
 
   it("calls next/font/google nowhere under src (fonts live in @idcr/ui/fonts)", () => {
@@ -265,6 +266,75 @@ describe("web shared primitives live in @idcr/ui (ICR-247)", () => {
           }
         });
     }
+    expect(hits).toEqual([]);
+  });
+});
+
+describe("web shadows, layers and durations (ICR-249)", () => {
+  const stripComments = (src: string) =>
+    src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const sources = () =>
+    sourceFiles(SRC_DIR).filter((file) => !/\.test\.tsx?$/.test(file));
+  const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
+    sources().flatMap((file) =>
+      [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
+        .filter((m) => !accept(m))
+        .map((m) => `${path.relative(SRC_DIR, file)}: ${m[0]}`),
+    );
+
+  it("scans a non-trivial source tree", () => {
+    expect(sources().length).toBeGreaterThan(30);
+  });
+
+  it("uses only named z-index layers", () => {
+    const names = Object.keys(Z_LAYERS);
+    expect(
+      scan(
+        /(?<![\w-])(-?)z-(?!index\b)([\w.[\]()/%-]+)/g,
+        (m) => m[1] === "" && names.includes(m[2] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("uses only named elevation shadows", () => {
+    const allowed = new Set<string>([...ELEVATIONS, "none"]);
+    expect(
+      scan(/(?<![\w-])shadow(?:-([\w.[\]()/%-]+))?(?![\w-])/g, (m) =>
+        allowed.has(m[1] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes durations and easings from tokens and has no tw-animate-css classes", () => {
+    expect(
+      scan(
+        /(?<![\w-])duration-(?!\(--duration-)[\d[\]]+|(?<![\w-])ease-\[[^\]]+\]|(?<![\w-])(?:animate-(?:in|out)|(?:slide|fade|zoom)-(?:in|out)[\w-]*)(?![\w-])/g,
+        () => false,
+      ),
+    ).toEqual([]);
+  });
+
+  it("names only durations that exist in MOTION_DURATIONS", () => {
+    const names = Object.keys(MOTION_DURATIONS);
+    expect(
+      scan(/(?<![\w-])duration-\(--duration-([\w-]+)\)/g, (m) =>
+        names.includes(m[1] ?? ""),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps entrance animations and Framer durations inside the motion module", () => {
+    const motionDir = path.join(SRC_DIR, "components/ui/motion");
+    const outsideMotion = (file: string) => !file.startsWith(motionDir);
+    const pattern =
+      /whileInView|initial=\{\{\s*opacity|(?<![\w-])duration:\s*(?!0\b)\d/g;
+    const hits = sourceFiles(SRC_DIR, { excludeTests: true })
+      .filter(outsideMotion)
+      .flatMap((file) =>
+        [...stripComments(readFileSync(file, "utf8")).matchAll(pattern)].map(
+          (m) => `${path.relative(SRC_DIR, file)}: ${m[0]}`,
+        ),
+      );
     expect(hits).toEqual([]);
   });
 });

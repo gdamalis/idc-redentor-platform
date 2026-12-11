@@ -90,6 +90,24 @@
   --review-fg: 270 55% 40%;
   --review-bg: 270 70% 55% / 0.1;
   --review-border: 270 60% 50% / 0.35;
+
+  /* Layers and motion (ICR-249): mirrors packages/ui/src/tokens.css. Dark mode keeps these. */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-fixed: 40;
+  --z-overlay: 50;
+  --z-modal: 50;
+  --z-dropdown: 60;
+  --z-banner: 70;
+  --z-toast: 100;
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 400ms;
+  --duration-slower: 500ms;
+  --duration-slowest: 700ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-gentle: ease-in-out;
 }
 
 .dark {

@@ -29,6 +29,9 @@ vi.mock("@src/components/ui/motion", () => ({
       className?: string;
     }) => <div className={className}>{children}</div>,
   },
+  useReducedMotion: () => false,
+  entranceProps: () => ({}),
+  entranceVariants: () => ({ container: {}, item: {} }),
 }));
 
 import { CreedSection } from "./CreedSection";

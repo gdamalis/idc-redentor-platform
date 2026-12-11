@@ -73,7 +73,7 @@ export const ContactForm = ({ content }: ContactFormProps) => {
                 {content.image && (
                   <Image
                     src={content.image.url}
-                    className="w-full h-auto rounded-2xl shadow-lg"
+                    className="w-full h-auto rounded-2xl shadow-overlay"
                     width={600}
                     height={800}
                     alt={content.image.title}
@@ -90,7 +90,7 @@ export const ContactForm = ({ content }: ContactFormProps) => {
 
           {/* Form Side */}
           <div>
-            <Card className="bg-card border border-border rounded-3xl p-8 shadow-lg">
+            <Card className="bg-card border border-border rounded-3xl p-8 shadow-overlay">
               <Typography
                 component="h3"
                 variant="h2"

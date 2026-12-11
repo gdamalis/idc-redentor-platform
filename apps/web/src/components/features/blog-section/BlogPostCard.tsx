@@ -2,10 +2,21 @@
 
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { MotionScope, m } from "@src/components/ui/motion";
+import {
+  MotionScope,
+  m,
+  entranceProps,
+  useReducedMotion,
+} from "@src/components/ui/motion";
 import { Calendar, User, ArrowRight } from "lucide-react";
 
-import { Button, Card, CardContent, Typography } from "@idcr/ui";
+import {
+  Button,
+  Card,
+  CardContent,
+  MOTION_DURATIONS,
+  Typography,
+} from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 import type { BlogPostView } from "@lib/content/types";
 import { formatDate } from "@src/utils/formatDate";
@@ -16,6 +27,7 @@ interface BlogPostCardProps {
 }
 
 export const BlogPostCard = ({ post, index = 0 }: BlogPostCardProps) => {
+  const reduce = useReducedMotion();
   const locale = useLocale();
   const t = useTranslations("article");
   const tCategory = useTranslations("BlogPost.categories");
@@ -24,13 +36,12 @@ export const BlogPostCard = ({ post, index = 0 }: BlogPostCardProps) => {
   return (
     <MotionScope>
       <m.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.4, delay: index * 0.1 }}
+        {...entranceProps(reduce, {
+          transition: { duration: MOTION_DURATIONS.slow, delay: index * 0.1 },
+        })}
       >
         <Link href={`/blog/${post.slug}`}>
-          <Card className="group flex flex-col h-full overflow-hidden rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer">
+          <Card className="group flex flex-col h-full overflow-hidden rounded-2xl border border-border shadow-card hover:shadow-raised transition-all hover:-translate-y-1 cursor-pointer">
             <div className="relative h-48 overflow-hidden bg-muted">
               {post.featuredImage && (
                 <Image
@@ -38,12 +49,12 @@ export const BlogPostCard = ({ post, index = 0 }: BlogPostCardProps) => {
                   src={post.featuredImage.url}
                   width={780}
                   height={780}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-(--duration-slower) group-hover:scale-105"
                 />
               )}
               {post.category && (
                 <div className="absolute top-4 left-4">
-                  <span className="bg-background/90 backdrop-blur text-foreground text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                  <span className="bg-background/90 backdrop-blur text-foreground text-xs font-bold px-3 py-1 rounded-full shadow-card">
                     {tCategory(
                       post.category as
                         | "Events"

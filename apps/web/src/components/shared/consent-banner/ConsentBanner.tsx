@@ -38,8 +38,8 @@ export function ConsentBanner() {
   }
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-50 p-4 animate-in slide-in-from-bottom-5 fade-in duration-500">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-lg">
+    <div className="fixed bottom-0 inset-x-0 z-fixed p-4">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-overlay">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
           {/* Icon + Message */}
           <div className="flex items-start gap-3 sm:items-center">

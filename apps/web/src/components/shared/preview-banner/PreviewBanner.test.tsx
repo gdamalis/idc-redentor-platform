@@ -32,10 +32,8 @@ describe("PreviewBanner", () => {
   it("renders preview copy and POST exit form in Spanish (es-AR)", () => {
     const { container } = renderBanner("es-AR", false, "/es-AR/blog/mi-post");
 
-    expect(
-      screen.getByText(esAR.preview.banner),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("region").className).toContain("z-[60]");
+    expect(screen.getByText(esAR.preview.banner)).toBeInTheDocument();
+    expect(screen.getByRole("region").className).toContain("z-banner");
     const button = screen.getByRole("button", { name: esAR.preview.exit });
     expect(button).toHaveAttribute("type", "submit");
 
@@ -89,7 +87,11 @@ describe("PreviewBanner", () => {
     afterEach(() => {
       globalThis.ResizeObserver = originalRO;
       if (originalHeight) {
-        Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalHeight);
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "offsetHeight",
+          originalHeight,
+        );
       }
       document.documentElement.style.removeProperty("--preview-banner-height");
     });
@@ -110,11 +112,15 @@ describe("PreviewBanner", () => {
       stubMeasurement();
       const { unmount } = renderBanner("en-US", false);
       const root = document.documentElement;
-      expect(root.style.getPropertyValue("--preview-banner-height")).toBe("65px");
+      expect(root.style.getPropertyValue("--preview-banner-height")).toBe(
+        "65px",
+      );
 
       height = 90;
       trigger();
-      expect(root.style.getPropertyValue("--preview-banner-height")).toBe("90px");
+      expect(root.style.getPropertyValue("--preview-banner-height")).toBe(
+        "90px",
+      );
 
       unmount();
       expect(disconnect).toHaveBeenCalled();

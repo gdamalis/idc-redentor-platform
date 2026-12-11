@@ -754,7 +754,12 @@ const TOKENS_CSS_PATH = join(
 );
 
 function normalizeTokenValue(v) {
-  return v.replace(/\s+/g, " ").trim();
+  // Prettier wraps long function values (cubic-bezier) across lines inside the parentheses.
+  return v
+    .replace(/\s+/g, " ")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .trim();
 }
 
 function checkTokensCssParity(cssBlocks) {

@@ -198,7 +198,7 @@ export function RichTextEditor({
     return (
       <div
         className={cn(
-          "rounded-md border border-input bg-background shadow-sm",
+          "rounded-md border border-input bg-background shadow-card",
           minHeightClassName,
           className,
         )}
@@ -222,7 +222,7 @@ export function RichTextEditor({
 
       <div
         className={cn(
-          "rounded-md border border-input bg-background shadow-sm focus-within:border-ring focus-within:inset-ring-1 focus-within:inset-ring-ring",
+          "rounded-md border border-input bg-background shadow-card focus-within:border-ring focus-within:inset-ring-1 focus-within:inset-ring-ring",
           readOnly && "opacity-75",
         )}
       >

@@ -76,7 +76,7 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
 
           {/* Map Side */}
           {content.location?.mapEmbedUrl && (
-            <div className="relative isolate overflow-hidden rounded-2xl shadow-lg ring-1 ring-border">
+            <div className="relative isolate overflow-hidden rounded-2xl shadow-overlay ring-1 ring-border">
               <ConsentGatedMap
                 embedUrl={content.location.mapEmbedUrl}
                 title={t("map-title")}
