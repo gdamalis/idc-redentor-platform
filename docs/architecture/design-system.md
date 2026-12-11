@@ -282,7 +282,9 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
                 │  Textarea, DropdownMenu, Pagination,     │
                 │  SegmentedToggle, Sidebar, Typography,   │
                 │  Toast/Toaster, Spinner, Container,      │
-                │  Divider, SectionHeader  ← 26 shared     │
+                │  Divider, SectionHeader, PageHeader,     │
+                │  EmptyState, Skeleton, Tooltip           │
+                │                          ← 30 shared     │
                 │                            primitives    │
                 └──────────────────────────────────────────┘
                      ▲                             ▲
@@ -304,19 +306,21 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
 `apps/web`-only next-intl namespaces — moving them into `@idcr/ui` would drag those dependencies into
 a package `apps/admin` also consumes. Only presentation-neutral primitives cross the boundary.
 
-**Current reality (updated after ICR-247):** `packages/ui` ships **26 shared primitives**
+**Current reality (updated after ICR-250):** `packages/ui` ships **30 shared primitives**
 (the 20 of ICR-18/241/242 — `Button`, `Input`, `Textarea`, `Label`,
 `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`,
 `Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, `Sidebar` — plus the
 six promoted by ICR-247: `Typography`, `Toast` (with `Toaster`, `useToast` and `toast`), `Spinner`,
-`Container`, `Divider`, `SectionHeader`) in
+`Container`, `Divider`, `SectionHeader` — plus the four added by ICR-250: `PageHeader`,
+`EmptyState`, `Skeleton`, `Tooltip`) in
 folder+barrel layout alongside `cn()`, `LOGO`, `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`
 (the RSC-safe hex/font mirror for emails, sermon PDFs, and featured cards added in ICR-243), and
 `tokens.css`, with an RSC-safe barrel
 (`packages/ui/src/index.ts` carries no `"use client"` directive; pure presentation primitives
 including `Badge`, `Pagination`, structural `Sidebar` containers, `Typography`, `Divider`,
-`Container`, `SectionHeader` and `Spinner` stay RSC-safe while only interactive Radix modules such
-as `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip` and the toast modules (`Toast`, `Toaster`,
+`Container`, `SectionHeader`, `Spinner`, `PageHeader`, `EmptyState` and `Skeleton` stay RSC-safe
+while only interactive Radix modules such as `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip`,
+`Tooltip` and the toast modules (`Toast`, `Toaster`,
 `use-toast`) carry `"use client"`). `apps/admin/src/components/ui/` has been **deleted completely** and inline admin
 status/meta/error pills, author avatars, entry-editor locale tabs, and the desktop sidebar now
 compose `@idcr/ui` primitives. In `apps/web`, `ICR-241` migrated the five duplicated core primitives
@@ -335,6 +339,29 @@ web-local UI left under `apps/web/src/components/ui/` is `icon-card/` and `motio
 wraps the website's lazy `motion` features, which `@idcr/ui` does not ship, so it stays app-local
 (owner ruling 2026-12-11). The toast store (`useToast`/`toast`) is one module-level singleton in
 `@idcr/ui`, so a `toast()` call from any app component reaches the mounted `Toaster`.
+
+**Admin shared UI (ICR-250).** Every admin page title is a `PageHeader` (a `div`, never a second
+`banner`), so `apps/admin/src` holds no literal `<h1`; empty lists use `EmptyState`; route
+`loading.tsx` files compose `Skeleton` through `components/shell/page-skeletons.tsx` (none for
+sign-in, no-access and not-found); icon-only buttons get a `Tooltip` while keeping their
+`aria-label`, because touch never opens a tooltip. `apps/admin` mounts the one `Toaster` in
+`app/[locale]/layout.tsx`, with `closeLabel` and `label` from the `common` messages.
+
+**Toast versus inline (admin rule).** Confirmations and failures after a save, delete, invite, role
+or status change are toasts (default for success, destructive for failure), raised through
+`components/feedback/use-toasting-action.ts` for server-action forms or a direct `toast()`. The
+toast is raised from the wrapped action itself, not an effect, so it still fires when the row
+unmounts as the page refreshes. Anything the user fixes before resubmitting stays inline: field
+errors, `ErrorSummary`, the sign-in error, the media name and alt checks, an `invalid` refusal in
+the create-role and invite forms, and the publish "site not refreshed yet" warning with its Retry
+button (it carries an action). A store of one (`TOAST_LIMIT = 1`) means a second toast replaces the
+first.
+
+**Colour rule and the brand-mark exception.** `apps/admin/src` paints with semantic tokens only: a
+guard in `apps/admin/src/design-tokens.test.ts` fails on any raw palette step (`text-amber-600`) or
+literal `white`/`black` utility. The only allowed exception is logo artwork that must keep its
+brand hex; the list (`BRAND_MARK_EXCEPTIONS`) is empty today, and the guard also bans a hand-rolled
+`Loader2` spinner (use `Spinner`).
 
 ## 4a. Type scale
 
@@ -610,6 +637,13 @@ decision, not a silent drift:
   badge used `text-[10px]`; the owner's answer of 2026-12-11 folded them all into one named step at
   `0.6875rem` (11px), so the nine sites keep their pixels and the badge grows by 1px (accepted).
   No `--text-2xs--line-height` is declared: `text-[11px]` set none, so line height stays inherited.
+- **Admin page titles and pagers (ICR-250).** Every admin page title now renders at the `h3`
+  variant (serif bold, 20px mobile and 24px desktop), not the artifact's 30px `.page-head h1`
+  (ticket scope excludes redesigning layouts). The dashboard title drops from 30px to 24px and the
+  404 title from 36px to 24px; the 403 and sign-in titles gain bold. The three hand-rolled
+  previous/next pagers (content lists, authors, media library) become the shared `Pagination`, so
+  they gain numbered pages; `Pagination` takes a `linkComponent` so paging stays a client
+  navigation with the locale prefix.
 - **Elevation, layers and motion (ICR-249).** The website mobile menu's shadow goes from
   `shadow-xl` to `shadow-overlay` (`lg`; owner-accepted). The navbar and consent banner move from
   `z-50` to `z-fixed` (40): nothing sat between 40 and 50, so no visible order changes. Popovers

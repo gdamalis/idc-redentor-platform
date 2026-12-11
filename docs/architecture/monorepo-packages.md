@@ -56,20 +56,22 @@ ICR-248):
 
 - `.` → `cn()`, `LOGO` (typed path constants, §5), `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, and
   `BRAND_FONTS` (plus `BrandColorKey` / `BrandFontKey` — the RSC-safe hex/font mirror of
-  `tokens.css` for HTML emails, sermon PDFs, and featured cards, added in ICR-243), and all **26
+  `tokens.css` for HTML emails, sermon PDFs, and featured cards, added in ICR-243), and all **30
   shared UI primitives** (the 14 ICR-18 system primitives + 6 companion primitives from ICR-241 and
-  ICR-242, plus the six promoted from `apps/web` by ICR-247, in folder+barrel layout under
+  ICR-242, plus the six promoted from `apps/web` by ICR-247 and the four added by ICR-250, in
+  folder+barrel layout under
   `packages/ui/src/components/`): `Button`,
   `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`,
   `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`,
   `SegmentedToggle`, `Sidebar`, `Typography`, `Toast` (with `Toaster`, `useToast` and `toast`),
-  `Spinner`, `Container`, `Divider`, and `SectionHeader`. The root barrel (`src/index.ts`) carries **no** `"use client"`
+  `Spinner`, `Container`, `Divider`, `SectionHeader`, `PageHeader`, `EmptyState`, `Skeleton`, and
+  `Tooltip`. The root barrel (`src/index.ts`) carries **no** `"use client"`
   directive — only interactive Radix modules (`Label`, `Checkbox`, `Select`, `Dialog`,
   `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Avatar`, `Tabs`, `SegmentedToggle`,
-  `SidebarTooltip`, and the toast modules `Toast`, `Toaster` and `use-toast`) carry `"use client"` — so Server Components can import stateless primitives and
+  `SidebarTooltip`, `Tooltip`, and the toast modules `Toast`, `Toaster` and `use-toast`) carry `"use client"` — so Server Components can import stateless primitives and
   brand tokens (`Button`, `Input`, `Textarea`, `Field`, `Card`, `Table`, `Notice`, `Badge`,
   `Pagination`, structural `Sidebar` containers/items, `Typography`, `Divider`, `Container`,
-  `SectionHeader`, `Spinner`, `cn`, `LOGO`, `BRAND_COLORS`,
+  `SectionHeader`, `Spinner`, `PageHeader`, `EmptyState`, `Skeleton`, `cn`, `LOGO`, `BRAND_COLORS`,
   `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`) directly. Declares `peerDependencies` on `react` /
   `react-dom`, owns the shared Radix/CVA/Lucide runtime dependencies (including `@radix-ui/react-toast`, which no
   app declares), and runs ESLint
