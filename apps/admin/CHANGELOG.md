@@ -1,5 +1,12 @@
 # @idcr/admin
 
+## 0.6.6
+
+### Patch Changes
+
+- Updated dependencies [ceb6d44]
+  - @idcr/ui@0.4.0
+
 ## 0.6.5
 
 ### Patch Changes
