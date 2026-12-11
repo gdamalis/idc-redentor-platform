@@ -70,10 +70,20 @@ describe("admin design-token usage (ICR-240)", () => {
   it("never sets text-muted-foreground on a bg-muted tint of 30% or more", () => {
     // ICR-250: muted-foreground on bg-muted/40 measures 4.47:1 in light mode
     // (AA needs 4.5:1). Small text on those tints uses text-status-inactive-fg.
-    const MUTED_TINT_TEXT =
-      /(?=.*(?<![\w-])bg-muted\/(?:[3-9]\d|100)(?![\w-]))(?=.*(?<![\w-])text-muted-foreground(?![\w-])).*/g;
-    const hits = sourceFiles(SRC_DIR).flatMap((f) =>
-      matchesIn(f, MUTED_TINT_TEXT),
+    // Linear scan: cheap substring gates, then two anchored regexes per line.
+    const TINT = /(?<![\w-])bg-muted\/(?:[3-9]\d|100)(?![\w-])/;
+    const MUTED_TEXT = /(?<![\w-])text-muted-foreground(?![\w-])/;
+    const hits = sourceFiles(SRC_DIR).flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, i) =>
+          line.includes("bg-muted/") &&
+          line.includes("text-muted-foreground") &&
+          TINT.test(line) &&
+          MUTED_TEXT.test(line)
+            ? [`${path.relative(SRC_DIR, file)}:${i + 1}: ${line.trim()}`]
+            : [],
+        ),
     );
     expect(hits).toEqual([]);
   });
