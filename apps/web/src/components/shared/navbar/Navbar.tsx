@@ -48,7 +48,7 @@ export const Navbar = ({
     <nav
       className={cn(
         "fixed left-0 right-0 z-50 transition-all duration-300",
-        hasPreviewBanner ? "top-10" : "top-0",
+        hasPreviewBanner ? "top-[var(--preview-banner-height,2.5rem)]" : "top-0",
         useSolidAppearance
           ? "bg-background/85 backdrop-blur-md border-b border-border/60 shadow-sm py-4"
           : "bg-transparent py-6",

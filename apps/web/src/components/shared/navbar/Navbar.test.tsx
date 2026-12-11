@@ -193,4 +193,22 @@ describe("Navbar", () => {
     expect(lightLogo?.className).toContain("hidden");
     expect(lightLogo?.className).toContain("dark:block");
   });
+
+  it("offsets below the preview banner via its published height, not a constant", () => {
+    const { container, rerender } = render(
+      <NextIntlClientProvider locale="en-US" messages={enUS as unknown as Record<string, unknown>} timeZone="UTC">
+        <Navbar menuItems={MENU_ITEMS} hasPreviewBanner />
+      </NextIntlClientProvider>,
+    );
+    const nav = container.querySelector("nav") as HTMLElement;
+    expect(nav.className).toContain("top-[var(--preview-banner-height");
+    expect(nav.className).not.toContain("top-10");
+
+    rerender(
+      <NextIntlClientProvider locale="en-US" messages={enUS as unknown as Record<string, unknown>} timeZone="UTC">
+        <Navbar menuItems={MENU_ITEMS} />
+      </NextIntlClientProvider>,
+    );
+    expect(nav.className).toContain("top-0");
+  });
 });

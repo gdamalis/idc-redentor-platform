@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import esAR from "@public/locales/es-AR.json";
 import enUS from "@public/locales/en-US.json";
 
@@ -75,5 +75,50 @@ describe("PreviewBanner", () => {
       expect(screen.queryByRole("button")).toBeNull();
       unmount();
     }
+  });
+  describe("--preview-banner-height contract", () => {
+    const originalRO = globalThis.ResizeObserver;
+    const originalHeight = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetHeight",
+    );
+    let trigger: () => void = () => {};
+    let disconnect = vi.fn();
+    let height = 65;
+
+    afterEach(() => {
+      globalThis.ResizeObserver = originalRO;
+      if (originalHeight) {
+        Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalHeight);
+      }
+      document.documentElement.style.removeProperty("--preview-banner-height");
+    });
+
+    function stubMeasurement() {
+      disconnect = vi.fn();
+      globalThis.ResizeObserver = vi.fn(function (cb: ResizeObserverCallback) {
+        trigger = () => cb([], {} as ResizeObserver);
+        return { observe() {}, unobserve() {}, disconnect };
+      }) as unknown as typeof ResizeObserver;
+      Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+        configurable: true,
+        get: () => height,
+      });
+    }
+
+    it("publishes the measured height on the root, tracks resizes, and cleans up", () => {
+      stubMeasurement();
+      const { unmount } = renderBanner("en-US", false);
+      const root = document.documentElement;
+      expect(root.style.getPropertyValue("--preview-banner-height")).toBe("65px");
+
+      height = 90;
+      trigger();
+      expect(root.style.getPropertyValue("--preview-banner-height")).toBe("90px");
+
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+      expect(root.style.getPropertyValue("--preview-banner-height")).toBe("");
+    });
   });
 });

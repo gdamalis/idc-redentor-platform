@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -25,9 +26,28 @@ export function PreviewBanner({
   const pathname = usePathname();
   const t = useTranslations("preview");
   const currentPath = currentPathOverride ?? pathname ?? "";
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  // Publish the banner's real height so the fixed Navbar can sit below it even when
+  // the 44px touch target or text wrapping makes it taller than the 40px baseline.
+  useEffect(() => {
+    const banner = bannerRef.current;
+    if (!banner) return;
+    const root = document.documentElement;
+    const publish = () =>
+      root.style.setProperty("--preview-banner-height", `${banner.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(banner);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--preview-banner-height");
+    };
+  }, []);
 
   return (
     <div
+      ref={bannerRef}
       role="region"
       aria-label={isAlwaysDraftEnv ? t("staging") : t("banner")}
       className="sticky top-0 z-[60] bg-background shadow-sm"
