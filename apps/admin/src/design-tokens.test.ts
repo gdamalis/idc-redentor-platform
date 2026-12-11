@@ -53,14 +53,14 @@ describe("admin design-token usage (ICR-240)", () => {
     expect(hits).toEqual([]);
   });
 
-  it.each(["components/content/status-chip.tsx"])(
-    "%s uses semantic feedback tokens, not raw palette classes",
-    (rel) => {
-      expect(matchesIn(path.join(SRC_DIR, rel), RAW_FEEDBACK_PALETTE)).toEqual(
-        [],
-      );
-    },
-  );
+  it.each([
+    "components/content/status-chip.tsx",
+    "components/content/media/media-picker.tsx",
+  ])("%s uses semantic feedback tokens, not raw palette classes", (rel) => {
+    expect(matchesIn(path.join(SRC_DIR, rel), RAW_FEEDBACK_PALETTE)).toEqual(
+      [],
+    );
+  });
 
   it("scans @idcr/ui with Tailwind v4 @source", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");

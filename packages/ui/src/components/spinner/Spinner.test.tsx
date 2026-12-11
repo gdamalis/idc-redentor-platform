@@ -36,4 +36,14 @@ describe("Spinner", () => {
       expectTokensInBothThemes(el.getAttribute("class") ?? "");
     }
   });
+
+  it("paints the ring and arc from currentColor with no invalid fill value", () => {
+    const { container } = render(<Spinner label="x" />);
+    const svgClass = container.querySelector("svg")?.getAttribute("class");
+    expect(svgClass).toContain("text-current/30");
+    expect(svgClass).toContain("fill-current");
+    const paths = container.querySelectorAll("path");
+    expect(paths[0]).toHaveAttribute("fill", "currentColor");
+    expect(paths[1]).not.toHaveAttribute("fill");
+  });
 });

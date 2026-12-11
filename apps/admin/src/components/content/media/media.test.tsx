@@ -188,7 +188,9 @@ describe("MediaUploadPanel (AC1, AC3, AC4)", () => {
     });
     expect(mockUpload).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /Usar el archivo existente/i }));
+    await user.click(
+      screen.getByRole("button", { name: /Usar el archivo existente/i }),
+    );
     expect(onComplete).toHaveBeenCalledWith(IMAGE_DOC);
   });
 
@@ -250,7 +252,9 @@ describe("MediaUploadPanel (AC1, AC3, AC4)", () => {
     expect(submitBtn).toBeDisabled();
 
     // Filling Spanish description enables submission
-    const altInput = screen.getByLabelText(/Descripción de la imagen \(español\)/i);
+    const altInput = screen.getByLabelText(
+      /Descripción de la imagen \(español\)/i,
+    );
     await user.type(altInput, "Jóvenes cantando");
     expect(submitBtn).toBeEnabled();
 
@@ -304,6 +308,15 @@ describe("MediaPicker & MediaField (AC3, AC6)", () => {
     expect(
       screen.getByText(/Completá la descripción en español/i),
     ).toBeDefined();
+    // The hint and the badge use the warning tokens, not the raw palette.
+    expect(
+      screen.getByText(/Completá la descripción en español/i).className,
+    ).toContain("text-warning-fg");
+    const badgeClass = screen.getByText("Falta descripción").className;
+    expect(badgeClass).toContain("text-warning-fg");
+    expect(badgeClass).toContain("bg-warning-bg");
+    expect(badgeClass).toContain("text-2xs");
+    expect(badgeClass).not.toMatch(/(?:^|\s)text-xs(?:\s|$)/);
 
     // Selecting described image enables confirm and returns item
     await user.click(screen.getByText("Bautismo 2026"));
@@ -392,9 +405,7 @@ describe("MediaPicker & MediaField (AC3, AC6)", () => {
     });
 
     await user.click(screen.getByText("Bautismo 2026"));
-    await user.click(
-      screen.getByRole("button", { name: /Usar 2 archivos/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /Usar 2 archivos/i }));
     expect(onSelect).toHaveBeenCalledWith([PAGE2_DOC, IMAGE_DOC]);
   });
 
@@ -449,7 +460,10 @@ describe("MediaPicker & MediaField (AC3, AC6)", () => {
     unmount();
 
     // Pending hydration disables confirm button until resolved
-    let resolveHydrate!: (value: { ok: true; items: SerializedMediaDoc[] }) => void;
+    let resolveHydrate!: (value: {
+      ok: true;
+      items: SerializedMediaDoc[];
+    }) => void;
     mockGetMediaByIdsAction.mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -679,9 +693,7 @@ describe("MediaLibraryView (AC5, AC7)", () => {
     await user.click(screen.getByRole("button", { name: "Eliminar" }));
     await waitFor(() => {
       expect(screen.getByText("No se puede eliminar")).toBeDefined();
-      expect(
-        screen.getByText(/se usa en: Bienvenidos a casa/i),
-      ).toBeDefined();
+      expect(screen.getByText(/se usa en: Bienvenidos a casa/i)).toBeDefined();
     });
     expect(mockDeleteMediaAction).not.toHaveBeenCalled();
 
