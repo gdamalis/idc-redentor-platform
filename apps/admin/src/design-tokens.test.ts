@@ -203,6 +203,21 @@ describe("shared admin UI (ICR-250)", () => {
     expect(hits).toEqual([]);
   });
 
+  it('keeps a literal role="alert" only where an inline field error needs it', () => {
+    const ALLOWED: Readonly<Record<string, number>> = {
+      "components/content/error-summary.tsx": 1,
+      "app/[locale]/(app)/users/invite-dialog.tsx": 2,
+    };
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => file.endsWith(".tsx") && !/\.test\.tsx$/.test(file))
+      .flatMap((file) => {
+        const rel = path.relative(SRC_DIR, file).split(path.sep).join("/");
+        const found = matchesIn(file, /role="alert"/g);
+        return found.length > (ALLOWED[rel] ?? 0) ? found : [];
+      });
+    expect(hits).toEqual([]);
+  });
+
   it("mounts the shared Toaster once in the locale layout", () => {
     expect(read("app/[locale]/layout.tsx")).toContain("<Toaster");
   });

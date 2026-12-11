@@ -6,7 +6,7 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "@src/i18n/routing";
 import { getFirebaseAuth } from "@src/lib/firebase/client";
 import { clearAdminRuntimeCaches } from "@src/lib/pwa/cache-cleanup";
-import { Button } from "@idcr/ui";
+import { Button, toast } from "@idcr/ui";
 
 /**
  * Small client island shared by the `no-access` page (R9/spec §6) and the
@@ -32,25 +32,29 @@ export function SignOutButton() {
   const t = useTranslations("auth.signOut");
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [hasError, setHasError] = useState(false);
+
+  // A failed sign-out is transient feedback, not a field to fix: a toast, so
+  // it also reaches /no-access (the layout mounts the one Toaster).
+  function showError() {
+    toast({ title: t("error"), variant: "destructive" });
+  }
 
   async function handleSignOut() {
     setIsSigningOut(true);
-    setHasError(false);
 
     let response: Response;
     try {
       response = await fetch("/api/auth/session", { method: "DELETE" });
     } catch (error) {
       console.error("[sign-out] DELETE /api/auth/session failed to send", error);
-      setHasError(true);
+      showError();
       setIsSigningOut(false);
       return;
     }
 
     if (!response.ok) {
       console.error(`[sign-out] DELETE /api/auth/session returned ${response.status}`);
-      setHasError(true);
+      showError();
       setIsSigningOut(false);
       return;
     }
@@ -86,21 +90,14 @@ export function SignOutButton() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={isSigningOut}
-        onClick={() => void handleSignOut()}
-      >
-        {t("label")}
-      </Button>
-      {hasError && (
-        <span role="alert" className="text-sm text-destructive-text">
-          {t("error")}
-        </span>
-      )}
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={isSigningOut}
+      onClick={() => void handleSignOut()}
+    >
+      {t("label")}
+    </Button>
   );
 }

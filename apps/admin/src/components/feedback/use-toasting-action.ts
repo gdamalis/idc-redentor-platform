@@ -4,9 +4,16 @@ import { useActionState, useCallback, useEffect, useRef } from "react";
 import { toast } from "@idcr/ui";
 import type { ActionFailureReason, ActionResult } from "@src/service/types";
 
+export type ToastingOutcome =
+  | string
+  | { readonly title: string; readonly variant?: "default" | "destructive" };
+
 export interface ToastingActionOptions<T> {
-  /** Toast text for a success; omit for no success toast. */
-  readonly success?: string | ((data: T) => string | null);
+  /**
+   * Toast for a success; omit for none. A function may return a destructive
+   * toast for a "succeeded but needs attention" outcome (an undelivered invite).
+   */
+  readonly success?: string | ((data: T) => ToastingOutcome | null);
   /** Toast text for a failure; `null` raises no toast. */
   readonly errorMessage: (result: ActionResult<T>) => string | null;
   /**
@@ -41,9 +48,12 @@ export function useToastingAction<T = undefined>(
       const result = await action(prev, formData);
       const { success, errorMessage, inlineReasons } = optionsRef.current;
       if (result.ok) {
-        const title =
+        const outcome =
           typeof success === "function" ? success(result.data) : success;
-        if (title) toast({ title });
+        if (typeof outcome === "string") toast({ title: outcome });
+        else if (outcome) {
+          toast({ title: outcome.title, variant: outcome.variant });
+        }
       } else if (!inlineReasons?.includes(result.reason)) {
         const title = errorMessage(result);
         if (title) toast({ title, variant: "destructive" });

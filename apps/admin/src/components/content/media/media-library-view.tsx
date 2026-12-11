@@ -14,7 +14,23 @@ import {
   Upload,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button, Checkbox, cn, ConfirmDialog, Dialog, DialogContent, DialogHeader, DialogTitle, EmptyState, Field, Input, Notice, PageHeader, Textarea } from "@idcr/ui";
+import {
+  Button,
+  Checkbox,
+  cn,
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Field,
+  Input,
+  Notice,
+  PageHeader,
+  Textarea,
+  toast,
+} from "@idcr/ui";
 import { Link, useRouter } from "@src/i18n/routing";
 import { InUseDialog } from "@src/components/content/in-use-dialog";
 import { StatusChip } from "@src/components/content/status-chip";
@@ -97,8 +113,10 @@ export function MediaLibraryView({
   const [editDecorative, setEditDecorative] = React.useState(false);
   const [editDuration, setEditDuration] = React.useState("");
   const [isSaving, setIsSaving] = React.useState(false);
+  // Inline only for what the user fixes before resubmitting (name, alt text).
+  // Saved, deleted and server failures are toasts.
   const [saveNotice, setSaveNotice] = React.useState<{
-    readonly variant: "success" | "error";
+    readonly variant: "error";
     readonly text: string;
   } | null>(null);
 
@@ -227,13 +245,11 @@ export function MediaLibraryView({
         patch,
       });
       if (!res.ok) {
-        setSaveNotice({
-          variant: "error",
-          text:
-            res.reason === "invalid" && res.fieldErrors["alt.es-AR"]
-              ? t("errors.altRequired")
-              : t("errors.saveFailed"),
-        });
+        if (res.reason === "invalid" && res.fieldErrors["alt.es-AR"]) {
+          setSaveNotice({ variant: "error", text: t("errors.altRequired") });
+        } else {
+          toast({ title: t("errors.saveFailed"), variant: "destructive" });
+        }
         return;
       }
 
@@ -241,7 +257,7 @@ export function MediaLibraryView({
       setItems((prev) =>
         prev.map((item) => (item._id === res.doc._id ? res.doc : item)),
       );
-      setSaveNotice({ variant: "success", text: t("details.saved") });
+      toast({ title: t("details.saved") });
     } finally {
       setIsSaving(false);
     }
@@ -274,13 +290,14 @@ export function MediaLibraryView({
           });
           return;
         }
-        setSaveNotice({ variant: "error", text: t("errors.deleteFailed") });
+        toast({ title: t("errors.deleteFailed"), variant: "destructive" });
         return;
       }
 
       setDeleteDialogOpen(false);
       setItems((prev) => prev.filter((item) => item._id !== selected._id));
       setSelected(null);
+      toast({ title: t("details.deleted") });
       router.refresh();
     } finally {
       setIsDeleting(false);
@@ -769,7 +786,10 @@ export function MediaLibraryView({
                     {t("details.usedInLoading")}
                   </p>
                 ) : usages.length === 0 ? (
-                  <EmptyState size="sm" description={t("details.usedInEmpty")} />
+                  <EmptyState
+                    size="sm"
+                    description={t("details.usedInEmpty")}
+                  />
                 ) : (
                   <ul className="space-y-1.5">
                     {usages.map((usage) => {

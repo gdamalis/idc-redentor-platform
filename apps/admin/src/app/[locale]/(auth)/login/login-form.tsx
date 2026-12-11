@@ -12,11 +12,10 @@ import {
 } from "firebase/auth";
 import type { User } from "firebase/auth";
 import { useTranslations } from "next-intl";
-import { AlertCircle } from "lucide-react";
 import { useRouter, Link } from "@src/i18n/routing";
 import { getFirebaseAuth } from "@src/lib/firebase/client";
 import { i18n, isValidLocale } from "@src/i18n/config";
-import { Button, Input, PageHeader } from "@idcr/ui";
+import { Button, Input, Notice, PageHeader } from "@idcr/ui";
 
 interface LoginFormProps {
   readonly callbackUrl?: string;
@@ -222,15 +221,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
     <div className="flex w-full max-w-sm flex-col gap-6">
       <PageHeader title={t("title")} description={t("subtitle")} align="center" />
 
-      {errorKey && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>{t(`errors.${errorKey}`)}</span>
-        </div>
-      )}
+      {errorKey && <Notice variant="error">{t(`errors.${errorKey}`)}</Notice>}
 
       <Button
         type="button"

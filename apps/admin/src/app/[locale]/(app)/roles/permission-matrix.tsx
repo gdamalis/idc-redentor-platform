@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { PERMISSION_KEYS } from "@src/lib/rbac/permissions";
 import type { PermissionKey } from "@src/lib/rbac/permissions";
@@ -15,8 +14,8 @@ import {
   Button,
 } from "@idcr/ui";
 import { updateRoleAction } from "./actions";
-import { rbacErrorMessageKey } from "./rbac-error-message";
-import type { ActionResult } from "@src/service/types";
+import { useToastingAction } from "@src/components/feedback/use-toasting-action";
+import { useRbacErrorResolver } from "./rbac-error-message";
 
 export interface MatrixRole {
   readonly id: string;
@@ -55,7 +54,9 @@ function groupByResource(): ReadonlyMap<string, readonly PermissionKey[]> {
   return groups;
 }
 
-const ADMIN_EQUIVALENT_KEY_SET: ReadonlySet<string> = new Set(ADMIN_EQUIVALENT_KEYS);
+const ADMIN_EQUIVALENT_KEY_SET: ReadonlySet<string> = new Set(
+  ADMIN_EQUIVALENT_KEYS,
+);
 
 /**
  * `<table>`: rows = every `PERMISSION_KEY` grouped by resource, columns =
@@ -115,7 +116,9 @@ export function PermissionMatrix({ roles, canManage }: PermissionMatrixProps) {
                   // for this role even exists (see the guard below the
                   // table), so a hidden mirror would just be dead markup.
                   const isProtectedAdminKey =
-                    canManage && role.key === "admin" && ADMIN_EQUIVALENT_KEY_SET.has(key);
+                    canManage &&
+                    role.key === "admin" &&
+                    ADMIN_EQUIVALENT_KEY_SET.has(key);
                   return (
                     <TableCell key={role.id} className="text-center">
                       <input
@@ -170,12 +173,10 @@ export function PermissionMatrix({ roles, canManage }: PermissionMatrixProps) {
  */
 function RoleColumnForm({ role }: { readonly role: MatrixRole }) {
   const tMatrix = useTranslations("roles.matrix");
-  const tErrors = useTranslations("rbac.errors");
-  const [state, formAction, isPending] = useActionState<
-    ActionResult | undefined,
-    FormData
-  >(updateRoleAction, undefined);
-  const errorKey = rbacErrorMessageKey(state);
+  const [, formAction, isPending] = useToastingAction(updateRoleAction, {
+    success: tMatrix("saved"),
+    errorMessage: useRbacErrorResolver("roles"),
+  });
 
   return (
     <form
@@ -193,14 +194,6 @@ function RoleColumnForm({ role }: { readonly role: MatrixRole }) {
       <input type="hidden" name="description" value={role.description ?? ""} />
       <span className="font-medium">{role.name}</span>
       <div className="flex items-center gap-3">
-        {state?.ok === true && (
-          <span className="text-xs text-muted-foreground">{tMatrix("saved")}</span>
-        )}
-        {errorKey && (
-          <span role="alert" className="text-xs text-destructive-text">
-            {tErrors(errorKey)}
-          </span>
-        )}
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {tMatrix("save")}
         </Button>

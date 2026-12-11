@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Table,
@@ -11,10 +10,11 @@ import {
   TableRow,
   Button,
   Input,
+  Notice,
 } from "@idcr/ui";
 import { createRoleAction, deleteRoleAction } from "./actions";
-import { rbacErrorMessageKey } from "./rbac-error-message";
-import type { ActionResult } from "@src/service/types";
+import { useToastingAction } from "@src/components/feedback/use-toasting-action";
+import { useRbacErrorResolver } from "./rbac-error-message";
 
 export interface RoleListItem {
   readonly id: string;
@@ -50,9 +50,7 @@ export function RoleList({ roles, canManage }: RoleListProps) {
             <TableHead>{t("table.name")}</TableHead>
             <TableHead>{t("table.description")}</TableHead>
             <TableHead className="text-center">{t("table.members")}</TableHead>
-            {canManage && (
-              <TableHead className="text-right">{t("table.actions")}</TableHead>
-            )}
+            {canManage && <TableHead className="text-right">{t("table.actions")}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -76,9 +74,7 @@ export function RoleList({ roles, canManage }: RoleListProps) {
                 <TableCell className="text-center">{role.memberCount}</TableCell>
                 {canManage && (
                   <TableCell className="text-right">
-                    {!role.isSystem && (
-                      <DeleteRoleButton roleId={role.id} roleName={role.name} />
-                    )}
+                    {!role.isSystem && <DeleteRoleButton roleId={role.id} roleName={role.name} />}
                   </TableCell>
                 )}
               </TableRow>
@@ -95,11 +91,14 @@ export function RoleList({ roles, canManage }: RoleListProps) {
 function CreateRoleForm() {
   const t = useTranslations("roles");
   const tErrors = useTranslations("rbac.errors");
-  const [state, formAction, isPending] = useActionState<
-    ActionResult | undefined,
-    FormData
-  >(createRoleAction, undefined);
-  const errorKey = rbacErrorMessageKey(state);
+  // `invalid` stays inline: it is a typed field the user fixes before
+  // resubmitting. Success and every other refusal are toasts.
+  const [state, formAction, isPending] = useToastingAction(createRoleAction, {
+    success: t("form.created"),
+    errorMessage: useRbacErrorResolver("roles"),
+    inlineReasons: ["invalid"],
+  });
+  const isInvalid = state?.ok === false && state.reason === "invalid";
 
   return (
     <form
@@ -113,26 +112,18 @@ function CreateRoleForm() {
         <Input id="new-role-name" name="name" required disabled={isPending} className="w-48" />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="new-role-description"
-          className="text-xs font-medium text-muted-foreground"
-        >
+        <label htmlFor="new-role-description" className="text-xs font-medium text-muted-foreground">
           {t("form.descriptionLabel")}
         </label>
-        <Input
-          id="new-role-description"
-          name="description"
-          disabled={isPending}
-          className="w-64"
-        />
+        <Input id="new-role-description" name="description" disabled={isPending} className="w-64" />
       </div>
       <Button type="submit" size="sm" disabled={isPending}>
         {t("new")}
       </Button>
-      {errorKey && (
-        <span role="alert" className="text-xs text-destructive-text">
-          {tErrors(errorKey)}
-        </span>
+      {isInvalid && (
+        <Notice variant="error" className="w-full">
+          {tErrors("invalid")}
+        </Notice>
       )}
     </form>
   );
@@ -146,12 +137,10 @@ function DeleteRoleButton({
   readonly roleName: string;
 }) {
   const t = useTranslations("roles");
-  const tErrors = useTranslations("rbac.errors");
-  const [state, formAction, isPending] = useActionState<
-    ActionResult | undefined,
-    FormData
-  >(deleteRoleAction, undefined);
-  const errorKey = rbacErrorMessageKey(state);
+  const [, formAction, isPending] = useToastingAction(deleteRoleAction, {
+    success: t("form.deleted"),
+    errorMessage: useRbacErrorResolver("roles"),
+  });
 
   return (
     <form
@@ -167,11 +156,6 @@ function DeleteRoleButton({
       className="inline-flex items-center justify-end gap-2"
     >
       <input type="hidden" name="roleId" value={roleId} />
-      {errorKey && (
-        <span role="alert" className="text-xs text-destructive-text">
-          {tErrors(errorKey)}
-        </span>
-      )}
       <Button type="submit" variant="destructive" size="sm" disabled={isPending}>
         {t("delete")}
       </Button>

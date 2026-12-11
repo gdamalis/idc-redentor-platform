@@ -1,24 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "@idcr/ui";
 import type { ActionResult } from "@src/service/types";
+import { resetToasts } from "@src/test-utils/toasts";
 import { useToastingAction } from "./use-toasting-action";
 
 function Harness({
   action,
   inlineReasons,
+  success = "Saved!",
 }: {
   readonly action: (
     prev: ActionResult | undefined,
     formData: FormData,
   ) => Promise<ActionResult>;
   readonly inlineReasons?: readonly ("invalid" | "conflict")[];
+  readonly success?: Parameters<typeof useToastingAction>[1]["success"];
 }) {
   const [shown, setShown] = useState(true);
   const [state, formAction] = useToastingAction(action, {
-    success: "Saved!",
+    success,
     errorMessage: (result) => (result.ok ? null : `Failed: ${result.reason}`),
     inlineReasons,
   });
@@ -41,6 +44,8 @@ function Harness({
 }
 
 describe("useToastingAction", () => {
+  afterEach(() => resetToasts());
+
   it("raises a default toast with the success text", async () => {
     const user = userEvent.setup();
     const action = vi.fn().mockResolvedValue({ ok: true, data: undefined });
@@ -48,6 +53,23 @@ describe("useToastingAction", () => {
     await user.click(screen.getByRole("button", { name: "go" }));
     expect(await screen.findByText("Saved!")).toBeInTheDocument();
     expect(screen.getByTestId("state")).toHaveTextContent('"ok":true');
+  });
+
+  it("raises a destructive toast when the success outcome says so", async () => {
+    const user = userEvent.setup();
+    const action = vi.fn().mockResolvedValue({ ok: true, data: undefined });
+    render(
+      <Harness
+        action={action}
+        success={() => ({
+          title: "Saved but not delivered",
+          variant: "destructive",
+        })}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "go" }));
+    const text = await screen.findByText("Saved but not delivered");
+    expect(text.closest("li")?.className).toContain("bg-destructive");
   });
 
   it("raises a destructive toast for a failure", async () => {

@@ -1,9 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  cn,
+  Badge,
   Table,
   TableBody,
   TableCell,
@@ -13,8 +12,8 @@ import {
   Button,
 } from "@idcr/ui";
 import { deleteUserAction, updateUserRolesAction, updateUserStatusAction } from "./actions";
-import { useUsersRbacErrorMessage } from "../roles/rbac-error-message";
-import type { ActionResult } from "@src/service/types";
+import { useToastingAction } from "@src/components/feedback/use-toasting-action";
+import { useRbacErrorResolver } from "../roles/rbac-error-message";
 
 export interface UserTableRole {
   readonly id: string;
@@ -72,31 +71,22 @@ export function UserTable({ users, roles, canManage }: UserTableProps) {
           {users.map((user) => (
             <TableRow key={user.id}>
               <TableCell className="font-medium">{user.email}</TableCell>
-              <TableCell className="text-muted-foreground">
-                {user.displayName ?? "—"}
-              </TableCell>
+              <TableCell className="text-muted-foreground">{user.displayName ?? "—"}</TableCell>
               <TableCell>
                 {canManage ? (
                   <RoleAssignmentForm user={user} roles={roles} roleName={roleName} />
                 ) : (
-                  (user.roleIds
+                  user.roleIds
                     .map((id) => rolesById.get(id))
                     .filter((role): role is UserTableRole => role !== undefined)
                     .map(roleName)
-                    .join(", ") || "—")
+                    .join(", ") || "—"
                 )}
               </TableCell>
               <TableCell>
-                <span
-                  className={cn(
-                    "rounded px-1.5 py-0.5 text-xs font-medium",
-                    user.status === "active"
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "bg-muted text-muted-foreground",
-                  )}
-                >
+                <Badge variant={user.status === "active" ? "success" : "neutral"}>
                   {t(`status.${user.status}`)}
-                </span>
+                </Badge>
               </TableCell>
               {canManage && (
                 <TableCell>
@@ -124,11 +114,10 @@ function RoleAssignmentForm({
   readonly roleName: (role: UserTableRole) => string;
 }) {
   const t = useTranslations("users");
-  const [state, formAction, isPending] = useActionState<ActionResult | undefined, FormData>(
-    updateUserRolesAction,
-    undefined,
-  );
-  const errorMessage = useUsersRbacErrorMessage(state);
+  const [, formAction, isPending] = useToastingAction(updateUserRolesAction, {
+    success: t("table.rolesSaved"),
+    errorMessage: useRbacErrorResolver("users"),
+  });
 
   return (
     <form action={formAction} className="flex flex-col gap-1.5">
@@ -151,14 +140,6 @@ function RoleAssignmentForm({
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {t("table.saveRoles")}
         </Button>
-        {state?.ok === true && (
-          <span className="text-xs text-muted-foreground">{t("table.rolesSaved")}</span>
-        )}
-        {errorMessage && (
-          <span role="alert" className="text-xs text-destructive-text">
-            {errorMessage}
-          </span>
-        )}
       </div>
     </form>
   );
@@ -172,22 +153,16 @@ function StatusToggleButton({
   readonly currentStatus: "active" | "disabled";
 }) {
   const t = useTranslations("users");
-  const [state, formAction, isPending] = useActionState<ActionResult | undefined, FormData>(
-    updateUserStatusAction,
-    undefined,
-  );
-  const errorMessage = useUsersRbacErrorMessage(state);
+  const [, formAction, isPending] = useToastingAction(updateUserStatusAction, {
+    success: t("table.statusUpdated"),
+    errorMessage: useRbacErrorResolver("users"),
+  });
   const nextStatus = currentStatus === "active" ? "disabled" : "active";
 
   return (
     <form action={formAction} className="inline-flex items-center gap-2">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="status" value={nextStatus} />
-      {errorMessage && (
-        <span role="alert" className="text-xs text-destructive-text">
-          {errorMessage}
-        </span>
-      )}
       <Button type="submit" size="sm" variant="outline" disabled={isPending}>
         {currentStatus === "active" ? t("table.disable") : t("table.enable")}
       </Button>
@@ -195,19 +170,12 @@ function StatusToggleButton({
   );
 }
 
-function DeleteUserButton({
-  userId,
-  email,
-}: {
-  readonly userId: string;
-  readonly email: string;
-}) {
+function DeleteUserButton({ userId, email }: { readonly userId: string; readonly email: string }) {
   const t = useTranslations("users");
-  const [state, formAction, isPending] = useActionState<ActionResult | undefined, FormData>(
-    deleteUserAction,
-    undefined,
-  );
-  const errorMessage = useUsersRbacErrorMessage(state);
+  const [, formAction, isPending] = useToastingAction(deleteUserAction, {
+    success: t("table.deleted"),
+    errorMessage: useRbacErrorResolver("users"),
+  });
 
   return (
     <form
@@ -223,11 +191,6 @@ function DeleteUserButton({
       className="inline-flex items-center gap-2"
     >
       <input type="hidden" name="userId" value={userId} />
-      {errorMessage && (
-        <span role="alert" className="text-xs text-destructive-text">
-          {errorMessage}
-        </span>
-      )}
       <Button type="submit" variant="destructive" size="sm" disabled={isPending}>
         {t("table.delete")}
       </Button>

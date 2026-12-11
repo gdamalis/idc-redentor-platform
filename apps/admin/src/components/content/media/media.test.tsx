@@ -1,8 +1,10 @@
 import * as React from "react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { Toaster } from "@idcr/ui";
+import { resetToasts } from "@src/test-utils/toasts";
 import { loadMessages } from "@src/i18n/load-messages";
 import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/actions";
 
@@ -102,9 +104,14 @@ function renderIntl(
       messages={locale === "en-US" ? enMessages : esMessages}
     >
       {ui}
+      <Toaster />
     </NextIntlClientProvider>,
   );
 }
+
+afterEach(() => {
+  resetToasts();
+});
 
 const IMAGE_DOC: SerializedMediaDoc = {
   _id: "507f1f77bcf86cd799439011",
@@ -740,7 +747,9 @@ describe("MediaLibraryView (AC5, AC7)", () => {
     );
     const empty = container.querySelector('[data-slot="empty-state"]');
     expect(empty).not.toBeNull();
-    expect(empty).toHaveTextContent("No encontramos archivos con esos filtros.");
+    expect(empty).toHaveTextContent(
+      "No encontramos archivos con esos filtros.",
+    );
     expect(screen.getByRole("link", { name: "Limpiar filtros" })).toBeDefined();
   });
 
@@ -780,6 +789,60 @@ describe("MediaLibraryView (AC5, AC7)", () => {
     await waitFor(() => {
       expect(mockDeleteMediaAction).toHaveBeenCalledWith(IMAGE_DOC._id);
     });
+    expect(await screen.findByText("Archivo eliminado.")).toBeDefined();
+  });
+
+  async function openDetails() {
+    const user = userEvent.setup();
+    mockGetMediaUsagesAction.mockResolvedValue({ ok: true, usedBy: [] });
+    renderIntl(
+      <MediaLibraryView
+        initialItems={[IMAGE_DOC]}
+        total={1}
+        page={1}
+        pageSize={24}
+        currentKind=""
+        currentUnused={false}
+        currentQuery=""
+        canManageMedia
+      />,
+    );
+    await user.click(screen.getByText("Bautismo 2026"));
+    return user;
+  }
+
+  it("confirms saved details with a toast", async () => {
+    mockUpdateMediaDetailsAction.mockResolvedValue({
+      ok: true,
+      doc: { ...IMAGE_DOC, title: { "es-AR": "Bautismo 2026" } },
+    });
+    const user = await openDetails();
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const text = await screen.findByText("Cambios guardados.");
+    expect(text.closest("li")?.className).not.toContain("bg-destructive");
+  });
+
+  it("reports a failed save with a destructive toast", async () => {
+    mockUpdateMediaDetailsAction.mockResolvedValue({
+      ok: false,
+      reason: "forbidden",
+    });
+    const user = await openDetails();
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const text = await screen.findByText("No se pudieron guardar los cambios.");
+    expect(text.closest("li")?.className).toContain("bg-destructive");
+  });
+
+  it("keeps the name check inline, with no toast and no server call", async () => {
+    const user = await openDetails();
+    const nameInput = screen.getByLabelText("Nombre");
+    await user.clear(nameInput);
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const notice = await screen.findByText(
+      esMessages.contentMedia.errors.nameRequired,
+    );
+    expect(notice.closest("li")).toBeNull();
+    expect(mockUpdateMediaDetailsAction).not.toHaveBeenCalled();
   });
 
   it("C3.2: renders en-US localized title and links globals usages directly to their singleton editor", async () => {

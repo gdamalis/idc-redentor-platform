@@ -24,6 +24,8 @@ vi.mock("firebase/auth", () => ({
   signOut: (...args: unknown[]) => signOutMock(...args),
 }));
 
+import { Toaster } from "@idcr/ui";
+import { resetToasts } from "@src/test-utils/toasts";
 import { SignOutButton } from "./sign-out-button";
 
 const fetchMock = vi.fn();
@@ -43,6 +45,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetToasts();
   vi.unstubAllGlobals();
 });
 
@@ -52,7 +55,12 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     signOutMock.mockResolvedValue(undefined);
     const user = userEvent.setup();
 
-    render(<SignOutButton />);
+    render(
+      <>
+        <SignOutButton />
+        <Toaster />
+      </>,
+    );
     await user.click(screen.getByRole("button", { name: "auth.signOut.label" }));
 
     await waitFor(() => {
@@ -76,14 +84,21 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
     const user = userEvent.setup();
 
-    render(<SignOutButton />);
+    render(
+      <>
+        <SignOutButton />
+        <Toaster />
+      </>,
+    );
     const button = screen.getByRole("button", { name: "auth.signOut.label" });
     await user.click(button);
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith("/api/auth/session", { method: "DELETE" });
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent("auth.signOut.error");
+    const failure = await screen.findByText("auth.signOut.error");
+    expect(failure.closest("li")?.className).toContain("bg-destructive");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(pushMock).not.toHaveBeenCalled();
     // The Firebase client session must never be torn down when the server
     // session was NOT confirmed cleared — that would strand the user on a
@@ -99,11 +114,18 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     fetchMock.mockRejectedValue(new Error("network down"));
     const user = userEvent.setup();
 
-    render(<SignOutButton />);
+    render(
+      <>
+        <SignOutButton />
+        <Toaster />
+      </>,
+    );
     const button = screen.getByRole("button", { name: "auth.signOut.label" });
     await user.click(button);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("auth.signOut.error");
+    const failure = await screen.findByText("auth.signOut.error");
+    expect(failure.closest("li")?.className).toContain("bg-destructive");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(pushMock).not.toHaveBeenCalled();
     expect(signOutMock).not.toHaveBeenCalled();
     expect(cacheDeleteMock).not.toHaveBeenCalled();
@@ -121,7 +143,12 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     // stays clean without masking a genuine assertion failure.
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    render(<SignOutButton />);
+    render(
+      <>
+        <SignOutButton />
+        <Toaster />
+      </>,
+    );
     await user.click(screen.getByRole("button", { name: "auth.signOut.label" }));
 
     await waitFor(() => {
@@ -140,11 +167,14 @@ describe("SignOutButton (Codex round-6 P1 — navigate away only once sign-out i
     signOutMock.mockResolvedValue(undefined);
     cacheKeysMock.mockRejectedValue(new Error("cache storage unavailable"));
     const user = userEvent.setup();
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    render(<SignOutButton />);
+    render(
+      <>
+        <SignOutButton />
+        <Toaster />
+      </>,
+    );
     await user.click(screen.getByRole("button", { name: "auth.signOut.label" }));
 
     await waitFor(() => {

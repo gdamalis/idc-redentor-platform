@@ -35,6 +35,7 @@ import {
   ConfirmDialog,
   Notice,
   PageHeader,
+  toast,
   type ActionMenuItem,
 } from "@idcr/ui";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog";
@@ -107,11 +108,9 @@ export function EntryEditor<TFields extends object>({
   const [isPublishing, setIsPublishing] = React.useState(false);
   const [isMutatingMenu, setIsMutatingMenu] = React.useState(false);
   const [lastSavedAt, setLastSavedAt] = React.useState<string | null>(null);
-  const [statusFeedback, setStatusFeedback] = React.useState<{
-    readonly variant: "success" | "warning" | "error";
-    readonly message: string;
-    readonly showRetryRevalidate?: boolean;
-  } | null>(null);
+  // Only the "site not refreshed yet" warning stays inline: it carries a Retry
+  // the editor must act on. Every other confirmation or failure is a toast.
+  const [revalidateFailed, setRevalidateFailed] = React.useState(false);
   const [validationContext, setValidationContext] = React.useState<
     "publish" | "draft"
   >("publish");
@@ -281,32 +280,17 @@ export function EntryEditor<TFields extends object>({
         setInUseList(failure.usedBy);
         return;
       }
-      if (failure.reason === "forbidden") {
-        setStatusFeedback({ variant: "error", message: t("errors.forbidden") });
-        return;
-      }
-      if (failure.reason === "not-found") {
-        setStatusFeedback({ variant: "error", message: t("errors.notFound") });
-        return;
-      }
-      if (failure.reason === "operation-not-allowed") {
-        setStatusFeedback({
-          variant: "error",
-          message: t("errors.operationNotAllowed"),
-        });
-        return;
-      }
-      if (failure.reason === "published-must-unpublish") {
-        setStatusFeedback({
-          variant: "error",
-          message: t("errors.publishedMustUnpublish"),
-        });
-        return;
-      }
-      setStatusFeedback({
-        variant: "error",
-        message: t("errors.genericAction"),
-      });
+      const failureTitle =
+        failure.reason === "forbidden"
+          ? t("errors.forbidden")
+          : failure.reason === "not-found"
+            ? t("errors.notFound")
+            : failure.reason === "operation-not-allowed"
+              ? t("errors.operationNotAllowed")
+              : failure.reason === "published-must-unpublish"
+                ? t("errors.publishedMustUnpublish")
+                : t("errors.genericAction");
+      toast({ title: failureTitle, variant: "destructive" });
     },
     [focusErrorSummary, form, t],
   );
@@ -331,7 +315,7 @@ export function EntryEditor<TFields extends object>({
       form.flushRecovery();
       const submittedValues = form.values;
       setIsSaving(true);
-      setStatusFeedback(null);
+      setRevalidateFailed(false);
 
       try {
         if (!docId) {
@@ -352,6 +336,7 @@ export function EntryEditor<TFields extends object>({
             submittedValues,
           );
           setLastSavedAt(formatShortTime(new Date(), panelLocale));
+          toast({ title: t("toast.draftSaved") });
           onAfterSave?.(created.doc);
           // Replace URL to canonical persisted id without triggering leave guard
           skipLeaveGuardRef.current = true;
@@ -380,6 +365,7 @@ export function EntryEditor<TFields extends object>({
         setStatus(saved.status);
         form.commitSaved(saved.doc.draft, saved.doc.revision, submittedValues);
         setLastSavedAt(formatShortTime(new Date(), panelLocale));
+        toast({ title: t("toast.draftSaved") });
         onAfterSave?.(saved.doc);
         return saved.doc;
       } finally {
@@ -395,6 +381,7 @@ export function EntryEditor<TFields extends object>({
       onAfterSave,
       panelLocale,
       router,
+      t,
     ],
   );
 
@@ -429,7 +416,7 @@ export function EntryEditor<TFields extends object>({
       form.flushRecovery();
       const submittedValues = form.values;
       setIsPublishing(true);
-      setStatusFeedback(null);
+      setRevalidateFailed(false);
 
       try {
         const wasNew = !docId;
@@ -549,15 +536,12 @@ export function EntryEditor<TFields extends object>({
         setDocMeta(published.doc);
         setStatus(published.status);
         form.commitSaved(published.doc.draft, published.doc.revision);
-        setStatusFeedback(
-          published.revalidated
-            ? { variant: "success", message: t("dialogs.publish.success") }
-            : {
-                variant: "warning",
-                message: t("dialogs.publish.revalidateFailed"),
-                showRetryRevalidate: true,
-              },
-        );
+        if (published.revalidated) {
+          setRevalidateFailed(false);
+          toast({ title: t("dialogs.publish.success") });
+        } else {
+          setRevalidateFailed(true);
+        }
       } finally {
         setIsPublishing(false);
       }
@@ -569,10 +553,8 @@ export function EntryEditor<TFields extends object>({
     if (!docId) return;
     const res = await retryRevalidationAction({ collection, docId });
     if (res.ok && res.revalidated) {
-      setStatusFeedback({
-        variant: "success",
-        message: t("dialogs.publish.revalidateRetried"),
-      });
+      setRevalidateFailed(false);
+      toast({ title: t("dialogs.publish.revalidateRetried") });
     }
   };
 
@@ -621,6 +603,7 @@ export function EntryEditor<TFields extends object>({
       setDocMeta(res.doc);
       setStatus(res.status);
       form.commitSaved(res.doc.draft, res.doc.revision);
+      toast({ title: t("toast.discarded") });
     } finally {
       setIsMutatingMenu(false);
     }
@@ -644,6 +627,7 @@ export function EntryEditor<TFields extends object>({
       setDocMeta(res.doc);
       setStatus(res.status);
       form.commitSaved(res.doc.draft, res.doc.revision);
+      toast({ title: t("toast.unpublished") });
     } finally {
       setIsMutatingMenu(false);
     }
@@ -676,6 +660,8 @@ export function EntryEditor<TFields extends object>({
       }
       form.clearRecovery();
       skipLeaveGuardRef.current = true;
+      // The toast store is global, so it is still on screen after the redirect.
+      toast({ title: t("toast.deleted") });
       router.push(backHref);
     } finally {
       setIsMutatingMenu(false);
@@ -932,23 +918,21 @@ export function EntryEditor<TFields extends object>({
           </Notice>
         )}
 
-        {statusFeedback && (
+        {revalidateFailed && (
           <Notice
-            variant={statusFeedback.variant}
+            variant="warning"
             actions={
-              statusFeedback.showRetryRevalidate ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleRetryRevalidate()}
-                >
-                  {t("action.retry")}
-                </Button>
-              ) : undefined
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleRetryRevalidate()}
+              >
+                {t("action.retry")}
+              </Button>
             }
           >
-            {statusFeedback.message}
+            {t("dialogs.publish.revalidateFailed")}
           </Notice>
         )}
 
