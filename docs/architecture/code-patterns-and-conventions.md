@@ -190,10 +190,10 @@ className={`py-16 text-center sm:py-24 ${className}`}
 | Strategy                         | Where             | Example                                                                                  |
 | -------------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
 | `class-variance-authority` (cva) | shadcn layer      | `Button`, `Toast`, `Label` (`buttonVariants = cva(base, { variants, defaultVariants })`) |
-| `keyof typeof` const-map         | hand-rolled layer | `Container` (`sizeMap`), `Typography` (`baseStyles`)                                     |
+| `keyof typeof` const-map         | hand-rolled layer | `Container` (`sizeMap`), `Typography` (`VARIANT_STYLES`)                                 |
 | inline ternary on a union prop   | hand-rolled layer | `Divider`                                                                                |
 
-No `compoundVariants` anywhere. `label.tsx` calls `cva` with a base string and **no variants** (pointless boilerplate). The const-map approach is actually closer to the project's stated "const map over enum" preference; the cva approach is more powerful for multi-axis variants. **Decision needed before standardizing.**
+`Toast`, `Typography` and `Container` live in `@idcr/ui` since ICR-247. No `compoundVariants` anywhere. `label.tsx` calls `cva` with a base string and **no variants** (pointless boilerplate). The const-map approach is actually closer to the project's stated "const map over enum" preference; the cva approach is more powerful for multi-axis variants. **Decision needed before standardizing.**
 
 > **Status 2026-07-20:** HOLDS (paths moved to `apps/web/`). Convergence tracked in **ICR-37**.
 
@@ -216,6 +216,8 @@ Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 > `design-system.md` §3a and §3d.
 
 ### 3.4 Typography
+
+> **Status 2026-12-11 (ICR-247):** `Typography`, `Toast`, `Container` and the other primitives named here now live in `@idcr/ui` (`packages/ui/src/components/`); the type scale is documented in `design-system.md` §4a. Paths below that name `apps/web/src/components/ui/` for these are historical.
 
 🟡 `Typography` centralizes text styles via a smart **`component` (semantic element) vs `variant` (visual style)** split — you can render an `h2`-styled `<p>`. Good idea. Two caveats to resolve before promoting it:
 

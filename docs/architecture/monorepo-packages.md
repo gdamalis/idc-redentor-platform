@@ -52,19 +52,23 @@ export, no default export:
 
 - `.` → `cn()`, `LOGO` (typed path constants, §5), `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, and
   `BRAND_FONTS` (plus `BrandColorKey` / `BrandFontKey` — the RSC-safe hex/font mirror of
-  `tokens.css` for HTML emails, sermon PDFs, and featured cards, added in ICR-243), and all **20
-  shared UI primitives** (completing all 14 ICR-18 system primitives + 6 companion primitives across
-  ICR-241 and ICR-242 in folder+barrel layout under `packages/ui/src/components/`): `Button`,
+  `tokens.css` for HTML emails, sermon PDFs, and featured cards, added in ICR-243), and all **26
+  shared UI primitives** (the 14 ICR-18 system primitives + 6 companion primitives from ICR-241 and
+  ICR-242, plus the six promoted from `apps/web` by ICR-247, in folder+barrel layout under
+  `packages/ui/src/components/`): `Button`,
   `Input`, `Textarea`, `Label`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`,
   `DropdownMenu`, `ActionMenu`, `Card`, `Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`,
-  `SegmentedToggle`, and `Sidebar`. The root barrel (`src/index.ts`) carries **no** `"use client"`
+  `SegmentedToggle`, `Sidebar`, `Typography`, `Toast` (with `Toaster`, `useToast` and `toast`),
+  `Spinner`, `Container`, `Divider`, and `SectionHeader`. The root barrel (`src/index.ts`) carries **no** `"use client"`
   directive — only interactive Radix modules (`Label`, `Checkbox`, `Select`, `Dialog`,
   `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Avatar`, `Tabs`, `SegmentedToggle`,
-  `SidebarTooltip`) carry `"use client"` — so Server Components can import stateless primitives and
+  `SidebarTooltip`, and the toast modules `Toast`, `Toaster` and `use-toast`) carry `"use client"` — so Server Components can import stateless primitives and
   brand tokens (`Button`, `Input`, `Textarea`, `Field`, `Card`, `Table`, `Notice`, `Badge`,
-  `Pagination`, structural `Sidebar` containers/items, `cn`, `LOGO`, `BRAND_COLORS`,
+  `Pagination`, structural `Sidebar` containers/items, `Typography`, `Divider`, `Container`,
+  `SectionHeader`, `Spinner`, `cn`, `LOGO`, `BRAND_COLORS`,
   `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`) directly. Declares `peerDependencies` on `react` /
-  `react-dom`, owns the shared Radix/CVA/Lucide runtime dependencies, and runs ESLint
+  `react-dom`, owns the shared Radix/CVA/Lucide runtime dependencies (including `@radix-ui/react-toast`, which no
+  app declares), and runs ESLint
   (`@idcr/config/eslint.base.mjs`) plus Vitest (`jsdom` + `@testing-library/react` +
   `@testing-library/jest-dom/vitest`).
 - `./tokens.css` → the brand `@theme`/`:root`/`.dark` block moved verbatim out of

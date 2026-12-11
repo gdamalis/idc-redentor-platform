@@ -276,8 +276,10 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
                 │  Button, Input, Table, Dialog, Badge,    │
                 │  Avatar, Tabs, Select, Checkbox,         │
                 │  Textarea, DropdownMenu, Pagination,     │
-                │  SegmentedToggle, Sidebar   ← 20 shared  │
-                │                               primitives │
+                │  SegmentedToggle, Sidebar, Typography,   │
+                │  Toast/Toaster, Spinner, Container,      │
+                │  Divider, SectionHeader  ← 26 shared     │
+                │                            primitives    │
                 └──────────────────────────────────────────┘
                      ▲                             ▲
    import { Button } │                             │ import { Button }
@@ -298,17 +300,20 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
 `apps/web`-only next-intl namespaces — moving them into `@idcr/ui` would drag those dependencies into
 a package `apps/admin` also consumes. Only presentation-neutral primitives cross the boundary.
 
-**Current reality (updated after ICR-243 & ICR-37):** `packages/ui` ships all **20 shared primitives**
-(all 14 ICR-18 system primitives + 6 companion primitives: `Button`, `Input`, `Textarea`, `Label`,
+**Current reality (updated after ICR-247):** `packages/ui` ships **26 shared primitives**
+(the 20 of ICR-18/241/242 — `Button`, `Input`, `Textarea`, `Label`,
 `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`,
-`Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, `Sidebar`) in
+`Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, `Sidebar` — plus the
+six promoted by ICR-247: `Typography`, `Toast` (with `Toaster`, `useToast` and `toast`), `Spinner`,
+`Container`, `Divider`, `SectionHeader`) in
 folder+barrel layout alongside `cn()`, `LOGO`, `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`
 (the RSC-safe hex/font mirror for emails, sermon PDFs, and featured cards added in ICR-243), and
 `tokens.css`, with an RSC-safe barrel
 (`packages/ui/src/index.ts` carries no `"use client"` directive; pure presentation primitives
-including `Badge`, `Pagination`, and structural `Sidebar` containers stay RSC-safe while only
-interactive Radix modules such as `Avatar`, `Tabs`, `SegmentedToggle`, and `SidebarTooltip` carry
-`"use client"`). `apps/admin/src/components/ui/` has been **deleted completely** and inline admin
+including `Badge`, `Pagination`, structural `Sidebar` containers, `Typography`, `Divider`,
+`Container`, `SectionHeader` and `Spinner` stay RSC-safe while only interactive Radix modules such
+as `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip` and the toast modules (`Toast`, `Toaster`,
+`use-toast`) carry `"use client"`). `apps/admin/src/components/ui/` has been **deleted completely** and inline admin
 status/meta/error pills, author avatars, entry-editor locale tabs, and the desktop sidebar now
 compose `@idcr/ui` primitives. In `apps/web`, `ICR-241` migrated the five duplicated core primitives
 (`button/`, `input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) to `@idcr/ui`, and `ICR-37`
@@ -317,9 +322,42 @@ completed public site convergence: system dark mode (`defaultTheme="system"`, `e
 switching; deletion of dead/legacy files (`form.tsx`, `content/`, `dropdown/`); retirement of
 `@headlessui/react`, `@heroicons/react`, `sonner`, and orphaned `@radix-ui/react-slot`; migration
 of all raw Tailwind palette classes and dead `primary-light`/`primary-navy` utilities onto semantic
-tokens; and folder+barrel convergence of the remaining web-local primitives (`container/`,
-`divider/`, `icon-card/`, `loading-spinner/`, `motion/`, `section-header/`, `toast/`, `toaster/`,
-`typography/`), which follow-up `P-ICR-6` tickets promote into `@idcr/ui`.
+tokens; and folder+barrel convergence of the web-local primitives. `ICR-247` then promoted six of
+them into `@idcr/ui` (`typography/`, `toast/` + `toaster/` + `use-toast`, `loading-spinner/` as
+`Spinner`, `container/`, `divider/`, `section-header/`) and deleted the local copies. The only
+web-local UI left under `apps/web/src/components/ui/` is `icon-card/` and `motion/`: `IconCard`
+wraps the website's lazy `motion` features, which `@idcr/ui` does not ship, so it stays app-local
+(owner ruling 2026-12-11). The toast store (`useToast`/`toast`) is one module-level singleton in
+`@idcr/ui`, so a `toast()` call from any app component reaches the mounted `Toaster`.
+
+## 4a. Type scale
+
+`Typography` is the single source of text styles (ICR-247). Every size is a Tailwind step or a named
+`--text-*` token; **no arbitrary font sizes** (`text-[11px]`, `text-[length:…]`, `[font-size:…]`) in
+`apps/*/src` or `packages/ui/src` (enforced by `design-tokens.test.ts` in all three). Use a scale
+step, or add one here and in `tokens.css`.
+
+| Variant      | Default element | Classes                                                                         | Size (mobile / `md`+)   |
+| ------------ | --------------- | ------------------------------------------------------------------------------- | ----------------------- |
+| `display`    | `h1`            | `font-serif text-5xl md:text-6xl font-bold leading-tight text-foreground`       | 48px / 60px             |
+| `h1`         | `h1`            | `font-serif text-4xl font-bold text-foreground`                                 | 36px                    |
+| `h2`         | `h2`            | `font-serif text-3xl font-bold text-foreground`                                 | 30px                    |
+| `h3`         | `h3`            | `font-serif text-xl md:text-2xl font-bold text-foreground`                      | 20px / 24px             |
+| `h4`         | `h4`            | `font-sans text-lg font-bold text-foreground`                                   | 18px                    |
+| `h5`         | `h5`            | `font-sans text-base font-bold text-foreground`                                 | 16px                    |
+| `h6`         | `h6`            | `font-sans text-base font-semibold text-foreground`                             | 16px                    |
+| `body`       | `p`             | `font-sans text-lg leading-7 sm:text-xl sm:leading-8 text-foreground`           | 18px / 20px (from `sm`) |
+| `body1`      | `p`             | `font-sans text-base text-foreground`                                           | 16px                    |
+| `body2`      | `p`             | `font-sans text-sm text-foreground`                                             | 14px                    |
+| `caption`    | `span`          | `font-sans text-xs text-muted-foreground`                                       | 12px                    |
+| `small`      | `span`          | `font-sans text-2xs text-muted-foreground`                                      | 11px (the `2xs` step)   |
+| `overline`   | `span`          | `font-sans text-xs uppercase text-muted-foreground`                             | 12px                    |
+| `blockquote` | `blockquote`    | `font-sans text-lg md:text-xl italic py-4 px-6 border-l-4 … text-foreground/90` | 18px / 20px             |
+
+The element is chosen by the caller (`component` prop); the "default element" column is the usual
+pairing, not enforced. `display` copies the home-hero heading; `small` and `display` have no call
+site yet. `text-2xs` is `0.6875rem` (11px) with no line-height token, so line height stays inherited
+exactly as the arbitrary `text-[11px]` classes it replaced (§8).
 
 ## 5. The migration table
 
@@ -330,23 +368,25 @@ Target layout for every primitive is **folder+barrel** (`button/Button.tsx` + `i
 This table is the **full current `apps/web/src/components/ui/` inventory**, a superset of the 14
 system primitives listed in §4 — Label, Card, Toast, Divider, Typography, Container, IconCard, and
 SectionHeader are web components included here for migration completeness, not members of that 14.
+(ICR-247 has since promoted five of them plus Toast and a Spinner; see the table.)
 `Dropdown` is neither migrated nor one of the 14; see the disambiguation note below the next table,
 which is the authority on its status:
 
-| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241 & ICR-37)                                                        |
-| ------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                        |
-| Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                        |
-| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                        |
-| Label         | `label/Label.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web`                                       |
-| Card          | `card/Card.tsx` + `index.ts`                    | **Migrated (ICR-241)** — removed from `apps/web`                                       |
-| Toast         | `toast/Toast.tsx` + `index.ts`                  | **Converged in `apps/web` (ICR-37)** — folder+barrel (`toast/`, `toaster/`), tokens    |
-| Dropdown      | — not migrated (superseded by `Select`)         | **Removed (ICR-37)** — single caller (`formFields.tsx`) migrated to `@idcr/ui` Select  |
-| Divider       | `divider/Divider.tsx` + `index.ts`              | **Fixed in `apps/web` (ICR-37)** — semantic `border-border`, visible vertical (`w-px`) |
-| Typography    | `typography/Typography.tsx` + `index.ts`        | **Converged in `apps/web` (ICR-37)** — semantic tokens, serif/sans ramp, margin-free   |
-| Container     | `container/Container.tsx` + `index.ts`          | **Converged in `apps/web` (ICR-37)** — `interface ContainerProps`, `cn()`              |
-| IconCard      | `icon-card/IconCard.tsx` + `index.ts`           | **Converged in `apps/web` (ICR-37)** — delegates heading to `Typography`, `headingAs`  |
-| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | **Converged in `apps/web` (ICR-37)** — delegates heading to `Typography`, `headingAs`  |
+| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241 & ICR-37)                                                       |
+| ------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
+| Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
+| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
+| Label         | `label/Label.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web`                                      |
+| Card          | `card/Card.tsx` + `index.ts`                    | **Migrated (ICR-241)** — removed from `apps/web`                                      |
+| Toast         | `toast/Toast.tsx` + `index.ts`                  | **Migrated (ICR-247)** — with `Toaster`, `useToast`, `toast`; `"use client"` modules  |
+| Dropdown      | — not migrated (superseded by `Select`)         | **Removed (ICR-37)** — single caller (`formFields.tsx`) migrated to `@idcr/ui` Select |
+| Divider       | `divider/Divider.tsx` + `index.ts`              | **Migrated (ICR-247)** — semantic `border-border`, visible vertical (`w-px`)          |
+| Typography    | `typography/Typography.tsx` + `index.ts`        | **Migrated (ICR-247)** — the type scale (§4a), adds `display` and `small`             |
+| Container     | `container/Container.tsx` + `index.ts`          | **Migrated (ICR-247)** — `interface ContainerProps`, `cn()`                           |
+| Spinner       | `spinner/Spinner.tsx` + `index.ts`              | **Migrated (ICR-247)** — was `LoadingSpinner`; takes a required `label`, no next-intl |
+| IconCard      | stays `apps/web` `icon-card/IconCard.tsx`       | **App-local** — wraps web `motion` features `@idcr/ui` lacks (ruling 2026-12-11)      |
+| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | **Migrated (ICR-247)** — delegates heading to `Typography`, `headingAs`               |
 
 **`apps/admin/src/components/ui/` has been removed (ICR-241).** All 11 admin primitives (`Button`,
 `Input`, `Textarea`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `ActionMenu`,
@@ -419,13 +459,13 @@ contained deprecation.
   primitive dependencies (`@radix-ui/react-avatar`, `@radix-ui/react-checkbox`,
   `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-label`,
   `@radix-ui/react-select`, `@radix-ui/react-slot`, `@radix-ui/react-tabs`,
-  `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `class-variance-authority`,
+  `@radix-ui/react-toast`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `class-variance-authority`,
   `lucide-react`). Redundant primitive deps were removed from `apps/admin/package.json`
   (`react-dialog`, `react-dropdown-menu`, `react-slot`, `class-variance-authority`) and
   `apps/web/package.json` (`react-label` in `ICR-241`; `@headlessui/react`, `@heroicons/react`,
-  `sonner`, and orphaned `@radix-ui/react-slot` in `ICR-37`). `apps/web` retains
-  `@radix-ui/react-toast` and `class-variance-authority` for its web-local
-  `src/components/ui/toast/` primitive until it moves into `@idcr/ui`.
+  `sonner`, and orphaned `@radix-ui/react-slot` in `ICR-37`; `@radix-ui/react-toast` and
+  `class-variance-authority` in `ICR-247`, when `Toast` moved into `@idcr/ui`). `@idcr/ui` is now the
+  only package that declares `@radix-ui/react-toast`.
 
 ## 7. Known defects for the code ticket
 
@@ -489,8 +529,13 @@ decision, not a silent drift:
   2026-12-09 on ICR-240 ("dead v3 type tokens keep Tailwind default sizes"), because ICR-240 requires
   no visual change on the public site. Moving to the design values is a deliberate visual change to
   about 12 headings (36px → 40px for `text-4xl`, 30px → 28px for `text-3xl`) and belongs in its own
-  ticket. `--tracking-snug` (`-0.011em`), `--text-2xs` (`0.625rem`) and `--leading-tighter` (`1.1`)
-  ship at their design values: nothing used them, so they change no pixel.
+  ticket. `--tracking-snug` (`-0.011em`) and `--leading-tighter` (`1.1`) ship at their design values:
+  nothing used them, so they change no pixel.
+- **Type scale: `--text-2xs` is 11px, not the design's 10px (ICR-247).** The design value is
+  `0.625rem` (10px). Nine call sites used an arbitrary `text-[11px]` and the admin media-picker
+  badge used `text-[10px]`; the owner's answer of 2026-12-11 folded them all into one named step at
+  `0.6875rem` (11px), so the nine sites keep their pixels and the badge grows by 1px (accepted).
+  No `--text-2xs--line-height` is declared: `text-[11px]` set none, so line height stays inherited.
 
 ## 9. i18n
 
