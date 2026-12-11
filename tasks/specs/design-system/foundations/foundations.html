@@ -640,6 +640,215 @@
           </div>
         </div>
       </section>
+
+      <section class="ds-section">
+        <h2>Elevación, capas y movimiento</h2>
+        <div class="ds-grid">
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-base);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-base</div>
+            <div class="val">0</div>
+            <div class="val">Capa base: detrás del contenido</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-raised);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-raised</div>
+            <div class="val">10</div>
+            <div class="val">Elevación dentro de un componente</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-sticky);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-sticky</div>
+            <div class="val">20</div>
+            <div class="val">Encabezado fijo de página</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-fixed);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-fixed</div>
+            <div class="val">40</div>
+            <div class="val">
+              Barra de navegación y banner de consentimiento
+            </div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-overlay);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-overlay</div>
+            <div class="val">50</div>
+            <div class="val">Fondo del diálogo</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-modal);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-modal</div>
+            <div class="val">50</div>
+            <div class="val">Panel del diálogo</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-dropdown);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-dropdown</div>
+            <div class="val">60</div>
+            <div class="val">Select, menú y tooltip (sobre el diálogo)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-banner);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-banner</div>
+            <div class="val">70</div>
+            <div class="val">Banner de vista previa</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-toast);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-toast</div>
+            <div class="val">100</div>
+            <div class="val">Avisos, sobre todo lo demás</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-fast);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-fast</div>
+            <div class="val">150ms</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-normal);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-normal</div>
+            <div class="val">300ms</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-slow);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-slow</div>
+            <div class="val">400ms</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-slower);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-slower</div>
+            <div class="val">500ms</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-slowest);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-slowest</div>
+            <div class="val">700ms</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-timing-function: var(--ease-standard);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--ease-standard</div>
+            <div class="val">cubic-bezier(0.4, 0, 0.2, 1)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-timing-function: var(--ease-gentle);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--ease-gentle</div>
+            <div class="val">ease-in-out</div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <div class="preview dark">
@@ -1266,6 +1475,217 @@
             ></div>
             <div class="name">pills</div>
             <div class="val">999px</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ds-section">
+        <h2>Elevación, capas y movimiento</h2>
+        <div class="ds-grid">
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-base);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-base</div>
+            <div class="val">0 (no dark override)</div>
+            <div class="val">Capa base: detrás del contenido</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-raised);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-raised</div>
+            <div class="val">10 (no dark override)</div>
+            <div class="val">Elevación dentro de un componente</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-sticky);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-sticky</div>
+            <div class="val">20 (no dark override)</div>
+            <div class="val">Encabezado fijo de página</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-fixed);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-fixed</div>
+            <div class="val">40 (no dark override)</div>
+            <div class="val">
+              Barra de navegación y banner de consentimiento
+            </div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-overlay);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-overlay</div>
+            <div class="val">50 (no dark override)</div>
+            <div class="val">Fondo del diálogo</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-modal);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-modal</div>
+            <div class="val">50 (no dark override)</div>
+            <div class="val">Panel del diálogo</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-dropdown);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-dropdown</div>
+            <div class="val">60 (no dark override)</div>
+            <div class="val">Select, menú y tooltip (sobre el diálogo)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-banner);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-banner</div>
+            <div class="val">70 (no dark override)</div>
+            <div class="val">Banner de vista previa</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                z-index: var(--z-toast);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--z-toast</div>
+            <div class="val">100 (no dark override)</div>
+            <div class="val">Avisos, sobre todo lo demás</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-fast);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-fast</div>
+            <div class="val">150ms (no dark override)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-normal);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-normal</div>
+            <div class="val">300ms (no dark override)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-slow);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-slow</div>
+            <div class="val">400ms (no dark override)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-slower);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-slower</div>
+            <div class="val">500ms (no dark override)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-duration: var(--duration-slowest);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--duration-slowest</div>
+            <div class="val">700ms (no dark override)</div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-timing-function: var(--ease-standard);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--ease-standard</div>
+            <div class="val">
+              cubic-bezier(0.4, 0, 0.2, 1) (no dark override)
+            </div>
+          </div>
+          <div class="ds-swatch">
+            <div
+              class="chip"
+              style="
+                background: hsl(var(--muted));
+                transition-timing-function: var(--ease-gentle);
+                height: 32px;
+              "
+            ></div>
+            <div class="name">--ease-gentle</div>
+            <div class="val">ease-in-out (no dark override)</div>
           </div>
         </div>
       </section>
