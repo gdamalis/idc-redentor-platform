@@ -6,6 +6,7 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { act, useState, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -364,5 +365,18 @@ describe("ShareButton behaviour", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
       );
     });
+  });
+});
+
+describe("ShareButton focus return", () => {
+  it("returns focus to the share button when the dialog is closed with Escape", async () => {
+    const user = userEvent.setup();
+    render(shareButton(LOCALES[1]));
+    const button = screen.getByRole("button", { name: "Share" });
+    await user.click(button);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(button);
   });
 });

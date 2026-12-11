@@ -81,7 +81,7 @@ export const CreedSection = ({ content }: CreedSectionProps) => {
                   footer={
                     bibleVerse ? (
                       <div className="border-t border-border pt-4 mt-4">
-                        <p className="text-sm italic text-muted-foreground/80">
+                        <p className="text-sm italic text-muted-foreground">
                           {bibleVerse}
                         </p>
                       </div>

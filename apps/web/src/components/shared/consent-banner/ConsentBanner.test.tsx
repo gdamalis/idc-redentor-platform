@@ -51,4 +51,20 @@ describe("ConsentBanner", () => {
       analytics_storage: "denied",
     });
   });
+
+  it("uses an opaque card and AA-safe foreground text (no translucent surface, no muted text)", () => {
+    const { container } = render(<ConsentBanner />);
+    const card = container.querySelector(".bg-card") as HTMLElement;
+
+    expect(card).not.toBeNull();
+    expect(card.className).not.toMatch(/bg-card\//);
+    expect(card.className).not.toContain("backdrop-blur");
+
+    const message = screen.getByText("message");
+    const decline = screen.getByText("decline");
+    expect(message.className).toContain("text-foreground/80");
+    expect(decline.className).toContain("text-foreground/80");
+    expect(message.className).not.toContain("text-muted-foreground");
+    expect(decline.className).not.toContain("text-muted-foreground");
+  });
 });

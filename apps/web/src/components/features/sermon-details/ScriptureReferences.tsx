@@ -27,7 +27,7 @@ export function ScriptureReferences({ refs }: ScriptureReferencesProps) {
       <Typography
         component="h3"
         variant="h3"
-        className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        className="text-sm font-semibold uppercase tracking-wide text-foreground/80 dark:text-muted-foreground"
       >
         {t("scripture")}
       </Typography>
@@ -39,7 +39,7 @@ export function ScriptureReferences({ refs }: ScriptureReferencesProps) {
               {formatRef(ref, versionLabel)}
             </span>
             {ref.verseContent && (
-              <blockquote className="border-l-2 border-primary pl-3 text-sm italic text-muted-foreground">
+              <blockquote className="border-l-2 border-primary pl-3 text-sm italic text-foreground/80 dark:text-muted-foreground">
                 {ref.verseContent}
               </blockquote>
             )}

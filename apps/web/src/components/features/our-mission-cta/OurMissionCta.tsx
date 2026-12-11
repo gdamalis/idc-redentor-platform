@@ -36,7 +36,9 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
 
   return (
     <MotionScope>
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+      {/* pt-28 (7rem) clears the fixed navbar (104px on mobile). The sticky preview banner already
+          occupies flow space above the hero and the navbar is offset below it, so no banner term. */}
+      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-16">
         {/* Background Image with Parallax-like effect */}
         <div className="absolute inset-0 z-0">
           {content.image && (
@@ -48,12 +50,12 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
               priority
             />
           )}
-          {/* Gradient Overlay */}
+          {/* Intentional media-overlay exception: dark gradient scrim for hero text legibility over photography. */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-background" />
         </div>
 
-        {/* Content */}
-        <div className="relative z-10 px-4 text-center text-white max-w-4xl mx-auto mt-16">
+        {/* Content (intentional media-overlay exception: white text over dark-scrimmed hero photo) */}
+        <div className="relative z-10 px-4 text-center text-white max-w-4xl mx-auto">
           <m.div
             initial="initial"
             animate="animate"
@@ -62,7 +64,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
           >
             <m.span
               variants={fadeInUp}
-              className="inline-block py-1 px-3 rounded-full bg-primary/90 backdrop-blur-sm text-sm font-medium tracking-wide uppercase mb-4"
+              className="inline-block py-1 px-3 rounded-full bg-primary/90 text-primary-foreground backdrop-blur-sm text-sm font-medium tracking-wide uppercase mb-4"
             >
               {t("welcome-home")}
             </m.span>
@@ -79,7 +81,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
             {bodyText && (
               <m.div
                 variants={fadeInUp}
-                className="max-w-3xl mx-auto backdrop-blur-sm bg-black/20 p-6 rounded-2xl border border-white/10"
+                className="max-w-3xl mx-auto backdrop-blur-sm bg-black/60 p-6 rounded-2xl border border-white/10"
               >
                 {bodyText}
               </m.div>
@@ -109,7 +111,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
                 <Link href={`/${content.targetPage.slug}`}>
                   <Button
                     size="lg"
-                    className="rounded-full px-8 text-lg h-14 bg-black/20 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]"
+                    className="rounded-full px-8 text-lg h-14 bg-black/80 hover:bg-black/90 text-white border-white/20 backdrop-blur-sm [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]"
                   >
                     {content.ctaText}
                   </Button>

@@ -43,7 +43,7 @@ export function RelatedArticles({
                         {post.subtitle}
                       </Typography>
                     )}
-                    <div className="flex flex-wrap items-center gap-y-1 gap-x-2 overflow-hidden text-sm leading-6 text-gray-500 dark:text-gray-300">
+                    <div className="flex flex-wrap items-center gap-y-1 gap-x-2 overflow-hidden text-sm leading-6 text-muted-foreground">
                       <time
                         dateTime={post.publishedDate}
                         className="uppercase text-xs"
@@ -54,7 +54,8 @@ export function RelatedArticles({
                         <>
                           <svg
                             viewBox="0 0 2 2"
-                            className="-ml-0.5 h-0.5 w-0.5 flex-none fill-gray-500 dark:fill-gray-300"
+                            aria-hidden="true"
+                            className="-ml-0.5 h-0.5 w-0.5 flex-none fill-muted-foreground"
                           >
                             <circle r={1} cx={1} cy={1} />
                           </svg>
@@ -62,7 +63,7 @@ export function RelatedArticles({
                             <Typography
                               component="p"
                               variant="caption"
-                              className="text-gray-500 uppercase self-center"
+                              className="text-muted-foreground uppercase self-center"
                             >
                               {post.author.name}
                             </Typography>

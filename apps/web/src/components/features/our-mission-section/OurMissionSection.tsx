@@ -3,6 +3,7 @@
 import { MotionScope, m } from "@src/components/ui/motion";
 import { Container } from "@src/components/ui/container";
 import { SectionHeader } from "@src/components/ui/section-header";
+import { Typography } from "@src/components/ui/typography";
 import {
   cardDescriptionPreset,
   renderRichText,
@@ -35,11 +36,15 @@ export const OurMissionSection = ({ content }: OurMissionSectionProps) => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.2 }}
-                className="bg-card p-8 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 group"
+                className="bg-card text-card-foreground p-8 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-1 group"
               >
-                <h3 className="font-serif text-2xl font-bold mb-3">
+                <Typography
+                  component="h3"
+                  variant="h3"
+                  className="text-2xl mb-3 text-card-foreground"
+                >
                   {item.title}
-                </h3>
+                </Typography>
 
                 <div>
                   {item.description &&

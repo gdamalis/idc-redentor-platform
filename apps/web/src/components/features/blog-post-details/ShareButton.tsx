@@ -2,16 +2,13 @@
 
 import {
   Dialog,
-  DialogBackdrop,
-  DialogPanel,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
   DialogTitle,
-} from "@headlessui/react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
-import {
-  ArrowUpFromLine,
-  Link2,
-  Mail,
-} from "lucide-react";
+  DialogTrigger,
+} from "@idcr/ui";
+import { ArrowUpFromLine, Link2, Mail } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState, useSyncExternalStore } from "react";
@@ -201,101 +198,99 @@ export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }
     [handleCopyLink, handleSocialShare, shareUrl, title],
   );
 
-  const triggerButton = (
-    <button
-      type="button"
-      onClick={canNativeShare ? handleNativeShare : () => setIsOpen(true)}
-      className="group flex items-center gap-2 rounded-full border border-border px-4 py-2 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-muted"
-      aria-label={t("share")}
-    >
-      <ArrowUpFromLine className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-    </button>
+  const triggerClassName =
+    "group flex items-center justify-center gap-2 rounded-full border border-border px-4 py-2 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-muted";
+  const triggerIcon = (
+    <ArrowUpFromLine
+      className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors"
+      aria-hidden="true"
+    />
   );
 
-  // Mobile: just the trigger button (native share handles the rest)
+  // Mobile: plain button (native share handles the rest)
   if (canNativeShare) {
-    return triggerButton;
+    return (
+      <button
+        type="button"
+        onClick={handleNativeShare}
+        className={triggerClassName}
+        aria-label={t("share")}
+      >
+        {triggerIcon}
+      </button>
+    );
   }
 
-  // Desktop: trigger button + modal dialog
+  // Desktop: the button is the Radix DialogTrigger so focus returns to it when the dialog closes
   return (
     <>
-      {triggerButton}
-
-      <Dialog
-        open={isOpen}
-        onClose={() => setIsOpen(false)}
-        className="relative z-50"
-      >
-        <DialogBackdrop
-          transition
-          className="fixed inset-0 bg-black/50 transition-opacity data-closed:opacity-0 data-enter:duration-200 data-leave:duration-150 data-enter:ease-out data-leave:ease-in"
-        />
-
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel
-            transition
-            className="w-full max-w-sm rounded-2xl bg-background p-5 shadow-xl transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-200 data-leave:duration-150 data-enter:ease-out data-leave:ease-in"
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            className={triggerClassName}
+            aria-label={t("share")}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-              <DialogTitle className="text-base font-semibold text-foreground">
-                {t("share")}
-              </DialogTitle>
+            {triggerIcon}
+          </button>
+        </DialogTrigger>
+        <DialogContent
+          closeLabel={t("close")}
+          className="max-w-sm rounded-2xl p-5"
+        >
+          <DialogHeader>
+            <DialogTitle className="text-base font-semibold text-foreground">
+              {t("share")}
+            </DialogTitle>
+            <DialogDescription className="sr-only">{title}</DialogDescription>
+          </DialogHeader>
+
+          {/* Post preview card (intentional media-overlay exception: dark gradient scrim + white title over photo) */}
+          <div className="relative overflow-hidden rounded-xl aspect-video bg-muted">
+            {featuredImageUrl && (
+              <Image
+                src={featuredImageUrl}
+                alt={title}
+                fill
+                className="object-cover"
+                sizes="(max-width: 384px) 100vw, 384px"
+              />
+            )}
+            <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-4">
+              <p className="text-sm font-semibold text-white line-clamp-2">
+                {title}
+              </p>
+            </div>
+          </div>
+
+          {/* Share options grid */}
+          <div className="flex items-start justify-center gap-2">
+            {SHARE_OPTIONS.map((option) => (
               <button
+                key={option.id}
                 type="button"
-                onClick={() => setIsOpen(false)}
-                className="rounded-full p-1 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
-                aria-label={t("close")}
+                onClick={() =>
+                  handleOptionClick(
+                    option.id,
+                    "getUrl" in option ? option.getUrl : undefined,
+                  )
+                }
+                className="flex flex-col items-center gap-1.5 rounded-xl px-3 py-2 min-h-11 cursor-pointer hover:bg-muted transition-colors min-w-[56px]"
               >
-                <XMarkIcon className="h-5 w-5" />
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted/50">
+                  <option.icon
+                    className="h-4 w-4 text-foreground"
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="text-[11px] text-muted-foreground leading-tight text-center">
+                  {shareOptionLabel(option.id, option.label, t)}
+                </span>
               </button>
-            </div>
-
-            {/* Post preview card */}
-            <div className="relative mb-5 overflow-hidden rounded-xl aspect-video bg-muted">
-              {featuredImageUrl && (
-                <Image
-                  src={featuredImageUrl}
-                  alt={title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 384px) 100vw, 384px"
-                />
-              )}
-              <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-4">
-                <p className="text-sm font-semibold text-white line-clamp-2">
-                  {title}
-                </p>
-              </div>
-            </div>
-
-            {/* Share options grid */}
-            <div className="flex items-start justify-center gap-2">
-              {SHARE_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() =>
-                    handleOptionClick(
-                      option.id,
-                      "getUrl" in option ? option.getUrl : undefined,
-                    )
-                  }
-                  className="flex flex-col items-center gap-1.5 rounded-xl px-3 py-2 cursor-pointer hover:bg-muted transition-colors min-w-[56px]"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted/50">
-                    <option.icon className="h-4 w-4 text-foreground" />
-                  </span>
-                  <span className="text-[11px] text-muted-foreground leading-tight text-center">
-                    {shareOptionLabel(option.id, option.label, t)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </DialogPanel>
-        </div>
+            ))}
+          </div>
+        </DialogContent>
       </Dialog>
     </>
   );

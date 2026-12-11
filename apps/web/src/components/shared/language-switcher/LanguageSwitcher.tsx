@@ -1,68 +1,63 @@
 "use client";
 
-import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { ChevronDownIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
+import {
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@idcr/ui";
 import { i18n, type Locale } from "@src/i18n/config";
 import { Link, usePathname } from "@src/i18n/routing";
-import { useLocale } from "next-intl";
-import { cn } from "@idcr/ui";
+import { ChevronDown, Globe } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
-type LanguageSwitcherProps = {
-  isScrolled?: boolean;
-};
+export interface LanguageSwitcherProps {
+  readonly isScrolled?: boolean;
+}
 
 export default function LanguageSwitcher({
   isScrolled = false,
 }: LanguageSwitcherProps) {
   const pathname = usePathname();
   const currentLocale = useLocale();
+  const t = useTranslations("common");
+  const currentCode = currentLocale?.split("-")[0]?.toUpperCase() ?? "ES";
 
   return (
-    <Menu as="div" className="relative inline-block text-left">
-      <div>
-        <MenuButton
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`${t("language")}: ${currentCode}`}
           className={cn(
-            "inline-flex w-full justify-center items-center gap-x-1.5 px-3 py-2 text-sm font-semibold cursor-pointer transition-colors hover:text-primary relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-primary after:transition-all hover:after:w-full",
+            "inline-flex items-center justify-center gap-x-1.5 rounded-md px-3 py-2 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-sm font-semibold cursor-pointer transition-colors hover:text-primary relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-primary after:transition-all hover:after:w-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            // Intentional media-overlay exception: unscrolled hero navbar sits over dark photography.
             isScrolled ? "text-foreground/80" : "text-white/90",
           )}
         >
-          <GlobeAltIcon
-            aria-hidden="true"
-            className="size-5 transition-colors"
-          />
-          {currentLocale?.split("-")[0]?.toUpperCase()}
-          <ChevronDownIcon
-            aria-hidden="true"
-            className="size-5 transition-colors"
-          />
-        </MenuButton>
-      </div>
+          <Globe aria-hidden="true" className="size-4 transition-colors" />
+          <span>{currentCode}</span>
+          <ChevronDown aria-hidden="true" className="size-4 transition-colors" />
+        </button>
+      </DropdownMenuTrigger>
 
-      <MenuItems
-        transition
-        className="absolute right-0 z-10 mt-2 origin-top-right rounded-md  shadow-lg ring-1 bg-white ring-gray-700/5 dark:ring-white/5 transition focus:outline-none data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-leave:duration-75 data-enter:ease-out data-leave:ease-in"
-      >
-        <ul>
-          {i18n.locales
-            .filter((e) => e !== currentLocale)
-            .map((locale) => {
-              return (
-                <li key={locale}>
-                  <MenuItem>
-                    <Link
-                      href={pathname}
-                      locale={locale as Locale}
-                      scroll={false}
-                      className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-white data-[focus]:rounded-md data-[focus]:bg-gray-100 dark:data-[focus]:bg-gray-700 dark:data-[focus]:text-white data-[focus]:text-gray-900 data-[focus]:outline-none"
-                    >
-                      {locale?.split("-")[0]?.toUpperCase()}
-                    </Link>
-                  </MenuItem>
-                </li>
-              );
-            })}
-        </ul>
-      </MenuItems>
-    </Menu>
+      <DropdownMenuContent align="end" className="min-w-24">
+        {i18n.locales
+          .filter((locale) => locale !== currentLocale)
+          .map((locale) => (
+            <DropdownMenuItem key={locale} asChild>
+              <Link
+                href={pathname}
+                locale={locale as Locale}
+                scroll={false}
+                className="w-full"
+              >
+                {locale.split("-")[0]?.toUpperCase()}
+              </Link>
+            </DropdownMenuItem>
+          ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

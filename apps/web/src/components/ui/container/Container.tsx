@@ -1,4 +1,5 @@
-import { HTMLProps } from "react";
+import { cn } from "@idcr/ui";
+import type { HTMLProps } from "react";
 
 const sizeMap = {
   sm: "max-w-3xl", // 768px - centered text
@@ -6,9 +7,12 @@ const sizeMap = {
   default: "max-w-6xl", // 1152px - standard sections
 } as const;
 
-type ContainerProps = Omit<HTMLProps<HTMLDivElement>, "size"> & {
-  size?: keyof typeof sizeMap;
-};
+export interface ContainerProps extends Omit<
+  HTMLProps<HTMLDivElement>,
+  "size"
+> {
+  readonly size?: keyof typeof sizeMap;
+}
 
 export const Container = ({
   className,
@@ -16,9 +20,6 @@ export const Container = ({
   ...props
 }: ContainerProps) => {
   return (
-    <div
-      className={`mx-auto ${sizeMap[size]} px-4 ${className ?? ""}`}
-      {...props}
-    />
+    <div className={cn("mx-auto px-4", sizeMap[size], className)} {...props} />
   );
 };

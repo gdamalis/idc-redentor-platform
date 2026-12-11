@@ -136,7 +136,12 @@ export default async function LocaleLayout({
         />
         <JsonLd data={buildOrganizationJsonLd(locale)} />
         <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID!} />
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
           <NextIntlClientProvider messages={messages}>
             {isEnabled && <PreviewBanner isAlwaysDraftEnv={isAlwaysDraftEnv} />}
             <NavbarWrapper

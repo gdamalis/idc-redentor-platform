@@ -1,17 +1,18 @@
 "use client";
 
+import { cn } from "@idcr/ui";
 import { useTranslations } from "next-intl";
 import { Typography } from "@src/components/ui/typography";
 import { Container } from "@src/components/ui/container";
 import { MotionScope, m } from "@src/components/ui/motion";
 
-type HeaderProps = {
-  titlePath: string;
-  description?: string;
-  subtitle?: string;
-  className?: string;
-  variant?: "image" | "gradient";
-};
+export interface HeaderProps {
+  readonly titlePath: string;
+  readonly description?: string;
+  readonly subtitle?: string;
+  readonly className?: string;
+  readonly variant?: "image" | "gradient";
+}
 
 export const Header = ({
   titlePath,
@@ -31,7 +32,7 @@ export const Header = ({
               <m.h1
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="font-serif text-5xl md:text-6xl font-bold leading-tight"
+                className="font-serif text-5xl md:text-6xl font-bold leading-tight text-foreground"
               >
                 {t.rich(titlePath, {
                   highlight: (text) => (
@@ -44,7 +45,7 @@ export const Header = ({
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 }}
-                  className="text-xl text-muted-foreground leading-relaxed"
+                  className="text-xl text-foreground/80 dark:text-muted-foreground leading-relaxed"
                 >
                   {subtitle}
                 </m.p>
@@ -63,37 +64,38 @@ export const Header = ({
   }
 
   return (
-    <MotionScope>
-      <div
-        className={`bg-white/50 bg-cover bg-center py-24 bg-blend-overlay sm:py-48 ${className}`}
-      >
-        <Container className="px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl lg:mx-0">
+    <div
+      className={cn(
+        "bg-background/70 bg-cover bg-center py-24 bg-blend-overlay sm:py-48",
+        className,
+      )}
+    >
+      <Container className="px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl lg:mx-0">
+          <Typography
+            component="h1"
+            variant="h1"
+            className="inline-block text-4xl/normal font-bold text-foreground sm:text-6xl"
+          >
+            {t.rich(titlePath, {
+              highlight: (text) => (
+                <span className="animate-highlight bg-gradient-to-r from-secondary to-secondary bg-[length:0%_100%] bg-left-bottom bg-no-repeat px-2 text-secondary-foreground [animation-delay:1s]">
+                  {text}
+                </span>
+              ),
+            })}
+          </Typography>
+          {description && (
             <Typography
-              component="h1"
-              variant="h1"
-              className="inline-block text-4xl/normal font-bold text-gray-900 sm:text-6xl dark:!text-gray-900"
+              component="p"
+              variant="body1"
+              className="mt-6 text-lg leading-8 text-muted-foreground"
             >
-              {t.rich(titlePath, {
-                highlight: (text) => (
-                  <span className="animate-highlight bg-gradient-to-r from-yellow-300 to-yellow-300 bg-[length:0%_100%] bg-left-bottom bg-no-repeat px-2 [animation-delay:1s]">
-                    {text}
-                  </span>
-                ),
-              })}
+              {description}
             </Typography>
-            {description && (
-              <Typography
-                component="p"
-                variant="body1"
-                className="mt-6 text-lg leading-8 text-gray-600 dark:text-gray-300"
-              >
-                {description}
-              </Typography>
-            )}
-          </div>
-        </Container>
-      </div>
-    </MotionScope>
+          )}
+        </div>
+      </Container>
+    </div>
   );
 };

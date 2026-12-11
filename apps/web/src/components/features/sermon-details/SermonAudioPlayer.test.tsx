@@ -192,4 +192,20 @@ describe("SermonAudioPlayer", () => {
     render(<SermonAudioPlayer {...defaultProps} />);
     expect(screen.getByRole("button", { name: "speed" })).toBeDefined();
   });
+
+  it("uses higher-contrast light-mode foreground tokens over bg-muted/30 for time readout and speed button", () => {
+    render(<SermonAudioPlayer {...defaultProps} durationSeconds={90} />);
+
+    const timeReadout = screen.getByText(/0:00\s*\/\s*1:30/);
+    const timeClasses = timeReadout.className.split(/\s+/);
+    expect(timeClasses).toContain("text-foreground/80");
+    expect(timeClasses).toContain("dark:text-muted-foreground");
+    expect(timeClasses).not.toContain("text-muted-foreground");
+
+    const speedButton = screen.getByRole("button", { name: "speed" });
+    const speedClasses = speedButton.className.split(/\s+/);
+    expect(speedClasses).toContain("text-foreground/80");
+    expect(speedClasses).toContain("dark:text-muted-foreground");
+    expect(speedClasses).not.toContain("text-muted-foreground");
+  });
 });

@@ -74,7 +74,12 @@
   },
   "navbar": {
     "church-name": "Iglesia de Cristo",
-    "church-subtitle": "Redentor"
+    "church-subtitle": "Redentor",
+    "toggle-menu": "Abrir o cerrar menú"
+  },
+  "theme": {
+    "toggleLight": "Cambiar a modo claro",
+    "toggleDark": "Cambiar a modo oscuro"
   },
   "landingPage": {
     "latestArticles": "Últimos artículos"

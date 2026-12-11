@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPinIcon } from "@heroicons/react/24/outline";
+import { MapPin } from "lucide-react";
 import { useConsentPreference } from "@src/hooks/use-consent-preference";
 
 interface ConsentGatedMapProps {
@@ -43,17 +43,17 @@ export function ConsentGatedMap({
 
   return (
     <div
-      className={`${MAP_HEIGHT} flex flex-col items-center justify-center gap-4 bg-gray-50 px-6 text-center dark:bg-slate-800`}
+      className={`${MAP_HEIGHT} flex flex-col items-center justify-center gap-4 bg-muted px-6 text-center`}
     >
-      <MapPinIcon className="h-10 w-10 text-primary dark:text-primary-light" />
-      <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+      <MapPin className="h-10 w-10 text-primary" aria-hidden="true" />
+      <p className="text-lg font-semibold text-foreground">
         {address}
       </p>
       <a
         href={mapsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="rounded-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-primary-light dark:focus-visible:ring-primary-light"
+        className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {openLinkLabel}
       </a>

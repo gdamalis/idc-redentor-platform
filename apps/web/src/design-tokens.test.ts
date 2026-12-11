@@ -1,25 +1,44 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// ICR-240 source-tree invariants (docs/architecture/design-system.md §3a):
-// `text-destructive` is a BACKGROUND colour and unsafe as foreground text
-// (use `text-destructive-text`), and Tailwind v4 scans @idcr/ui through
-// `@source` in globals.css.
+// ICR-240 & ICR-37 source-tree invariants (docs/architecture/design-system.md):
+// - `text-destructive` is a BACKGROUND colour and unsafe as foreground text
+//   (use `text-destructive-text`)
+// - Tailwind v4 scans @idcr/ui through `@source` in globals.css
+// - Zero raw Tailwind palette classes or dead primary-light / primary-navy
+//   classes in apps/web UI, pages, and rich-text presets
+// - Zero legacy UI/icon dependencies (@headlessui/react, @heroicons/react,
+//   sonner, orphaned @radix-ui/react-slot) and zero dead/flat files under ui/
+// - ThemeProvider defaults to system with disableTransitionOnChange and
+//   error/not-found routes load Outfit + Playfair_Display (never Nunito_Sans)
 
 const SRC_DIR = __dirname;
+const WEB_DIR = path.resolve(SRC_DIR, "..");
 const SELF = path.resolve(__filename);
 
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
+const RAW_PALETTE_CLASS =
+  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}(?:\/[0-9]+)?(?![\w-])/g;
+const UNDEFINED_PRIMARY_UTILITY =
+  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via)-primary-(?:light|navy)(?:\/[0-9]+)?(?![\w-])/g;
+const LEGACY_IMPORT =
+  /from\s+["'](?:@headlessui\/react|@heroicons\/react(?:\/[^"']*)?|sonner)["']/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 
-function sourceFiles(dir: string): string[] {
+function sourceFiles(dir: string, options?: { excludeTests?: boolean }): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
     const abs = path.join(dir, entry);
-    if (statSync(abs).isDirectory()) out.push(...sourceFiles(abs));
-    else if (/\.(ts|tsx)$/.test(entry) && abs !== SELF) out.push(abs);
+    if (statSync(abs).isDirectory()) {
+      out.push(...sourceFiles(abs, options));
+    } else if (/\.(ts|tsx)$/.test(entry) && abs !== SELF) {
+      if (options?.excludeTests && /\.(test|spec)\.(ts|tsx)$/.test(entry)) {
+        continue;
+      }
+      out.push(abs);
+    }
   }
   return out;
 }
@@ -44,5 +63,115 @@ describe("web design-token usage (ICR-240)", () => {
   it("scans @idcr/ui with Tailwind v4 @source", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toContain(SOURCE_LINE);
+  });
+});
+
+describe("web design-system convergence & dark mode invariants (ICR-37)", () => {
+  it("uses zero raw Tailwind palette classes in components, app routes, and rich-text presets", () => {
+    const files = [
+      ...sourceFiles(path.join(SRC_DIR, "components"), { excludeTests: true }),
+      ...sourceFiles(path.join(SRC_DIR, "app"), { excludeTests: true }),
+      path.join(WEB_DIR, "lib/content/rich-text/presets.tsx"),
+    ];
+    expect(files.length).toBeGreaterThan(30);
+
+    const hits: string[] = [];
+    for (const file of files) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          for (const m of line.matchAll(RAW_PALETTE_CLASS)) {
+            hits.push(`${path.relative(WEB_DIR, file)}:${i + 1}: ${m[0]}`);
+          }
+        });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("uses zero undefined primary-light or primary-navy utilities in src/", () => {
+    const files = sourceFiles(SRC_DIR, { excludeTests: true });
+    const hits: string[] = [];
+    for (const file of files) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          for (const m of line.matchAll(UNDEFINED_PRIMARY_UTILITY)) {
+            hits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
+          }
+        });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("retires @headlessui/react, @heroicons/react, sonner, orphaned @radix-ui/react-slot, and dead/flat ui files", () => {
+    const files = sourceFiles(SRC_DIR, { excludeTests: true });
+    const legacyHits: string[] = [];
+    for (const file of files) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          for (const m of line.matchAll(LEGACY_IMPORT)) {
+            legacyHits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
+          }
+        });
+    }
+    expect(legacyHits).toEqual([]);
+
+    const pkg = JSON.parse(
+      readFileSync(path.join(WEB_DIR, "package.json"), "utf8"),
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const allDeps = {
+      ...(pkg.dependencies ?? {}),
+      ...(pkg.devDependencies ?? {}),
+    };
+    for (const retired of [
+      "@headlessui/react",
+      "@heroicons/react",
+      "sonner",
+      "@radix-ui/react-slot",
+    ]) {
+      expect(allDeps[retired]).toBeUndefined();
+    }
+
+    const uiDir = path.join(SRC_DIR, "components/ui");
+    expect(existsSync(path.join(uiDir, "form.tsx"))).toBe(false);
+    expect(existsSync(path.join(uiDir, "content"))).toBe(false);
+    expect(existsSync(path.join(uiDir, "dropdown"))).toBe(false);
+
+    const flatTsxFiles = readdirSync(uiDir).filter(
+      (entry) =>
+        entry.endsWith(".tsx") && statSync(path.join(uiDir, entry)).isFile(),
+    );
+    expect(flatTsxFiles).toEqual([]);
+  });
+
+  it("configures ThemeProvider for system dark mode and loads Outfit + Playfair_Display on error/404 routes", () => {
+    const layoutSource = readFileSync(
+      path.join(SRC_DIR, "app/[locale]/layout.tsx"),
+      "utf8",
+    );
+    const notFoundSource = readFileSync(
+      path.join(SRC_DIR, "app/not-found.tsx"),
+      "utf8",
+    );
+    const globalErrorSource = readFileSync(
+      path.join(SRC_DIR, "app/global-error.tsx"),
+      "utf8",
+    );
+
+    for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
+      expect(source).toContain('defaultTheme="system"');
+      expect(source).toContain("enableSystem");
+      expect(source).toContain("disableTransitionOnChange");
+    }
+
+    for (const source of [notFoundSource, globalErrorSource]) {
+      expect(source).not.toContain("Nunito_Sans");
+      expect(source).toContain("Outfit");
+      expect(source).toContain("Playfair_Display");
+    }
   });
 });

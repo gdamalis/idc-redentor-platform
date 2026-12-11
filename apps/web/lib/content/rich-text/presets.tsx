@@ -9,22 +9,37 @@ import type { RichTextPreset } from "./types";
 export const articlePreset: RichTextPreset = {
   profile: "article",
   renderParagraph: (children, key) => (
-    <Typography key={key} component="p" variant="body">
+    <Typography key={key} component="p" variant="body" className="mb-4">
       {children}
     </Typography>
   ),
   renderHeading: (level, children, key) =>
     level === 2 ? (
-      <Typography key={key} component="h2" variant="h2">
+      <Typography
+        key={key}
+        component="h2"
+        variant="h2"
+        className="mt-7 mb-4 md:mt-8 md:mb-5"
+      >
         {children}
       </Typography>
     ) : (
-      <Typography key={key} component="h3" variant="h3">
+      <Typography
+        key={key}
+        component="h3"
+        variant="h3"
+        className="mt-6 mb-3"
+      >
         {children}
       </Typography>
     ),
   renderBlockquote: (children, key) => (
-    <Typography key={key} component="blockquote" variant="blockquote">
+    <Typography
+      key={key}
+      component="blockquote"
+      variant="blockquote"
+      className="my-4"
+    >
       {children}
     </Typography>
   ),
@@ -110,15 +125,18 @@ export function createInlineParagraphPreset(className: string): RichTextPreset {
 
 /** Inline blurb preset for `InfoCommunity.tsx`. */
 export const infoCommunityPreset: RichTextPreset = createInlineParagraphPreset(
-  "text-xl md:text-2xl dark:text-white",
+  "text-xl md:text-2xl text-foreground",
 );
 
 /** Inline blurb preset for `InfoConnect.tsx`. */
 export const infoConnectPreset: RichTextPreset = createInlineParagraphPreset(
-  "text-xl md:text-2xl text-gray-700 dark:text-gray-300",
+  "text-xl md:text-2xl text-foreground",
 );
 
-/** Inline blurb preset for `OurMissionCta.tsx` (`"use client"`). */
+/**
+ * Inline blurb preset for `OurMissionCta.tsx` (`"use client"`).
+ * Intentional media-overlay exception: renders white text over dark hero photography.
+ */
 export const ourMissionCtaPreset: RichTextPreset = createInlineParagraphPreset(
   "text-lg md:text-xl text-white max-w-2xl mx-auto leading-relaxed [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]",
 );

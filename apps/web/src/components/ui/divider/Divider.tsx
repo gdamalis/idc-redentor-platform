@@ -1,9 +1,9 @@
 import { cn } from "@idcr/ui";
-import { HTMLAttributes } from "react";
+import type { HTMLAttributes } from "react";
 
 export interface DividerProps extends HTMLAttributes<HTMLHRElement> {
-  variant?: "horizontal" | "vertical";
-  className?: string;
+  readonly variant?: "horizontal" | "vertical";
+  readonly className?: string;
 }
 
 export function Divider({
@@ -13,12 +13,15 @@ export function Divider({
 }: DividerProps) {
   return (
     <hr
+      aria-orientation={variant}
       className={cn(
-        "border-gray-200 dark:border-gray-700",
-        variant === "horizontal" ? "my-4 w-full" : "mx-2 h-full",
-        className
+        "border-0 border-border",
+        variant === "horizontal"
+          ? "border-t my-4 w-full"
+          : "border-l mx-2 h-full min-h-4 w-px self-stretch",
+        className,
       )}
       {...props}
     />
   );
-} 
+}

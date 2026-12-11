@@ -1,15 +1,20 @@
 import { LOGO } from "@idcr/ui";
 import { routing } from "@src/i18n/routing";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Nunito_Sans } from "next/font/google";
+import { Outfit, Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
-const nunitoSans = Nunito_Sans({
+const outfit = Outfit({
   subsets: ["latin"],
-  variable: "--font-nunito-sans",
+  variable: "--font-outfit",
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
 });
 
 export default async function NotFound() {
@@ -18,10 +23,17 @@ export default async function NotFound() {
 
   return (
     <html lang={routing.defaultLocale} suppressHydrationWarning>
-      <body className={`${nunitoSans.variable} font-sans antialiased`}>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-          <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 ">
-            <div className="max-w-lg p-8  shadow-lg rounded-lg">
+      <body
+        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased bg-background text-foreground`}
+      >
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
+            <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-lg">
               <div className="flex justify-center mb-8">
                 {/* Light Mode Logo */}
                 <Image
@@ -42,7 +54,7 @@ export default async function NotFound() {
                   priority
                 />
               </div>
-              <h1 className="text-4xl font-bold mb-4 text-foreground">
+              <h1 className="font-serif text-4xl font-bold mb-4 text-card-foreground">
                 {t("title")}
               </h1>
               <p className="mb-8 text-lg text-muted-foreground">
@@ -52,7 +64,7 @@ export default async function NotFound() {
                 <Link
                   key={locale}
                   href={`/${locale}`}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="inline-flex items-center justify-center rounded-md bg-primary px-5 py-2.5 max-md:min-h-11 pointer-coarse:min-h-11 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t("backToHome")}
                 </Link>

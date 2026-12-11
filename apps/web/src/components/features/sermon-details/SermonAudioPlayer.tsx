@@ -8,7 +8,7 @@ import {
   AnimatePresence,
   useReducedMotion,
 } from "@src/components/ui/motion";
-import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
+import { Pause, Play } from "lucide-react";
 import { trackEvent } from "@src/lib/analytics";
 
 const SPEED_STEPS = [1, 1.25, 1.5, 2] as const;
@@ -123,16 +123,13 @@ export function SermonAudioPlayer({
     }
   }, [state.hasStartedPlaying, title]);
 
-  const handleSeek = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      const newTime = Number(e.target.value);
-      audio.currentTime = newTime;
-      setState((prev) => ({ ...prev, currentTime: newTime }));
-    },
-    [],
-  );
+  const handleSeek = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const newTime = Number(e.target.value);
+    audio.currentTime = newTime;
+    setState((prev) => ({ ...prev, currentTime: newTime }));
+  }, []);
 
   const handleSpeedCycle = useCallback(() => {
     const audio = audioRef.current;
@@ -171,7 +168,7 @@ export function SermonAudioPlayer({
             type="button"
             onClick={handlePlayPause}
             aria-label={t(isPlaying ? "pause" : "play")}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+            className="flex h-9 w-9 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
             whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -184,7 +181,7 @@ export function SermonAudioPlayer({
                   transition={iconTransition}
                   className="inline-flex"
                 >
-                  <PauseIcon className="h-4 w-4" />
+                  <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
                 </m.span>
               ) : (
                 <m.span
@@ -195,7 +192,7 @@ export function SermonAudioPlayer({
                   transition={iconTransition}
                   className="inline-flex"
                 >
-                  <PlayIcon className="h-4 w-4" />
+                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                 </m.span>
               )}
             </AnimatePresence>
@@ -214,7 +211,7 @@ export function SermonAudioPlayer({
           />
 
           {/* Time readout */}
-          <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+          <span className="shrink-0 tabular-nums text-xs text-foreground/80 dark:text-muted-foreground">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
 
@@ -223,7 +220,7 @@ export function SermonAudioPlayer({
             type="button"
             onClick={handleSpeedCycle}
             aria-label={t("speed")}
-            className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+            className="shrink-0 rounded-md border border-border px-2 py-1 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-medium text-foreground/80 dark:text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground cursor-pointer"
           >
             {speed}x
           </button>

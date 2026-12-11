@@ -3,15 +3,15 @@
 import { Container } from "@src/components/ui/container";
 import Image from "next/image";
 
-type PhotoGridProps = {
-  images: Array<{
-    url: string;
-    title: string;
-    width?: number;
-    height?: number;
+export interface PhotoGridProps {
+  readonly images: Array<{
+    readonly url: string;
+    readonly title: string;
+    readonly width?: number;
+    readonly height?: number;
   }>;
-  caption?: string;
-};
+  readonly caption?: string;
+}
 
 export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
   if (!images || images.length === 0) {
@@ -36,8 +36,11 @@ export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               {caption && (
+                /* Intentional media-overlay exception: dark scrim + white caption over photo. */
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-8">
-                  <p className="text-white font-serif text-2xl font-bold">{caption}</p>
+                  <p className="text-white font-serif text-2xl font-bold">
+                    {caption}
+                  </p>
                 </div>
               )}
             </div>

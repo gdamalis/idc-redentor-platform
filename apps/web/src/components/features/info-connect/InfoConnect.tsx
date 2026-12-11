@@ -12,7 +12,7 @@ export function InfoConnect({ content }: InfoConnectProps) {
     : null;
 
   return (
-    <div className="bg-gray-50 dark:bg-slate-900/50 transition-colors">
+    <div className="bg-muted/50 transition-colors">
       <Container size="md" className="py-16 text-center sm:py-24">
         {bodyText}
       </Container>

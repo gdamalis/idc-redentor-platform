@@ -1,7 +1,6 @@
 "use client";
 
-import { HeartIcon as HeartOutline } from "@heroicons/react/24/outline";
-import { HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
+import { Heart } from "lucide-react";
 import { MotionScope, m, AnimatePresence } from "@src/components/ui/motion";
 import { useTranslations } from "next-intl";
 import { useCallback, useState, useRef } from "react";
@@ -85,7 +84,7 @@ export function LikeButton({
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="group flex items-center gap-2 rounded-full border border-border px-4 py-2 cursor-pointer transition-colors hover:border-red-300 hover:bg-red-50 dark:hover:border-red-800 dark:hover:bg-red-950/30 disabled:opacity-70 disabled:cursor-not-allowed"
+        className="group flex items-center gap-2 rounded-full border border-border px-4 py-2 max-md:min-h-11 pointer-coarse:min-h-11 cursor-pointer transition-colors hover:border-destructive/40 hover:bg-destructive/10 dark:hover:bg-destructive/15 disabled:opacity-70 disabled:cursor-not-allowed"
         whileTap={{ scale: 0.95 }}
         aria-label={hasLiked ? t("unlike") : t("like")}
       >
@@ -104,7 +103,10 @@ export function LikeButton({
               }}
               className="inline-flex"
             >
-              <HeartSolid className="h-5 w-5 text-red-500" />
+              <Heart
+                className="h-5 w-5 text-destructive-text fill-destructive-text"
+                aria-hidden="true"
+              />
             </m.span>
           ) : (
             <m.span
@@ -120,7 +122,10 @@ export function LikeButton({
               }}
               className="inline-flex"
             >
-              <HeartOutline className="h-5 w-5 text-muted-foreground group-hover:text-red-400 transition-colors" />
+              <Heart
+                className="h-5 w-5 text-muted-foreground group-hover:text-destructive-text transition-colors"
+                aria-hidden="true"
+              />
             </m.span>
           )}
         </AnimatePresence>
