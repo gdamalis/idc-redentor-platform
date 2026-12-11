@@ -276,7 +276,7 @@ export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }
                     aria-hidden="true"
                   />
                 </span>
-                <span className="text-[11px] text-muted-foreground leading-tight text-center">
+                <span className="text-2xs text-muted-foreground leading-tight text-center">
                   {shareOptionLabel(option.id, option.label, t)}
                 </span>
               </button>

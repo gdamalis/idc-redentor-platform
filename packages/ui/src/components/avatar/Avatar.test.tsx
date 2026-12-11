@@ -59,7 +59,7 @@ describe("Avatar", () => {
   });
 
   it.each([
-    ["sm", "size-7", "text-[11px]"],
+    ["sm", "size-7", "text-2xs"],
     ["md", "size-8", "text-xs"],
     ["lg", "size-11", "text-sm"],
   ] as const)("renders size variant %s", (size, sizeClass, textClass) => {

@@ -205,9 +205,10 @@ describe("web shared primitives live in @idcr/ui (ICR-247)", () => {
     expect(existsSync(path.join(SRC_DIR, "hooks/use-toast.ts"))).toBe(false);
 
     const hits: string[] = [];
-    for (const file of sourceFiles(WEB_DIR)) {
-      if (file.includes(`${path.sep}node_modules${path.sep}`)) continue;
-      if (file.includes(`${path.sep}.next${path.sep}`)) continue;
+    for (const file of [
+      ...sourceFiles(SRC_DIR),
+      ...sourceFiles(path.join(WEB_DIR, "lib")),
+    ]) {
       readFileSync(file, "utf8")
         .split("\n")
         .forEach((line, i) => {

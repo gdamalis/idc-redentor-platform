@@ -395,7 +395,7 @@ export function MediaPicker({
                   {itemTitle}
                 </p>
                 {!selectable && (
-                  <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                  <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-2xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
                     {t("picker.missingDescriptionBadge")}
                   </span>
                 )}

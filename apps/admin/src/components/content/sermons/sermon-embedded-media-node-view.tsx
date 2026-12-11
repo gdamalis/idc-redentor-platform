@@ -141,7 +141,7 @@ export function SermonEmbeddedMediaNodeView({
                   aria-hidden="true"
                 />
               )}
-              <span className="rounded bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground border border-border">
+              <span className="rounded bg-background px-1.5 py-0.5 text-2xs font-medium text-muted-foreground border border-border">
                 {isAudio ? t("audioBadge") : t("pdfBadge")}
               </span>
               <span className="truncate text-sm font-medium text-foreground">
