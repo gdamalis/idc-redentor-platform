@@ -185,6 +185,15 @@ export type { ContainerProps } from "./components/container";
 export { SectionHeader } from "./components/section-header";
 export type { SectionHeaderProps } from "./components/section-header";
 
+export { PageHeader } from "./components/page-header";
+export type { PageHeaderProps } from "./components/page-header";
+
+export { EmptyState } from "./components/empty-state";
+export type { EmptyStateProps } from "./components/empty-state";
+
+export { Skeleton } from "./components/skeleton";
+export type { SkeletonProps } from "./components/skeleton";
+
 export { Spinner } from "./components/spinner";
 export type { SpinnerProps } from "./components/spinner";
 
