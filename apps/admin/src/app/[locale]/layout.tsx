@@ -1,6 +1,6 @@
 import { fontVariables } from "@idcr/ui/fonts";
+import { ThemeProvider } from "@idcr/ui/theme";
 import { ServiceWorkerRegister } from "@src/components/pwa/service-worker-register";
-import { ThemeProvider } from "@src/components/theme/theme-provider";
 import { routing } from "@src/i18n/routing";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -76,12 +76,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className={`${fontVariables} font-sans antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
             <ServiceWorkerRegister />
             {children}

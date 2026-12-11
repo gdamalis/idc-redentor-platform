@@ -160,7 +160,7 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
     expect(flatTsxFiles).toEqual([]);
   });
 
-  it("configures ThemeProvider for system dark mode and loads Outfit + Playfair_Display on error/404 routes", () => {
+  it("takes ThemeProvider (system dark mode) from @idcr/ui/theme and loads Outfit + Playfair_Display on error/404 routes", () => {
     const layoutSource = readFileSync(
       path.join(SRC_DIR, "app/[locale]/layout.tsx"),
       "utf8",
@@ -175,9 +175,9 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
     );
 
     for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
-      expect(source).toContain('defaultTheme="system"');
-      expect(source).toContain("enableSystem");
-      expect(source).toContain("disableTransitionOnChange");
+      expect(source).toContain('from "@idcr/ui/theme"');
+      expect(source).not.toContain("next-themes");
+      expect(source).not.toContain("enableSystem");
     }
 
     for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
@@ -188,8 +188,18 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
     }
   });
 
+  it("imports next-themes nowhere in non-test source and keeps no local theme toggle", () => {
+    const hits = sourceFiles(SRC_DIR, { excludeTests: true }).filter((file) =>
+      readFileSync(file, "utf8").includes("next-themes"),
+    );
+    expect(hits).toEqual([]);
+    expect(existsSync(path.join(SRC_DIR, "components/shared/theme-toggle"))).toBe(
+      false,
+    );
+  });
+
   it("calls next/font/google nowhere under src (fonts live in @idcr/ui/fonts)", () => {
-    const hits = sourceFiles(SRC_DIR).filter((file) =>
+    const hits = sourceFiles(SRC_DIR, { excludeTests: true }).filter((file) =>
       readFileSync(file, "utf8").includes("next/font/google"),
     );
     expect(hits).toEqual([]);

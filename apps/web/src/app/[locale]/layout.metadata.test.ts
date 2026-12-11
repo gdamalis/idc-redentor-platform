@@ -29,7 +29,7 @@ vi.mock("next/script", () => ({
   default: () => null,
 }));
 
-vi.mock("next-themes", () => ({
+vi.mock("@idcr/ui/theme", () => ({
   ThemeProvider: ({ children }: { children: unknown }) => children,
 }));
 

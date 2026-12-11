@@ -1,6 +1,6 @@
 import { LOGO } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
-import { ThemeProvider } from "@src/components/theme/theme-provider";
+import { ThemeProvider } from "@idcr/ui/theme";
 import { getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,12 +13,7 @@ export default async function NotFound() {
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className={`${fontVariables} font-sans antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
             <div className="max-w-lg rounded-lg p-8 shadow-lg">
               <div className="mb-8 flex justify-center">

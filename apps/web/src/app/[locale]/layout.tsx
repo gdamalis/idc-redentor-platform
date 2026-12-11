@@ -1,4 +1,5 @@
 import { fontVariables } from "@idcr/ui/fonts";
+import { ThemeProvider } from "@idcr/ui/theme";
 import { shouldUseDraftMode } from "@lib/content/draft-mode";
 import { getFooter } from "@lib/content/getFooter";
 import { getNavigationMenu } from "@lib/content/getNavigationMenu";
@@ -19,7 +20,6 @@ import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import Script from "next/script";
-import { ThemeProvider } from "next-themes";
 import { notFound } from "next/navigation";
 import "../globals.css";
 
@@ -124,12 +124,7 @@ export default async function LocaleLayout({
         />
         <JsonLd data={buildOrganizationJsonLd(locale)} />
         <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID!} />
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
             {isEnabled && <PreviewBanner isAlwaysDraftEnv={isAlwaysDraftEnv} />}
             <NavbarWrapper

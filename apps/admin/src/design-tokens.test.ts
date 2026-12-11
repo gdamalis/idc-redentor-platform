@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -73,8 +73,25 @@ describe("admin design-token usage (ICR-240)", () => {
       expect(source, rel).toContain('from "@idcr/ui/fonts"');
       expect(source, rel).toContain("fontVariables");
     }
-    const hits = sourceFiles(SRC_DIR).filter((file) =>
-      readFileSync(file, "utf8").includes("next/font/google"),
+    const hits = sourceFiles(SRC_DIR).filter(
+      (file) =>
+        !/\.test\.tsx?$/.test(file) &&
+        readFileSync(file, "utf8").includes("next/font/google"),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("takes ThemeProvider and ThemeToggle from @idcr/ui/theme, with no local copy", () => {
+    for (const rel of ["app/[locale]/layout.tsx", "app/not-found.tsx"]) {
+      const source = readFileSync(path.join(SRC_DIR, rel), "utf8");
+      expect(source, rel).toContain('from "@idcr/ui/theme"');
+      expect(source, rel).not.toContain("enableSystem");
+    }
+    expect(existsSync(path.join(SRC_DIR, "components/theme"))).toBe(false);
+    const hits = sourceFiles(SRC_DIR).filter(
+      (file) =>
+        !/\.test\.tsx?$/.test(file) &&
+        readFileSync(file, "utf8").includes("next-themes"),
     );
     expect(hits).toEqual([]);
   });

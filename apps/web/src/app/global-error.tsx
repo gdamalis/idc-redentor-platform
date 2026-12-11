@@ -2,9 +2,9 @@
 
 import { LOGO } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
+import { ThemeProvider } from "@idcr/ui/theme";
 import * as Sentry from "@sentry/nextjs";
 import Image from "next/image";
-import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import "./globals.css";
 
@@ -28,12 +28,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
       <body
         className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
             <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-lg">
               <div className="flex justify-center mb-8">

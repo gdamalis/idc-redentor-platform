@@ -151,6 +151,51 @@ describe("Navbar", () => {
     });
   });
 
+  it("tints the desktop toggle white over the hero and foreground once solid", () => {
+    const renderNavbar = (variant: "overlay" | "solid") =>
+      render(
+        <NextIntlClientProvider
+          locale="es-AR"
+          messages={esAR as unknown as Record<string, unknown>}
+          timeZone="UTC"
+        >
+          <Navbar menuItems={MENU_ITEMS} variant={variant} />
+        </NextIntlClientProvider>,
+      );
+
+    const overlay = renderNavbar("overlay");
+    expect(
+      screen.getByRole("button", { name: "Cambiar a modo oscuro" }).className,
+    ).toContain("text-white/90");
+    overlay.unmount();
+
+    renderNavbar("solid");
+    expect(
+      screen.getByRole("button", { name: "Cambiar a modo oscuro" }).className,
+    ).toContain("text-foreground/80");
+  });
+
+  it.each([
+    ["es-AR", esAR, "Cambiar a modo claro"],
+    ["en-US", enUS, "Switch to light mode"],
+  ] as const)("names both toggles after the light theme in %s while dark", (locale, messages, label) => {
+    mockResolvedTheme = "dark";
+    render(
+      <NextIntlClientProvider
+        locale={locale}
+        messages={messages as unknown as Record<string, unknown>}
+        timeZone="UTC"
+      >
+        <Navbar menuItems={MENU_ITEMS} variant="solid" />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: locale === "es-AR" ? "Abrir o cerrar menú" : "Toggle menu" }),
+    );
+    expect(screen.getAllByRole("button", { name: label })).toHaveLength(2);
+  });
+
   it("renders only LOGO.light in unscrolled overlay mode", () => {
     render(
       <NextIntlClientProvider
