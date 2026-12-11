@@ -7,6 +7,7 @@ import {
   isVisitorUuid,
   maskEmail,
   normalizeEmail,
+  normalizeVisitorId,
 } from "./erase";
 
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
@@ -47,6 +48,17 @@ describe("isVisitorUuid", () => {
     expect(isVisitorUuid(UUID)).toBe(true);
     expect(isVisitorUuid("not-a-uuid")).toBe(false);
     expect(isVisitorUuid(`${UUID}; drop`)).toBe(false);
+  });
+});
+
+describe("normalizeVisitorId", () => {
+  it("trims and lower-cases a mixed-case id with surrounding spaces", () => {
+    const mixed = UUID.slice(0, 18).toUpperCase() + UUID.slice(18);
+    expect(normalizeVisitorId(`  ${mixed}  `)).toBe(UUID);
+  });
+
+  it("throws on a value that is not a uuid", () => {
+    expect(() => normalizeVisitorId("x")).toThrow("visitor id must be a UUID");
   });
 });
 
@@ -116,6 +128,18 @@ describe("eraseByRequest", () => {
     await eraseByRequest(db, { email: "a@b.co", apply: false });
     expect(contactFind).toHaveBeenCalled();
     expect(likesFind).not.toHaveBeenCalled();
+  });
+
+  it("matches a visitor id typed in upper or mixed case", async () => {
+    const { db, likesFind, updateMany } = fakeDb({
+      likes: [{ _id: 2, slug: "post-1" }],
+    });
+    await eraseByRequest(db, { visitorId: UUID.toUpperCase(), apply: true });
+    const filter = { $or: [{ visitors: UUID }, { "visitorLikedAt.id": UUID }] };
+    expect(likesFind).toHaveBeenCalledWith(filter, expect.anything());
+    expect(updateMany).toHaveBeenCalledWith(filter, {
+      $pull: { visitors: UUID, visitorLikedAt: { id: UUID } },
+    });
   });
 
   it("rejects a visitor id that is not a uuid", async () => {

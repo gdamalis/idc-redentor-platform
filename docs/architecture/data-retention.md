@@ -111,7 +111,8 @@ shred -u .env.retention-prod
 1. **Check it is them.** Reply to the same address they wrote from and ask them to confirm the
    request there. Do not act on a request from a different address.
 2. **Collect** the email address they used on the contact form. Optionally ask for their
-   `_visitor_id` value (browser DevTools, Application, Cookies, this site).
+   `_visitor_id` value (browser DevTools, Application, Cookies, this site). Any letter case works, with or without surrounding spaces: the script
+   lower-cases and trims it to match the stored id.
 3. **Dry run** on production (human, with the env file above):
    `node --env-file=.env.retention-prod --import tsx scripts/data-retention.ts erase --email <addr> [--visitor-id <uuid>] --production`.
    It reports how many contact documents match (dates only, masked email) and which like slugs hold
