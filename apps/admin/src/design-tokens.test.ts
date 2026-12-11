@@ -131,7 +131,9 @@ describe("admin type scale (ICR-247)", () => {
   it("does not declare @radix-ui/react-toast (only @idcr/ui does)", () => {
     const pkg = JSON.parse(
       readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
-    ) as { dependencies?: Record<string, string> };
+    ) as {
+      dependencies?: Record<string, string>;
+    };
     expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeUndefined();
   });
 });
@@ -193,6 +195,13 @@ describe("admin shadows, layers and durations (ICR-249)", () => {
 describe("shared admin UI (ICR-250)", () => {
   const read = (rel: string) => readFileSync(path.join(SRC_DIR, rel), "utf8");
   const APP = "app/[locale]/(app)";
+
+  it("renders every page title through PageHeader, so no source file has an <h1", () => {
+    const hits = sourceFiles(SRC_DIR)
+      .filter((file) => file.endsWith(".tsx") && !/\.test\.tsx$/.test(file))
+      .flatMap((f) => matchesIn(f, /<h1(?![\w-])/g));
+    expect(hits).toEqual([]);
+  });
 
   it("mounts the shared Toaster once in the locale layout", () => {
     expect(read("app/[locale]/layout.tsx")).toContain("<Toaster");

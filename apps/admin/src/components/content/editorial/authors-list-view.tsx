@@ -1,4 +1,10 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Search,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
@@ -9,6 +15,7 @@ import {
   AvatarImage,
   Button,
   Input,
+  PageHeader,
   Table,
   TableBody,
   TableCell,
@@ -85,8 +92,9 @@ export async function AuthorsListView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <PageHeader
+        title={t("types.authors")}
+        breadcrumb={
           <Link
             href="/content"
             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -94,20 +102,18 @@ export async function AuthorsListView({
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{t("header.backToHub")}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {t("types.authors")}
-          </h1>
-        </div>
-
-        {newHref && (
-          <Button asChild className="w-full sm:w-auto">
-            <Link href={newHref}>
-              <Plus className="size-4" aria-hidden="true" />
-              <span>{t("action.new.authors")}</span>
-            </Link>
-          </Button>
-        )}
-      </div>
+        }
+        actions={
+          newHref ? (
+            <Button asChild className="w-full sm:w-auto">
+              <Link href={newHref}>
+                <Plus className="size-4" aria-hidden="true" />
+                <span>{t("action.new.authors")}</span>
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
       <form
         method="GET"

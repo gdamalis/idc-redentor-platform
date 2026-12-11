@@ -1,3 +1,4 @@
+import { PageHeader } from "@idcr/ui";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus, PostFields, SermonFields } from "@idcr/content";
@@ -119,10 +120,7 @@ export default async function ContentHubPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("hub.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("hub.subtitle")}</p>
-      </div>
+      <PageHeader title={t("hub.title")} description={t("hub.subtitle")} />
 
       {/* Group 1: Para revisar */}
       <section className="space-y-3">

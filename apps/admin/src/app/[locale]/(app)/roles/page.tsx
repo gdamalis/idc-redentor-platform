@@ -1,3 +1,4 @@
+import { PageHeader } from "@idcr/ui";
 import { getTranslations } from "next-intl/server";
 import { PermissionDenied } from "@src/components/rbac/permission-denied";
 import { requirePermission } from "@src/lib/rbac/require-permission";
@@ -58,10 +59,7 @@ export default async function RolesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader title={t("title")} description={t("subtitle")} />
 
       <RoleList roles={roleListItems} canManage={canManage} />
 

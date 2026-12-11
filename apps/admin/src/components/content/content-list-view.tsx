@@ -1,10 +1,18 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Plus, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Plus,
+  Search,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import {
   Button,
   Input,
+  PageHeader,
   Select,
   SelectContent,
   SelectItem,
@@ -110,8 +118,10 @@ export async function ContentListView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+      <PageHeader
+        title={title}
+        description={subtitle}
+        breadcrumb={
           <Link
             href="/content"
             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -119,21 +129,18 @@ export async function ContentListView({
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>{t("header.backToHub")}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          {subtitle && (
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
-          )}
-        </div>
-
-        {newHref && newLabel && (
-          <Button asChild className="w-full sm:w-auto">
-            <Link href={newHref}>
-              <Plus className="size-4" aria-hidden="true" />
-              <span>{newLabel}</span>
-            </Link>
-          </Button>
-        )}
-      </div>
+        }
+        actions={
+          newHref && newLabel ? (
+            <Button asChild className="w-full sm:w-auto">
+              <Link href={newHref}>
+                <Plus className="size-4" aria-hidden="true" />
+                <span>{newLabel}</span>
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {(enableSearch || enableStatusFilter) && (
         <form
@@ -164,15 +171,14 @@ export async function ContentListView({
               >
                 {t("lists.statusFilterLabel")}:
               </label>
-              <Select
-                name="status"
-                defaultValue={currentStatus || "__all__"}
-              >
+              <Select name="status" defaultValue={currentStatus || "__all__"}>
                 <SelectTrigger id="content-status-filter" className="sm:w-52">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all__">{t("lists.statusAll")}</SelectItem>
+                  <SelectItem value="__all__">
+                    {t("lists.statusAll")}
+                  </SelectItem>
                   <SelectItem value="draft">{t("status.draft")}</SelectItem>
                   <SelectItem value="changed">{t("status.changed")}</SelectItem>
                   <SelectItem value="published">
@@ -271,7 +277,9 @@ export async function ContentListView({
                                 <ProtectedChip label={t("chip.protected")} />
                               )}
                               {row.isNeedsReview && (
-                                <NeedsReviewChip label={t("chip.needsReview")} />
+                                <NeedsReviewChip
+                                  label={t("chip.needsReview")}
+                                />
                               )}
                             </div>
                           </TableCell>

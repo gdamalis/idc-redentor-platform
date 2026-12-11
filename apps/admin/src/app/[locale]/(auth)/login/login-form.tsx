@@ -16,7 +16,7 @@ import { AlertCircle } from "lucide-react";
 import { useRouter, Link } from "@src/i18n/routing";
 import { getFirebaseAuth } from "@src/lib/firebase/client";
 import { i18n, isValidLocale } from "@src/i18n/config";
-import { Button, Input } from "@idcr/ui";
+import { Button, Input, PageHeader } from "@idcr/ui";
 
 interface LoginFormProps {
   readonly callbackUrl?: string;
@@ -116,8 +116,12 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
 
     if (response.ok) {
       const json = (await response.json()) as { preferredLocale?: string };
-      const locale = isValidLocale(json.preferredLocale) ? json.preferredLocale : i18n.defaultLocale;
-      router.push(stripLocalePrefix(sanitizeCallbackUrl(callbackUrl)), { locale });
+      const locale = isValidLocale(json.preferredLocale)
+        ? json.preferredLocale
+        : i18n.defaultLocale;
+      router.push(stripLocalePrefix(sanitizeCallbackUrl(callbackUrl)), {
+        locale,
+      });
       return;
     }
 
@@ -151,7 +155,9 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
       return;
     }
 
-    const json = (await response.json().catch(() => null)) as { reason?: string } | null;
+    const json = (await response.json().catch(() => null)) as {
+      reason?: string;
+    } | null;
     setErrorKey(resolveErrorKey(json?.reason));
   }
 
@@ -214,10 +220,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-6">
-      <div className="flex flex-col gap-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader title={t("title")} description={t("subtitle")} align="center" />
 
       {errorKey && (
         <div

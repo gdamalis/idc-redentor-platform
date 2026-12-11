@@ -79,13 +79,9 @@ export function PageHeader({
           {titleAddon}
         </div>
         {description ? (
-          <Typography
-            component="p"
-            variant="body2"
-            className="text-muted-foreground"
-          >
+          <div className="font-sans text-sm text-muted-foreground">
             {description}
-          </Typography>
+          </div>
         ) : null}
       </div>
       {actions ? (

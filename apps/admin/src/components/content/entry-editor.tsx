@@ -34,6 +34,7 @@ import {
   Button,
   ConfirmDialog,
   Notice,
+  PageHeader,
   type ActionMenuItem,
 } from "@idcr/ui";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog";
@@ -45,11 +46,7 @@ import { ErrorSummary, focusFieldByPath } from "./error-summary";
 import { InUseDialog } from "./in-use-dialog";
 import { LocaleTabs } from "./locale-tabs";
 import { PublishDialog } from "./publish-dialog";
-import {
-  NeedsReviewChip,
-  ProtectedChip,
-  StatusChip,
-} from "./status-chip";
+import { NeedsReviewChip, ProtectedChip, StatusChip } from "./status-chip";
 import { useEntryForm } from "./use-entry-form";
 
 type PendingMutation =
@@ -456,7 +453,11 @@ export function EntryEditor<TFields extends object>({
           });
 
         if (!prepared.ok) {
-          if (prepared.reason === "invalid" && "savedDoc" in prepared && prepared.savedDoc) {
+          if (
+            prepared.reason === "invalid" &&
+            "savedDoc" in prepared &&
+            prepared.savedDoc
+          ) {
             setDocId(prepared.savedDoc._id);
             setDocMeta(prepared.savedDoc);
             if (prepared.savedStatus) setStatus(prepared.savedStatus);
@@ -755,9 +756,11 @@ export function EntryEditor<TFields extends object>({
     <div className="flex flex-col gap-5">
       {/* Sticky header & action bar (wireframes §3.3–3.4) */}
       <div className="sticky top-0 z-sticky -mx-6 border-b border-border bg-background/95 px-6 py-3 backdrop-blur-sm">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+        <PageHeader
+          size="compact"
+          title={entryTitle}
+          breadcrumb={
+            <>
               <Link
                 href={backHref}
                 className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -768,20 +771,25 @@ export function EntryEditor<TFields extends object>({
               <span className="text-muted-foreground/60" aria-hidden="true">
                 /
               </span>
-              <h1 className="truncate text-lg font-bold tracking-tight">
-                {entryTitle}
-              </h1>
+            </>
+          }
+          titleAddon={
+            <>
               <StatusChip status={status} label={t(`status.${status}`)} />
               {isProtected && <ProtectedChip label={t("chip.protected")} />}
               {needsReview && <NeedsReviewChip label={t("chip.needsReview")} />}
-            </div>
-
+            </>
+          }
+          description={
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span>
                 {docMeta
                   ? t("header.lastEdit", {
                       name: docMeta.updatedByLabel || docMeta.updatedBy,
-                      when: formatAdminTimestamp(docMeta.updatedAt, panelLocale),
+                      when: formatAdminTimestamp(
+                        docMeta.updatedAt,
+                        panelLocale,
+                      ),
                     })
                   : t("header.notSavedYet")}
               </span>
@@ -803,72 +811,70 @@ export function EntryEditor<TFields extends object>({
                 </a>
               )}
             </div>
-          </div>
+          }
+          actions={
+            <>
+              {lastSavedAt && (
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t("header.savedAt", { time: lastSavedAt })}
+                </span>
+              )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            {lastSavedAt && (
-              <span
-                role="status"
-                aria-live="polite"
-                className="text-xs text-muted-foreground"
-              >
-                {t("header.savedAt", { time: lastSavedAt })}
-              </span>
-            )}
+              {actionState.preview.visible && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actionState.preview.disabled}
+                  title={
+                    actionState.preview.disabled
+                      ? t("hint.previewNeedsContent")
+                      : undefined
+                  }
+                  onClick={() => void handlePreview()}
+                >
+                  <Eye className="size-4" aria-hidden="true" />
+                  <span>{t("action.preview")}</span>
+                </Button>
+              )}
 
-            {actionState.preview.visible && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={actionState.preview.disabled}
-                title={
-                  actionState.preview.disabled
-                    ? t("hint.previewNeedsContent")
-                    : undefined
-                }
-                onClick={() => void handlePreview()}
+                disabled={actionState.save.disabled}
+                onClick={() => void runSaveDraft(false)}
               >
-                <Eye className="size-4" aria-hidden="true" />
-                <span>{t("action.preview")}</span>
+                {isSaving ? t("action.saving") : t("action.saveDraft")}
               </Button>
-            )}
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={actionState.save.disabled}
-              onClick={() => void runSaveDraft(false)}
-            >
-              {isSaving ? t("action.saving") : t("action.saveDraft")}
-            </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={actionState.publish.disabled}
+                title={publishDisabledHint}
+                onClick={() => void runPreparePublish(false)}
+              >
+                {actionState.publish.showLock && (
+                  <Lock className="size-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {isPublishing
+                    ? t("action.publishing")
+                    : t(`action.${actionState.publish.labelKey}`)}
+                </span>
+              </Button>
 
-            <Button
-              type="button"
-              size="sm"
-              disabled={actionState.publish.disabled}
-              title={publishDisabledHint}
-              onClick={() => void runPreparePublish(false)}
-            >
-              {actionState.publish.showLock && (
-                <Lock className="size-3.5" aria-hidden="true" />
+              {actionState.menu.visible && (
+                <ActionMenu triggerLabel={t("action.more")} items={menuItems} />
               )}
-              <span>
-                {isPublishing
-                  ? t("action.publishing")
-                  : t(`action.${actionState.publish.labelKey}`)}
-              </span>
-            </Button>
-
-            {actionState.menu.visible && (
-              <ActionMenu
-                triggerLabel={t("action.more")}
-                items={menuItems}
-              />
-            )}
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {publishDisabledHint && (
           <p className="mt-2 text-xs text-muted-foreground">
