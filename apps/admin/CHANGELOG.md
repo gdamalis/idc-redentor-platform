@@ -1,5 +1,13 @@
 # @idcr/admin
 
+## 0.6.5
+
+### Patch Changes
+
+- 6ad9754: Drop the invalid `fill="currentFill"` from the `Spinner` arc (rendering is unchanged) and move the admin media-picker hint and missing-description badge from raw amber classes to the warning tokens.
+- Updated dependencies [6ad9754]
+  - @idcr/ui@0.3.1
+
 ## 0.6.4
 
 ### Patch Changes

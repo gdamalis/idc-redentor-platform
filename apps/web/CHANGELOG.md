@@ -1,5 +1,12 @@
 # @idcr/web
 
+## 1.31.1
+
+### Patch Changes
+
+- Updated dependencies [6ad9754]
+  - @idcr/ui@0.3.1
+
 ## 1.31.0
 
 ### Minor Changes
