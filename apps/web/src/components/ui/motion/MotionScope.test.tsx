@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { motion } from "framer-motion";
+import { MotionConfigContext, motion } from "framer-motion";
+import { useContext } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { m, MotionScope } from "./index";
@@ -29,5 +30,18 @@ describe("MotionScope", () => {
         </MotionScope>,
       ),
     ).toThrow();
+  });
+
+  it("asks Framer Motion to follow the device's reduced-motion setting", () => {
+    function Probe() {
+      const { reducedMotion } = useContext(MotionConfigContext);
+      return <p data-testid="probe">{reducedMotion}</p>;
+    }
+    render(
+      <MotionScope>
+        <Probe />
+      </MotionScope>,
+    );
+    expect(screen.getByTestId("probe")).toHaveTextContent("user");
   });
 });
