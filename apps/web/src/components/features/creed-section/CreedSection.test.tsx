@@ -18,8 +18,9 @@ vi.mock("@src/i18n/routing", () => ({
   ),
 }));
 
-vi.mock("framer-motion", () => ({
-  motion: {
+vi.mock("@src/components/ui/motion", () => ({
+  MotionScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  m: {
     div: ({
       children,
       className,
@@ -56,12 +57,14 @@ describe("CreedSection", () => {
   it("renders scripture quotes with full-opacity text-muted-foreground (no opacity attenuation) for WCAG AA light-mode contrast", () => {
     render(<CreedSection content={CREED_CONTENT} />);
 
-    const quote = screen.getByText(/Me serán testigos hasta lo último de la tierra\./);
+    const quote = screen.getByText(
+      /Me serán testigos hasta lo último de la tierra\./,
+    );
     const classes = quote.className.split(/\s+/);
 
     expect(classes).toContain("text-muted-foreground");
-    expect(
-      classes.some((cls) => /^text-muted-foreground\//.test(cls)),
-    ).toBe(false);
+    expect(classes.some((cls) => /^text-muted-foreground\//.test(cls))).toBe(
+      false,
+    );
   });
 });

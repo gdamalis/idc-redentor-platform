@@ -1,5 +1,7 @@
 export { cn } from "./cn";
 export { LOGO } from "./logo";
+export { BRAND_COLORS, BRAND_COLOR_CSS_VARS, BRAND_FONTS } from "./brand";
+export type { BrandColorKey, BrandFontKey } from "./brand";
 
 export { Button, buttonVariants } from "./components/button";
 export type { ButtonProps } from "./components/button";
@@ -97,3 +99,69 @@ export {
 
 export { Notice } from "./components/notice";
 export type { NoticeProps, NoticeVariant } from "./components/notice";
+
+export { Badge, badgeVariants } from "./components/badge";
+export type { BadgeProps, BadgeVariant } from "./components/badge";
+
+export {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  avatarVariants,
+} from "./components/avatar";
+export type {
+  AvatarProps,
+  AvatarImageProps,
+  AvatarFallbackProps,
+  AvatarSize,
+} from "./components/avatar";
+
+export { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/tabs";
+export type {
+  TabsProps,
+  TabsListProps,
+  TabsTriggerProps,
+  TabsContentProps,
+} from "./components/tabs";
+
+export { Pagination, getPaginationRange } from "./components/pagination";
+export type {
+  PaginationProps,
+  PaginationLabels,
+  PaginationItem,
+} from "./components/pagination";
+
+export {
+  SegmentedToggle,
+  SegmentedToggleItem,
+} from "./components/segmented-toggle";
+export type {
+  SegmentedToggleProps,
+  SegmentedToggleItemProps,
+} from "./components/segmented-toggle";
+
+export {
+  Sidebar,
+  SidebarHeader,
+  SidebarNav,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarItem,
+  SidebarItemLabel,
+  SidebarFooter,
+  SidebarTooltipProvider,
+  SidebarTooltipItem,
+  sidebarItemVariants,
+} from "./components/sidebar";
+export type {
+  SidebarProps,
+  SidebarHeaderProps,
+  SidebarNavProps,
+  SidebarGroupProps,
+  SidebarGroupLabelProps,
+  SidebarItemProps,
+  SidebarItemLabelProps,
+  SidebarFooterProps,
+  SidebarTooltipProviderProps,
+  SidebarTooltipItemProps,
+} from "./components/sidebar";

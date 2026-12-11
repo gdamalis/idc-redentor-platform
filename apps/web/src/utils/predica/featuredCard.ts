@@ -12,6 +12,7 @@
  * is rendered to PNG via Playwright by the runtime script.
  */
 
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
 import { escapeHtml, formatSermonDate, type SupportedLocale } from "./helpers";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -20,16 +21,25 @@ import { escapeHtml, formatSermonDate, type SupportedLocale } from "./helpers";
 export const FEATURED_WIDTH = 1200;
 export const FEATURED_HEIGHT = 630;
 
-/** Brand palette (kept in sync with helpers.ts / build-predica-pdf.mjs). */
+/** Brand palette (derived from @idcr/ui BRAND_COLORS, kept in sync with build-predica-featured.mjs). */
 export const BRAND = {
-  primary: "#0070B3",
-  sand: "#EBE2D6",
-  slate: "#0F1729",
-  bg: "#F8FAFB",
-  muted: "#647488",
-  border: "#E2E8F0",
-  accent: "#C05A2A", // warm terracotta
+  primary: BRAND_COLORS.primary,
+  sand: BRAND_COLORS.secondary,
+  slate: BRAND_COLORS.foreground,
+  bg: BRAND_COLORS.background,
+  muted: BRAND_COLORS.mutedForeground,
+  border: BRAND_COLORS.border,
+  accent: BRAND_COLORS.terracotta,
 } as const;
+
+/** Convert a 6-digit hex color to an rgba() CSS string. */
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace(/^#/, "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 const CARD_LABELS = {
   "es-AR": { kicker: "PRÉDICA", sep: "·" },
@@ -227,7 +237,7 @@ export function buildFeaturedCardHtml(
       width: ${FEATURED_WIDTH}px;
       height: ${FEATURED_HEIGHT}px;
       overflow: hidden;
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -237,7 +247,7 @@ export function buildFeaturedCardHtml(
       width: ${FEATURED_WIDTH}px;
       height: ${FEATURED_HEIGHT}px;
       background: var(--color-slate);
-      color: #ffffff;
+      color: ${BRAND_COLORS.card};
       overflow: hidden;
     }
 
@@ -251,8 +261,8 @@ export function buildFeaturedCardHtml(
     /* On-brand fallback when there is no AI background. */
     .bg--fallback {
       background:
-        radial-gradient(120% 130% at 82% -10%, rgba(0, 112, 179, 0.55), transparent 60%),
-        linear-gradient(135deg, #0F1729 0%, #0A2A44 55%, #0070B3 125%);
+        radial-gradient(120% 130% at 82% -10%, ${hexToRgba(BRAND.primary, 0.55)}, transparent 60%),
+        linear-gradient(135deg, ${BRAND.slate} 0%, #0A2A44 55%, ${BRAND.primary} 125%);
     }
 
     /* Scrim: left + bottom darkening so white text passes contrast on any image. */
@@ -260,8 +270,8 @@ export function buildFeaturedCardHtml(
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(90deg, rgba(15, 23, 41, 0.86) 0%, rgba(15, 23, 41, 0.46) 46%, rgba(15, 23, 41, 0.12) 100%),
-        linear-gradient(0deg, rgba(15, 23, 41, 0.88) 0%, rgba(15, 23, 41, 0.12) 46%, transparent 72%);
+        linear-gradient(90deg, ${hexToRgba(BRAND.slate, 0.86)} 0%, ${hexToRgba(BRAND.slate, 0.46)} 46%, ${hexToRgba(BRAND.slate, 0.12)} 100%),
+        linear-gradient(0deg, ${hexToRgba(BRAND.slate, 0.88)} 0%, ${hexToRgba(BRAND.slate, 0.12)} 46%, transparent 72%);
     }
 
     .content {
@@ -276,10 +286,10 @@ export function buildFeaturedCardHtml(
     .logo { height: 64px; width: auto; }
 
     .logo-fallback {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       font-size: 26px;
       font-weight: 700;
-      color: #ffffff;
+      color: ${BRAND_COLORS.card};
       margin: 0;
     }
 
@@ -294,12 +304,12 @@ export function buildFeaturedCardHtml(
     }
 
     .title {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       font-weight: 700;
       font-size: ${fontSize}px;
       line-height: 1.08;
       margin: 0;
-      color: #ffffff;
+      color: ${BRAND_COLORS.card};
       text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
       display: -webkit-box;
       -webkit-line-clamp: 2;

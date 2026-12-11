@@ -4,6 +4,7 @@ import { getNavigationMenu } from "@lib/content/getNavigationMenu";
 import { getSingleEmailForm } from "@lib/content/getSingleEmailForm";
 import { buildOrganizationJsonLd, DEFAULT_OG_IMAGE } from "@lib/metadata";
 import { ConsentBanner } from "@src/components/shared/consent-banner/ConsentBanner";
+import { ConsentGatedVercelInsights } from "@src/components/shared/vercel-insights";
 import { Footer } from "@src/components/shared/footer";
 import { JsonLd } from "@src/components/shared/json-ld";
 import { NavbarWrapper } from "@src/components/shared/navbar";
@@ -12,8 +13,6 @@ import { SubscribeBanner } from "@src/components/shared/subscribe-banner";
 import { Toaster } from "@src/components/ui/toaster";
 import { routing } from "@src/i18n/routing";
 import { isAlwaysDraftEnvironment } from "@src/lib/draft-headers";
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GoogleTagManager } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -155,8 +154,7 @@ export default async function LocaleLayout({
             <ConsentBanner />
             <Toaster />
           </NextIntlClientProvider>
-          <SpeedInsights />
-          <Analytics />
+          <ConsentGatedVercelInsights />
         </ThemeProvider>
       </body>
     </html>

@@ -1,10 +1,12 @@
-import Image from "next/image";
 import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ContentStatus } from "@idcr/content";
 import { Link } from "@src/i18n/routing";
 import { StatusChip } from "@src/components/content/status-chip";
 import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
   Button,
   Input,
   Table,
@@ -52,26 +54,13 @@ function AuthorAvatar({
   readonly url?: string;
   readonly alt?: string;
 }) {
-  if (url) {
-    return (
-      <div className="relative size-8 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
-        <Image
-          src={url}
-          alt={alt ?? name}
-          fill
-          unoptimized
-          className="object-cover"
-        />
-      </div>
-    );
-  }
   return (
-    <div
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
-      aria-hidden="true"
-    >
-      {buildPersonInitials(name)}
-    </div>
+    <Avatar size="md" className="border border-border">
+      {url && <AvatarImage src={url} alt={alt ?? name} />}
+      <AvatarFallback aria-hidden="true">
+        {buildPersonInitials(name)}
+      </AvatarFallback>
+    </Avatar>
   );
 }
 

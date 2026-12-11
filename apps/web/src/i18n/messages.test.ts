@@ -43,6 +43,12 @@ describe("locale message files", () => {
     );
   });
 
+  it("expose the map open-link label in both locales (ICR-138)", () => {
+    for (const messages of [esAR, enUS]) {
+      expect(flattenKeys(messages)).toContain("Connect.map-open-link");
+    }
+  });
+
   it("expose the preview banner keys in both locales (ICR-201)", () => {
     for (const messages of [esAR, enUS]) {
       const keys = flattenKeys(messages);

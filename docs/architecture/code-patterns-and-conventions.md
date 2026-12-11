@@ -230,6 +230,8 @@ Standardize on the semantic tokens; treat raw `gray-*`/`slate-*` as a smell.
 
 > **Status 2026-07-20: CHANGED — two caveats (new finding).** (1) The framer-motion stagger is **not** uniformly `index * 0.1`: `BlogPostCard` = `0.1`, `IconCard` = `0.15`, `OurMissionSection` = `0.2`. (2) The `animate-in` / `slide-in-from-*` utilities have **no backing plugin** installed (no `tailwindcss-animate` under Tailwind v4) and are likely **inert** — confirm those entrance transitions still render before standardizing this pattern.
 
+> **Status 2026-12-10 (ICR-27):** Framer Motion is imported only through `@src/components/ui/motion`, which re-exports `m` and wraps each component's tree in `<MotionScope>` (`LazyMotion` with `domAnimation`, `strict`). Use `m.div`, never `motion.div`; ESLint enforces it. See [`bundle-size.md`](bundle-size.md). The stagger-drift notes above still apply.
+
 ### 3.6 Accessibility
 
 ✅ Good discipline in the interactive layer: token-based `focus-visible:ring-ring` on every interactive primitive, `aria-hidden` on decorative icons, `sr-only` text wired to i18n, and `form.tsx` correctly threads `aria-describedby`/`aria-invalid`/`useId()`. 🟡 Thinner in presentational components (`IconCard` hard-codes `<h3>`, `SectionHeader` hard-codes `<h2>` — heading order is the caller's responsibility with no guardrails).

@@ -3,6 +3,7 @@ import type { EventBannerView } from "@lib/content/types";
 import { Container } from "@src/components/ui/container";
 import { Typography } from "@src/components/ui/typography";
 import { getTranslations } from "next-intl/server";
+import { ConsentGatedMap } from "./ConsentGatedMap";
 
 interface CommunityEventProps {
   readonly content: EventBannerView;
@@ -17,6 +18,12 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
         content.location.country,
       ].filter(Boolean)
     : [];
+  const address = content.location
+    ? [content.location.addressLine1, ...locationParts].join(", ")
+    : "";
+  const mapsUrl =
+    content.location?.googleMapsUrl ??
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
   return (
     <section className="py-20 sm:py-32 bg-background transition-colors">
@@ -71,14 +78,12 @@ export const CommunityEvent = async ({ content }: CommunityEventProps) => {
           {/* Map Side */}
           {content.location?.mapEmbedUrl && (
             <div className="relative isolate overflow-hidden rounded-2xl shadow-lg ring-1 ring-border">
-              <iframe
-                src={content.location.mapEmbedUrl}
-                className="h-[400px] w-full lg:h-[450px]"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
+              <ConsentGatedMap
+                embedUrl={content.location.mapEmbedUrl}
                 title={t("map-title")}
-                referrerPolicy="no-referrer-when-downgrade"
+                mapsUrl={mapsUrl}
+                address={address}
+                openLinkLabel={t("map-open-link")}
               />
             </div>
           )}

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
 import {
   FEATURED_WIDTH,
   FEATURED_HEIGHT,
@@ -164,9 +165,11 @@ describe("composeImageBrief", () => {
 
   it("includes the brand palette hexes", () => {
     const brief = composeImageBrief({ title: "x" });
-    expect(brief).toContain("#0070B3");
-    expect(brief).toContain("#EBE2D6");
-    expect(brief).toContain("#0F1729");
+    expect(brief).toContain(BRAND_COLORS.primary);
+    expect(brief).toContain(BRAND_COLORS.secondary);
+    expect(brief).toContain(BRAND_COLORS.foreground);
+    expect(brief).not.toContain("#0070B3");
+    expect(brief).not.toContain("#EBE2D6");
   });
 });
 
@@ -262,5 +265,21 @@ describe("buildFeaturedCardHtml", () => {
   it("renders the en-US kicker for the en-US locale", () => {
     const html = buildFeaturedCardHtml(base, "en-US");
     expect(html).toContain("SERMON · JUNE 7, 2026");
+  });
+
+  it("derives palette, fallback gradient, and typography from @idcr/ui brand tokens", () => {
+    const html = buildFeaturedCardHtml(base, "es-AR");
+    expect(html).toContain(BRAND_COLORS.primary);
+    expect(html).toContain(BRAND_COLORS.secondary);
+    expect(html).toContain(BRAND_COLORS.foreground);
+    expect(html).toContain(BRAND_COLORS.terracotta);
+    expect(html).toContain(BRAND_COLORS.card);
+    expect(html).toContain("rgba(0, 89, 179, 0.55)");
+    expect(html).toContain(BRAND_FONTS.sans);
+    expect(html).toContain(BRAND_FONTS.serif);
+    expect(html).not.toContain("#0070B3");
+    expect(html).not.toContain("rgba(0, 112, 179");
+    expect(html).not.toContain("#EBE2D6");
+    expect(html).not.toContain("#647488");
   });
 });

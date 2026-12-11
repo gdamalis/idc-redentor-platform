@@ -47,7 +47,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-// ── framer-motion mock ────────────────────────────────────────────────────────
+// ── motion module mock ────────────────────────────────────────────────────────
 // Renders children directly; avoids animation-related DOM quirks in jsdom.
 // Framer-motion mock: strip motion-only props (whileTap, initial, animate, exit,
 // transition, whileInView, viewport) before forwarding to real DOM elements.
@@ -70,8 +70,11 @@ function stripMotionProps<T extends Record<string, unknown>>(
   return domProps;
 }
 
-vi.mock("framer-motion", () => ({
-  motion: {
+vi.mock("@src/components/ui/motion", () => ({
+  MotionScope: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  m: {
     button: ({ children, ...rest }: { children?: React.ReactNode } & Record<string, unknown>) => (
       <button {...(stripMotionProps(rest) as React.ButtonHTMLAttributes<HTMLButtonElement>)}>
         {children}

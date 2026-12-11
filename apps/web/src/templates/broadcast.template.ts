@@ -1,4 +1,4 @@
-import { LOGO } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_FONTS, LOGO } from "@idcr/ui";
 import type { BroadcastLocale } from "@src/service/broadcast/types";
 
 interface BroadcastChrome {
@@ -28,19 +28,21 @@ export const BROADCAST_TEMPLATE = `
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>
-      body { font-family: "Trebuchet MS", Arial, sans-serif; line-height: 1.6; color: #333; background:#f9f9f9; margin:0; padding:0; }
-      .email-container { max-width:600px; margin:0 auto; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 4px 6px rgba(0,0,0,.1); }
-      .email-header { background:#2563EB; padding:24px; text-align:center; }
-      .email-header img { max-width:72px; height:auto; }
-      .email-content { padding:32px 24px; }
-      .email-footer { background:#f3f4f6; padding:16px 24px; text-align:center; font-size:14px; color:#6b7280; }
+      body { font-family: ${BRAND_FONTS.sans}; line-height: 1.6; color: ${BRAND_COLORS.foreground}; background: ${BRAND_COLORS.background}; margin: 0; padding: 0; }
+      .email-container { max-width: 600px; margin: 0 auto; background: ${BRAND_COLORS.card}; border: 1px solid ${BRAND_COLORS.border}; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,.1); }
+      .email-header { background: ${BRAND_COLORS.primary}; color: ${BRAND_COLORS.primaryForeground}; padding: 24px; text-align: center; }
+      .email-header img { max-width: 72px; height: auto; }
+      .email-content { padding: 32px 24px; color: ${BRAND_COLORS.foreground}; }
+      .email-content a { color: ${BRAND_COLORS.primary}; }
+      .email-footer { background: ${BRAND_COLORS.muted}; border-top: 1px solid ${BRAND_COLORS.border}; padding: 16px 24px; text-align: center; font-size: 14px; color: ${BRAND_COLORS.subtleForeground}; }
+      .email-footer a { color: ${BRAND_COLORS.primary}; }
       @media only screen and (max-width:600px){ .email-container{width:100%;border-radius:0;} .email-content{padding:24px 16px;} }
     </style>
   </head>
   <body>
     <div class="email-container">
       <div class="email-header">
-        <img src="{{baseUrl}}${LOGO.default}" alt="{{logoAlt}}" />
+        <img src="{{baseUrl}}${LOGO.light}" alt="{{logoAlt}}" />
       </div>
       <div class="email-content">{{body}}</div>
       <div class="email-footer">

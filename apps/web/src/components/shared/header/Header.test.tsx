@@ -10,8 +10,9 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-vi.mock("framer-motion", () => ({
-  motion: {
+vi.mock("@src/components/ui/motion", () => ({
+  MotionScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  m: {
     h1: ({
       children,
       className,

@@ -2,10 +2,13 @@
 
 import { Link, usePathname } from "@src/i18n/routing";
 import { cn } from "@idcr/ui";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { isNavItemActive } from "@src/components/shell/nav-items";
 
-interface NavLinkProps {
+export interface NavLinkProps extends Omit<
+  ComponentPropsWithoutRef<typeof Link>,
+  "href" | "className" | "children"
+> {
   readonly href: string;
   readonly className?: string;
   readonly activeClassName?: string;
@@ -31,6 +34,7 @@ export function NavLink({
   activeClassName,
   inactiveClassName,
   children,
+  ...rest
 }: NavLinkProps) {
   const pathname = usePathname();
   const isActive = isNavItemActive(pathname, href);
@@ -40,6 +44,7 @@ export function NavLink({
       href={href}
       aria-current={isActive ? "page" : undefined}
       className={cn(className, isActive ? activeClassName : inactiveClassName)}
+      {...rest}
     >
       {children}
     </Link>

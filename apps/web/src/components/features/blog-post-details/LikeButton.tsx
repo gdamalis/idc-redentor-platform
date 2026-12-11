@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { MotionScope, m, AnimatePresence } from "@src/components/ui/motion";
 import { useTranslations } from "next-intl";
 import { useCallback, useState, useRef } from "react";
 import { trackEvent } from "@src/lib/analytics";
@@ -79,59 +79,61 @@ export function LikeButton({
   const { count, hasLiked } = state;
 
   return (
-    <motion.button
-      type="button"
-      onClick={handleClick}
-      disabled={isPending}
-      className="group flex items-center gap-2 rounded-full border border-border px-4 py-2 max-md:min-h-11 pointer-coarse:min-h-11 cursor-pointer transition-colors hover:border-destructive/40 hover:bg-destructive/10 dark:hover:bg-destructive/15 disabled:opacity-70 disabled:cursor-not-allowed"
-      whileTap={{ scale: 0.95 }}
-      aria-label={hasLiked ? t("unlike") : t("like")}
-    >
-      <AnimatePresence mode="wait" initial={false}>
-        {hasLiked ? (
-          <motion.span
-            key="filled"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            exit={{ scale: 0 }}
-            transition={{
-              type: "spring",
-              stiffness: 700,
-              damping: 20,
-              duration: 0.15,
-            }}
-            className="inline-flex"
-          >
-            <Heart
-              className="h-5 w-5 text-destructive-text fill-destructive-text"
-              aria-hidden="true"
-            />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="outline"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            exit={{ scale: 0 }}
-            transition={{
-              type: "spring",
-              stiffness: 700,
-              damping: 20,
-              duration: 0.15,
-            }}
-            className="inline-flex"
-          >
-            <Heart
-              className="h-5 w-5 text-muted-foreground group-hover:text-destructive-text transition-colors"
-              aria-hidden="true"
-            />
-          </motion.span>
-        )}
-      </AnimatePresence>
+    <MotionScope>
+      <m.button
+        type="button"
+        onClick={handleClick}
+        disabled={isPending}
+        className="group flex items-center gap-2 rounded-full border border-border px-4 py-2 max-md:min-h-11 pointer-coarse:min-h-11 cursor-pointer transition-colors hover:border-destructive/40 hover:bg-destructive/10 dark:hover:bg-destructive/15 disabled:opacity-70 disabled:cursor-not-allowed"
+        whileTap={{ scale: 0.95 }}
+        aria-label={hasLiked ? t("unlike") : t("like")}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {hasLiked ? (
+            <m.span
+              key="filled"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0 }}
+              transition={{
+                type: "spring",
+                stiffness: 700,
+                damping: 20,
+                duration: 0.15,
+              }}
+              className="inline-flex"
+            >
+              <Heart
+                className="h-5 w-5 text-destructive-text fill-destructive-text"
+                aria-hidden="true"
+              />
+            </m.span>
+          ) : (
+            <m.span
+              key="outline"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0 }}
+              transition={{
+                type: "spring",
+                stiffness: 700,
+                damping: 20,
+                duration: 0.15,
+              }}
+              className="inline-flex"
+            >
+              <Heart
+                className="h-5 w-5 text-muted-foreground group-hover:text-destructive-text transition-colors"
+                aria-hidden="true"
+              />
+            </m.span>
+          )}
+        </AnimatePresence>
 
-      <span className="text-sm font-medium text-muted-foreground tabular-nums">
-        {count}
-      </span>
-    </motion.button>
+        <span className="text-sm font-medium text-muted-foreground tabular-nums">
+          {count}
+        </span>
+      </m.button>
+    </MotionScope>
   );
 }

@@ -6,6 +6,7 @@
  * references → footer (see helpers.ts / docs/architecture/predica-pdf-mirrors-post.md).
  */
 import { describe, it, expect, beforeEach } from "vitest";
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
 import { escapeHtml, formatSermonDate, buildPdfHtml } from "@src/utils/predica/helpers";
 import type {
   ContentBlock,
@@ -149,6 +150,21 @@ describe("buildPdfHtml — es-AR", () => {
   it("renders a white page background (no gray content area)", () => {
     expect(html).toMatch(/--color-bg:\s*#FFFFFF/i);
     expect(html).not.toContain("#F8FAFB");
+  });
+
+  it("consumes @idcr/ui BRAND_COLORS and BRAND_FONTS with zero legacy palette hexes", () => {
+    expect(html).toContain(`--color-primary:    ${BRAND_COLORS.primary};`);
+    expect(html).toContain(`--color-sand:       ${BRAND_COLORS.secondary};`);
+    expect(html).toContain(`--color-slate:      ${BRAND_COLORS.foreground};`);
+    expect(html).toContain(`--color-bg:         ${BRAND_COLORS.card};`);
+    expect(html).toContain(`--color-muted:      ${BRAND_COLORS.mutedForeground};`);
+    expect(html).toContain(`--color-border:     ${BRAND_COLORS.border};`);
+    expect(html).toContain(`--color-accent:     ${BRAND_COLORS.terracotta};`);
+    expect(html).toContain(BRAND_FONTS.sans);
+    expect(html).toContain(BRAND_FONTS.serif);
+    expect(html).not.toContain("#0070B3");
+    expect(html).not.toContain("#EBE2D6");
+    expect(html).not.toContain("#647488");
   });
 
   it("includes the escaped sermon title", () => {
