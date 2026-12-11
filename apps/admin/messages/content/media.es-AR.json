@@ -109,7 +109,8 @@
     "duration": "Duración: {duration}",
     "deleteTitle": "¿Eliminar «{name}»?",
     "deleteBody": "Se elimina de la biblioteca y del almacenamiento de forma permanente. Esta acción no se puede deshacer.",
-    "deleteConfirm": "Eliminar"
+    "deleteConfirm": "Eliminar",
+    "deleted": "Archivo eliminado."
   },
   "errors": {
     "unsupportedType": "Formato no permitido. Verificá los tipos aceptados.",

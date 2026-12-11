@@ -109,7 +109,8 @@
     "duration": "Duration: {duration}",
     "deleteTitle": "Delete \"{name}\"?",
     "deleteBody": "It will be permanently removed from the library and file storage. This can't be undone.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "deleted": "File deleted."
   },
   "errors": {
     "unsupportedType": "File format not allowed. Check the accepted file types.",

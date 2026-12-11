@@ -47,8 +47,21 @@ describe("common (ICR-128 P2 fix — dialog.tsx's required, localized closeLabel
     ["es-AR", esAR],
     ["en-US", enUS],
   ])("%s carries a non-empty common.close", (_locale, messages) => {
-    expect(Object.keys(messages.common).sort()).toEqual(["close"]);
+    expect(Object.keys(messages.common).sort()).toEqual([
+      "close",
+      "loading",
+      "notifications",
+      "pagination",
+    ]);
     expect(messages.common.close.length).toBeGreaterThan(0);
+    expect(messages.common.loading.length).toBeGreaterThan(0);
+    expect(messages.common.notifications.length).toBeGreaterThan(0);
+    expect(Object.keys(messages.common.pagination).sort()).toEqual([
+      "navigation",
+      "next",
+      "page",
+      "previous",
+    ]);
   });
 });
 
@@ -164,7 +177,13 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
   ].sort();
   const rolesTableKeys = ["name", "description", "members", "actions", "systemBadge"].sort();
   const rolesMatrixKeys = ["permissionColumn", "save", "saved"].sort();
-  const rolesFormKeys = ["nameLabel", "descriptionLabel", "deleteConfirm"].sort();
+  const rolesFormKeys = [
+    "nameLabel",
+    "descriptionLabel",
+    "deleteConfirm",
+    "created",
+    "deleted",
+  ].sort();
   const systemRoleKeys = ["name", "description"].sort();
 
   it.each([
@@ -199,6 +218,8 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
     "disable",
     "delete",
     "deleteConfirm",
+    "statusUpdated",
+    "deleted",
   ].sort();
   const usersStatusKeys = ["active", "disabled"].sort();
   const usersInviteKeys = [

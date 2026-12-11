@@ -393,5 +393,11 @@
     "empty": "No items to show.",
     "confirm": "Select",
     "selectedCount": "{count, plural, one {1 selected} other {# selected}}"
+  },
+  "toast": {
+    "draftSaved": "Draft saved.",
+    "discarded": "Changes discarded.",
+    "unpublished": "Entry unpublished.",
+    "deleted": "Entry deleted."
   }
 }

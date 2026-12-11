@@ -1,6 +1,14 @@
 {
   "common": {
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "loading": "Cargando…",
+    "notifications": "Notificaciones",
+    "pagination": {
+      "navigation": "Paginación",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "page": "Página {page}"
+    }
   },
   "shell": {
     "appName": "Panel de Administración",
@@ -221,7 +229,9 @@
     "form": {
       "nameLabel": "Nombre",
       "descriptionLabel": "Descripción",
-      "deleteConfirm": "¿Eliminar el rol \"{name}\"? Esta acción no se puede deshacer."
+      "deleteConfirm": "¿Eliminar el rol \"{name}\"? Esta acción no se puede deshacer.",
+      "created": "Rol creado.",
+      "deleted": "Rol eliminado."
     },
     "system": {
       "admin": {
@@ -252,7 +262,9 @@
       "enable": "Habilitar",
       "disable": "Deshabilitar",
       "delete": "Eliminar",
-      "deleteConfirm": "¿Eliminar a \"{email}\"? Esta acción no se puede deshacer."
+      "deleteConfirm": "¿Eliminar a \"{email}\"? Esta acción no se puede deshacer.",
+      "statusUpdated": "Estado del usuario actualizado.",
+      "deleted": "Usuario eliminado."
     },
     "status": {
       "active": "Activo",

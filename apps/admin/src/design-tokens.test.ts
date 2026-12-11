@@ -189,3 +189,59 @@ describe("admin shadows, layers and durations (ICR-249)", () => {
     ).toEqual([]);
   });
 });
+
+describe("shared admin UI (ICR-250)", () => {
+  const read = (rel: string) => readFileSync(path.join(SRC_DIR, rel), "utf8");
+  const APP = "app/[locale]/(app)";
+
+  it("mounts the shared Toaster once in the locale layout", () => {
+    expect(read("app/[locale]/layout.tsx")).toContain("<Toaster");
+  });
+
+  const REQUIRED_LOADING = [
+    "",
+    "users",
+    "roles",
+    ...["posts", "sermons", "authors", "topics", "verses", "media"].map(
+      (r) => `content/${r}`,
+    ),
+    ...["posts", "sermons", "authors", "topics", "verses"].flatMap((r) => [
+      `content/${r}/[id]`,
+      `content/${r}/new`,
+    ]),
+    ...["sections", "seo", "belief-collections"].map(
+      (r) => `content/${r}/[id]`,
+    ),
+    ...[
+      "contact-form",
+      "event-banner",
+      "footer",
+      "location",
+      "menu",
+      "subscribe-form",
+    ].map((r) => `content/${r}`),
+  ];
+
+  it("has 28 required loading routes", () => {
+    expect(REQUIRED_LOADING).toHaveLength(28);
+  });
+
+  it.each(REQUIRED_LOADING)(
+    "route %j has a loading.tsx built from the shared page skeletons",
+    (route) => {
+      const rel = path.posix.join(APP, route, "loading.tsx");
+      expect(existsSync(path.join(SRC_DIR, rel)), rel).toBe(true);
+      expect(read(rel), rel).toContain("@src/components/shell/page-skeletons");
+    },
+  );
+
+  it.each([
+    "app/[locale]/(auth)/login/loading.tsx",
+    "app/[locale]/(auth)/reset-password/loading.tsx",
+    "app/[locale]/(auth)/loading.tsx",
+    "app/[locale]/no-access/loading.tsx",
+    "app/loading.tsx",
+  ])("has no %s (auth, no-access and not-found stay instant)", (rel) => {
+    expect(existsSync(path.join(SRC_DIR, rel))).toBe(false);
+  });
+});

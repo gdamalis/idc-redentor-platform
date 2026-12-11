@@ -393,5 +393,11 @@
     "empty": "No hay elementos para mostrar.",
     "confirm": "Seleccionar",
     "selectedCount": "{count, plural, one {1 seleccionado} other {# seleccionados}}"
+  },
+  "toast": {
+    "draftSaved": "Borrador guardado.",
+    "discarded": "Cambios descartados.",
+    "unpublished": "Entrada despublicada.",
+    "deleted": "Entrada eliminada."
   }
 }
