@@ -14,4 +14,18 @@
   h6 {
     @apply font-serif font-bold tracking-tight;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* .animate-spin is exempt: loading indicators keep turning (essential motion, ICR-249). */
+    *:not(.animate-spin),
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
