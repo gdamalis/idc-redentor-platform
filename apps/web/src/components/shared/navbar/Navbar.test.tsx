@@ -211,4 +211,21 @@ describe("Navbar", () => {
     );
     expect(nav.className).toContain("top-0");
   });
+
+  it("uses a near-opaque bar in solid mode and a transparent one in overlay mode (AA over bright images)", () => {
+    const renderNav = (variant: "overlay" | "solid") =>
+      render(
+        <NextIntlClientProvider locale="en-US" messages={enUS as unknown as Record<string, unknown>} timeZone="UTC">
+          <Navbar menuItems={MENU_ITEMS} variant={variant} />
+        </NextIntlClientProvider>,
+      ).container.querySelector("nav") as HTMLElement;
+
+    const solid = renderNav("solid");
+    expect(solid.className).toContain("bg-background/95");
+    expect(solid.className).not.toContain("bg-background/85");
+
+    const overlay = renderNav("overlay");
+    expect(overlay.className).toContain("bg-transparent");
+    expect(overlay.className).not.toContain("bg-background");
+  });
 });

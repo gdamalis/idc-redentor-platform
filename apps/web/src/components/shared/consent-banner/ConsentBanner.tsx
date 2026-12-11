@@ -39,14 +39,14 @@ export function ConsentBanner() {
 
   return (
     <div className="fixed bottom-0 inset-x-0 z-50 p-4 animate-in slide-in-from-bottom-5 fade-in duration-500">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card/95 p-5 shadow-lg backdrop-blur-sm dark:bg-card/90">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-lg">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
           {/* Icon + Message */}
           <div className="flex items-start gap-3 sm:items-center">
             <div className="shrink-0 rounded-full bg-primary/10 p-2 text-primary">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-foreground/80">
               {t("message")}
             </p>
           </div>
@@ -64,7 +64,7 @@ export function ConsentBanner() {
               onClick={handleDecline}
               variant="ghost"
               size="sm"
-              className="flex-1 rounded-full text-sm text-muted-foreground sm:flex-none"
+              className="flex-1 rounded-full text-sm text-foreground/80 sm:flex-none"
             >
               {t("decline")}
             </Button>
