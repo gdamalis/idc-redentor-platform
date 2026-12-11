@@ -10,7 +10,7 @@ describe("Input", () => {
     const input = screen.getByRole("textbox");
 
     expect(input.className).toContain("border border-input");
-    expect(input.className).toContain("shadow-sm");
+    expect(input.className).toContain("shadow-card");
     expect(input.className).toContain("h-9");
     expect(input.className).toContain("max-md:min-h-11");
     expect(input.className).toContain("pointer-coarse:min-h-11");

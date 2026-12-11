@@ -39,7 +39,7 @@ function SidebarTooltipItem({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={8}
-          className="z-50 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
+          className="z-dropdown rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-raised"
         >
           {tooltip}
         </TooltipPrimitive.Content>
