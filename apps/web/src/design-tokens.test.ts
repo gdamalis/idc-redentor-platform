@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 // - Zero legacy UI/icon dependencies (@headlessui/react, @heroicons/react,
 //   sonner, orphaned @radix-ui/react-slot) and zero dead/flat files under ui/
 // - ThemeProvider defaults to system with disableTransitionOnChange and
-//   error/not-found routes load Outfit + Playfair_Display (never Nunito_Sans)
+//   the layout and error/not-found routes take their fonts from @idcr/ui/fonts (never Nunito_Sans)
 
 const SRC_DIR = __dirname;
 const WEB_DIR = path.resolve(SRC_DIR, "..");
@@ -30,6 +30,11 @@ const RETIRED_UI_IMPORT =
 const LEGACY_IMPORT =
   /from\s+["'](?:@headlessui\/react|@heroicons\/react(?:\/[^"']*)?|sonner)["']/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
+const GLOBALS_CSS = `@import "tailwindcss";
+@import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
+${SOURCE_LINE}
+`;
 
 function sourceFiles(
   dir: string,
@@ -144,6 +149,8 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       // ICR-247: Toast moved to @idcr/ui, the only package that declares them.
       "@radix-ui/react-toast",
       "class-variance-authority",
+      "clsx",
+      "tailwind-merge",
     ]) {
       expect(allDeps[retired]).toBeUndefined();
     }
@@ -160,7 +167,7 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
     expect(flatTsxFiles).toEqual([]);
   });
 
-  it("configures ThemeProvider for system dark mode and loads Outfit + Playfair_Display on error/404 routes", () => {
+  it("takes ThemeProvider (system dark mode) from @idcr/ui/theme and loads Outfit + Playfair_Display on error/404 routes", () => {
     const layoutSource = readFileSync(
       path.join(SRC_DIR, "app/[locale]/layout.tsx"),
       "utf8",
@@ -175,16 +182,39 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
     );
 
     for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
-      expect(source).toContain('defaultTheme="system"');
-      expect(source).toContain("enableSystem");
-      expect(source).toContain("disableTransitionOnChange");
+      expect(source).toContain('from "@idcr/ui/theme"');
+      expect(source).not.toContain("next-themes");
+      expect(source).not.toContain("enableSystem");
     }
 
-    for (const source of [notFoundSource, globalErrorSource]) {
+    for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
       expect(source).not.toContain("Nunito_Sans");
-      expect(source).toContain("Outfit");
-      expect(source).toContain("Playfair_Display");
+      expect(source).not.toContain("next/font");
+      expect(source).toContain('from "@idcr/ui/fonts"');
+      expect(source).toContain("fontVariables");
     }
+  });
+
+  it("imports next-themes nowhere in non-test source and keeps no local theme toggle", () => {
+    const hits = sourceFiles(SRC_DIR, { excludeTests: true }).filter((file) =>
+      readFileSync(file, "utf8").includes("next-themes"),
+    );
+    expect(hits).toEqual([]);
+    expect(existsSync(path.join(SRC_DIR, "components/shared/theme-toggle"))).toBe(
+      false,
+    );
+  });
+
+  it("calls next/font/google nowhere under src (fonts live in @idcr/ui/fonts)", () => {
+    const hits = sourceFiles(SRC_DIR, { excludeTests: true }).filter((file) =>
+      readFileSync(file, "utf8").includes("next/font/google"),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("keeps globals.css to the shared imports and the @source line", () => {
+    const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
+    expect(globals).toBe(GLOBALS_CSS);
   });
 });
 

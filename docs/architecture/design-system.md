@@ -48,10 +48,12 @@ Tailwind's class scanner at `@idcr/ui` (ICR-240, see §6):
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
 ```
 
-`apps/{admin,web}/src/design-tokens.test.ts` assert the `@source` line is present in each file.
+`base.css` holds the shared `@layer base` rules (ICR-248). `apps/{admin,web}/src/design-tokens.test.ts`
+assert each `globals.css` is exactly these four lines.
 
 **Non-CSS hex/font mirror (ICR-243).** Email clients and headless-Chromium print/image templates
 cannot evaluate Tailwind CSS custom properties (`hsl(var(--primary))`), so `packages/ui/src/brand.ts`
@@ -66,9 +68,10 @@ contrast pair falls below WCAG AA.
 consumer (including a future third app) must satisfy:
 
 1. **Fonts.** `--font-sans` / `--font-serif` reference `--font-outfit` / `--font-playfair`, two CSS
-   custom properties `tokens.css` never defines. They're injected by `next/font` in each app's own
-   `[locale]/layout.tsx` (`Outfit` + `Playfair_Display` from `next/font/google`). Both `apps/web` and
-   `apps/admin` already do this correctly today. A consumer that skips this falls back to the browser
+   custom properties `tokens.css` never defines. They come from `next/font`, defined once in
+   `@idcr/ui/fonts` (`Outfit` + `Playfair_Display`, exported as `fontVariables`) and applied to
+   `<body>` in each app's root layout, `not-found` and `global-error` (ICR-248). Both `apps/web` and
+   `apps/admin` do this today. A consumer that skips this falls back to the browser
    default font with no error.
 2. **The community background image.** `--background-image-community` is a root-absolute URL
    (`url("/assets/img/community_redentor_camp.jpeg")`) that resolves against whichever app's
@@ -319,7 +322,9 @@ compose `@idcr/ui` primitives. In `apps/web`, `ICR-241` migrated the five duplic
 (`button/`, `input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) to `@idcr/ui`, and `ICR-37`
 completed public site convergence: system dark mode (`defaultTheme="system"`, `enableSystem`,
 `disableTransitionOnChange`) with `ThemeToggle` in desktop + mobile `Navbar` and dark-mode logo
-switching; deletion of dead/legacy files (`form.tsx`, `content/`, `dropdown/`); retirement of
+switching (since ICR-248 `ThemeProvider` and `ThemeToggle` — `ghost`, `outline` and `menu`
+variants — live in `@idcr/ui/theme`, used by both apps, with each app passing its own translated
+labels); deletion of dead/legacy files (`form.tsx`, `content/`, `dropdown/`); retirement of
 `@headlessui/react`, `@heroicons/react`, `sonner`, and orphaned `@radix-ui/react-slot`; migration
 of all raw Tailwind palette classes and dead `primary-light`/`primary-navy` utilities onto semantic
 tokens; and folder+barrel convergence of the web-local primitives. `ICR-247` then promoted six of

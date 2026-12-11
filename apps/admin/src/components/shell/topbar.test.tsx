@@ -36,14 +36,14 @@ vi.mock("firebase/auth", () => ({
   signOut: (...args: unknown[]) => signOutMock(...args),
 }));
 
-// LocaleSwitcher/ThemeToggle each carry their own next-intl/next-themes
-// wiring and tests; stub them here so this file isolates the ONE behavior
+// LocaleSwitcher carries its own next-intl wiring and tests; stub it here so this file isolates the ONE behavior
 // this checkpoint actually adds — a working sign-out control in the shell.
 vi.mock("@src/components/shell/locale-switcher", () => ({
   LocaleSwitcher: () => <div data-testid="locale-switcher" />,
 }));
-vi.mock("@src/components/theme/theme-toggle", () => ({
-  ThemeToggle: () => <div data-testid="theme-toggle" />,
+const setThemeMock = vi.fn();
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ resolvedTheme: "light", setTheme: setThemeMock }),
 }));
 
 import { Topbar } from "./topbar";
@@ -80,11 +80,21 @@ describe("Topbar (Codex round-5 P1 — a working sign-out, not a disabled placeh
     });
   });
 
-  it("still renders the locale switcher and theme toggle alongside sign-out", async () => {
+  it("still renders the locale switcher alongside sign-out", async () => {
     render(await Topbar());
 
     expect(screen.getByTestId("locale-switcher")).toBeDefined();
-    expect(screen.getByTestId("theme-toggle")).toBeDefined();
+  });
+
+  it("renders the shared outline theme toggle with the admin's localized label", async () => {
+    const user = userEvent.setup();
+    render(await Topbar());
+
+    const toggle = screen.getByRole("button", { name: "theme.toggleDark" });
+    expect(toggle.className).toContain("border-input");
+
+    await user.click(toggle);
+    expect(setThemeMock).toHaveBeenCalledWith("dark");
   });
 
   it("shows the app name on mobile so the hidden sidebar doesn't take the brand with it", async () => {

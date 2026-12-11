@@ -77,6 +77,8 @@ describe("@idcr/ui design-token invariants", () => {
     const rscFiles = [
       path.join(__dirname, "index.ts"),
       path.join(__dirname, "brand.ts"),
+      path.join(__dirname, "fonts.ts"),
+      path.join(__dirname, "theme/index.ts"),
       path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
       path.join(COMPONENTS_DIR, "pagination/Pagination.tsx"),
       path.join(COMPONENTS_DIR, "sidebar/Sidebar.tsx"),
@@ -134,5 +136,40 @@ describe("@idcr/ui design-token invariants", () => {
       dependencies?: Record<string, string>;
     };
     expect(pkg.dependencies?.["@radix-ui/react-toast"]).toBeDefined();
+  });
+
+  it("keeps next/* and next-themes out of the root barrel and exposes fonts and theme as subpaths", () => {
+    const barrel = readFileSync(path.join(__dirname, "index.ts"), "utf8");
+    expect(barrel).not.toMatch(/\.\/fonts|\.\/theme|next\/|next-themes/);
+    const pkg = JSON.parse(
+      readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+    ) as {
+      exports: Record<string, string>;
+      peerDependencies: Record<string, string>;
+    };
+    expect(pkg.exports["./fonts"]).toBe("./src/fonts.ts");
+    expect(pkg.exports["./theme"]).toBe("./src/theme/index.ts");
+    expect(pkg.peerDependencies.next).toBeDefined();
+    expect(pkg.peerDependencies["next-themes"]).toBeDefined();
+  });
+
+  it("marks the theme provider and toggle as client components", () => {
+    for (const rel of ["theme/ThemeProvider.tsx", "theme/ThemeToggle.tsx"]) {
+      expect(readFileSync(path.join(__dirname, rel), "utf8"), rel).toMatch(
+        USE_CLIENT_DIRECTIVE,
+      );
+    }
+  });
+
+  it("ships the shared base layer as base.css, exported as a subpath", () => {
+    const css = readFileSync(path.join(__dirname, "base.css"), "utf8");
+    expect(css).toContain("@layer base");
+    expect(css).toContain("@apply border-border");
+    expect(css).toContain("@apply font-sans antialiased bg-background text-foreground");
+    expect(css).toContain("@apply font-serif font-bold tracking-tight");
+    const pkg = JSON.parse(
+      readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+    ) as { exports: Record<string, string> };
+    expect(pkg.exports["./base.css"]).toBe("./src/base.css");
   });
 });

@@ -1,10 +1,11 @@
+import { ThemeToggle } from "@idcr/ui/theme";
 import { getTranslations } from "next-intl/server";
 import { LocaleSwitcher } from "@src/components/shell/locale-switcher";
 import { SignOutButton } from "@src/components/shell/sign-out-button";
-import { ThemeToggle } from "@src/components/theme/theme-toggle";
 
 export async function Topbar() {
   const t = await getTranslations("shell");
+  const tTheme = await getTranslations("theme");
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4">
@@ -15,7 +16,13 @@ export async function Topbar() {
       </span>
       <div className="flex items-center gap-2 md:ml-auto">
         <LocaleSwitcher />
-        <ThemeToggle />
+        <ThemeToggle
+          variant="outline"
+          labels={{
+            toDark: tTheme("toggleDark"),
+            toLight: tTheme("toggleLight"),
+          }}
+        />
         <SignOutButton />
       </div>
     </header>

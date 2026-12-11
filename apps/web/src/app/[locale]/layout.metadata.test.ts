@@ -2,9 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/font/google", () => ({
-  Outfit: () => ({ variable: "--font-outfit" }),
-  Playfair_Display: () => ({ variable: "--font-playfair" }),
+vi.mock("@idcr/ui/fonts", () => ({
+  fontVariables: "--font-outfit --font-playfair",
 }));
 
 vi.mock("@src/i18n/routing", () => ({
@@ -30,7 +29,7 @@ vi.mock("next/script", () => ({
   default: () => null,
 }));
 
-vi.mock("next-themes", () => ({
+vi.mock("@idcr/ui/theme", () => ({
   ThemeProvider: ({ children }: { children: unknown }) => children,
 }));
 

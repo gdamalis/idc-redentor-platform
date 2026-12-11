@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -18,6 +18,11 @@ const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
 const ARBITRARY_FONT_SIZE =
   /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
+const GLOBALS_CSS = `@import "tailwindcss";
+@import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
+${SOURCE_LINE}
+`;
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -65,6 +70,52 @@ describe("admin design-token usage (ICR-240)", () => {
   it("scans @idcr/ui with Tailwind v4 @source", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toContain(SOURCE_LINE);
+  });
+
+  it("takes fonts from @idcr/ui/fonts and calls next/font/google nowhere", () => {
+    for (const rel of ["app/[locale]/layout.tsx", "app/not-found.tsx"]) {
+      const source = readFileSync(path.join(SRC_DIR, rel), "utf8");
+      expect(source, rel).toContain('from "@idcr/ui/fonts"');
+      expect(source, rel).toContain("fontVariables");
+    }
+    const hits = sourceFiles(SRC_DIR).filter(
+      (file) =>
+        !/\.test\.tsx?$/.test(file) &&
+        readFileSync(file, "utf8").includes("next/font/google"),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("takes ThemeProvider and ThemeToggle from @idcr/ui/theme, with no local copy", () => {
+    for (const rel of ["app/[locale]/layout.tsx", "app/not-found.tsx"]) {
+      const source = readFileSync(path.join(SRC_DIR, rel), "utf8");
+      expect(source, rel).toContain('from "@idcr/ui/theme"');
+      expect(source, rel).not.toContain("enableSystem");
+    }
+    expect(existsSync(path.join(SRC_DIR, "components/theme"))).toBe(false);
+    const hits = sourceFiles(SRC_DIR).filter(
+      (file) =>
+        !/\.test\.tsx?$/.test(file) &&
+        readFileSync(file, "utf8").includes("next-themes"),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("keeps globals.css to the shared imports and the @source line", () => {
+    const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
+    expect(globals).toBe(GLOBALS_CSS);
+  });
+
+  it("leaves clsx and tailwind-merge to @idcr/ui (cn() comes from there)", () => {
+    const pkg = JSON.parse(
+      readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(allDeps.clsx).toBeUndefined();
+    expect(allDeps["tailwind-merge"]).toBeUndefined();
   });
 });
 

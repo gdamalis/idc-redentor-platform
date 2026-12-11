@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
 import { Button, cn, LOGO, Container } from "@idcr/ui";
+import { ThemeToggle } from "@idcr/ui/theme";
 import LanguageSwitcher from "@src/components/shared/language-switcher/LanguageSwitcher";
-import { ThemeToggle } from "@src/components/shared/theme-toggle";
 import { trackEvent } from "@src/lib/analytics";
 import type { MenuItem } from "@src/types/MenuItem";
 
@@ -29,6 +29,11 @@ export const Navbar = ({
   hasPreviewBanner = false,
 }: NavbarProps) => {
   const t = useTranslations();
+  const tTheme = useTranslations("theme");
+  const themeLabels = {
+    toDark: tTheme("toggleDark"),
+    toLight: tTheme("toggleLight"),
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -123,7 +128,17 @@ export const Navbar = ({
 
           <div className="flex items-center gap-1">
             <LanguageSwitcher isScrolled={useSolidAppearance} />
-            <ThemeToggle isSolid={useSolidAppearance} />
+            <ThemeToggle
+              variant="ghost"
+              labels={themeLabels}
+              className={
+                // Intentional media-overlay exception: the unscrolled hero navbar
+                // sits over dark photography.
+                useSolidAppearance
+                  ? "text-foreground/80 hover:bg-accent hover:text-foreground"
+                  : "text-white/90 hover:bg-white/15 hover:text-white"
+              }
+            />
           </div>
 
           <Link
@@ -186,7 +201,7 @@ export const Navbar = ({
               {item.groupName}
             </Link>
           ))}
-          <ThemeToggle variant="menu" />
+          <ThemeToggle variant="menu" labels={themeLabels} />
           <Link
             href="/come-meet-us"
             onClick={() => {

@@ -1,3 +1,5 @@
+import { fontVariables } from "@idcr/ui/fonts";
+import { ThemeProvider } from "@idcr/ui/theme";
 import { shouldUseDraftMode } from "@lib/content/draft-mode";
 import { getFooter } from "@lib/content/getFooter";
 import { getNavigationMenu } from "@lib/content/getNavigationMenu";
@@ -17,9 +19,7 @@ import { GoogleTagManager } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
-import { Outfit, Playfair_Display } from "next/font/google";
 import Script from "next/script";
-import { ThemeProvider } from "next-themes";
 import { notFound } from "next/navigation";
 import "../globals.css";
 
@@ -38,16 +38,6 @@ gtag('consent', 'default', {
   'wait_for_update': 500
 });
 `;
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
 
 export const dynamic = "force-dynamic";
 
@@ -126,9 +116,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body
-        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased`}
-      >
+      <body className={`${fontVariables} font-sans antialiased`}>
         <Script
           id="consent-defaults"
           strategy="beforeInteractive"
@@ -136,12 +124,7 @@ export default async function LocaleLayout({
         />
         <JsonLd data={buildOrganizationJsonLd(locale)} />
         <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID!} />
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
             {isEnabled && <PreviewBanner isAlwaysDraftEnv={isAlwaysDraftEnv} />}
             <NavbarWrapper

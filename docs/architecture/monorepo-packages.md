@@ -40,12 +40,16 @@ export, no default export:
 - `prettier.base.json` — the four shared Prettier keys. The root `.prettierrc.json` is now the
   bare string `"@idcr/config/prettier.base.json"`.
 
-**`packages/ui`** (`@idcr/ui`) — raw TS/CSS source, two subpath exports:
+**`packages/ui`** (`@idcr/ui`) — raw TS/CSS source, five subpath exports (the last three added in
+ICR-248):
 
 ```json
 "exports": {
   ".": "./src/index.ts",
-  "./tokens.css": "./src/tokens.css"
+  "./tokens.css": "./src/tokens.css",
+  "./base.css": "./src/base.css",
+  "./fonts": "./src/fonts.ts",
+  "./theme": "./src/theme/index.ts"
 },
 "sideEffects": ["./src/tokens.css"]
 ```
@@ -73,6 +77,49 @@ export, no default export:
   `@testing-library/jest-dom/vitest`).
 - `./tokens.css` → the brand `@theme`/`:root`/`.dark` block moved verbatim out of
   `apps/web/src/app/globals.css` (§7) and expanded with derived/feedback tokens in ICR-240.
+- `./base.css` → the shared `@layer base` rules (border colour, `body` font and colours, serif
+  `h1`–`h6`), moved verbatim out of both `globals.css` files (ICR-248). Not listed in `sideEffects`:
+  that field exists for JS tree-shaking and only CSS `@import`s ever reach this file.
+- `./fonts` → `outfit`, `playfairDisplay` and `fontVariables`: the **only** `next/font/google`
+  calls in the repo. Each root layout, `not-found` and `global-error` imports `fontVariables` for
+  its `<body>` className. No `"use client"`, so server layouts and the client `global-error.tsx`
+  can both import it.
+- `./theme` → `ThemeProvider` (fixed `next-themes` settings: `class`, `system`, `enableSystem`,
+  `disableTransitionOnChange`, children only) and `ThemeToggle` (`ghost` / `outline` / `menu`
+  variants, labels passed in as `{ toDark, toLight }`, so `@idcr/ui` imports no `next-intl`). Both
+  are `"use client"`.
+
+  **Why `fonts` and `theme` are subpaths, not part of the root barrel.** The barrel is imported by
+  plain-Node code (email templates, predica scripts using `BRAND_COLORS`/`LOGO`) and by every app
+  test. A `next/font` call throws outside Next, and `next-themes` is client-only, so keeping both
+  out of `index.ts` keeps that code working. `packages/ui/src/design-tokens.test.ts` pins this.
+
+  **Peers.** `next` (`^16.0.0`) and `next-themes` (`^0.4.0`) are `peerDependencies` (plus
+  `devDependencies` so the package's own tests resolve them); both apps declare `next` and
+  `next-themes` themselves. **Rule: `packages/ui` must resolve the same single copy of `next` and
+  `next-themes` as both apps.** Check with `readlink -f` on `packages/ui/node_modules/next`,
+  `apps/web/node_modules/next` and `apps/admin/node_modules/next` (same for `next-themes`); two
+  copies would split the theme context and break `vi.mock("next-themes")` in app tests.
+
+  **`next/font` from a workspace package — verified, not assumed (ICR-248, standing rule 2).**
+  - _Docs._ The Next.js 16.2.11 docs (`node_modules/next/dist/docs/01-app/03-api-reference/02-components/font.md`
+    and nextjs.org/docs/app/api-reference/components/font, "Using a font definitions file") say that
+    each call to a font function hosts the font as one instance, so a font used in several places
+    should be loaded in one file and the font object imported where needed. They say **nothing**
+    about a definitions file inside a workspace package compiled through `transpilePackages`, so the
+    docs alone do not settle it.
+  - _Build proof._ With `fonts.ts` in `packages/ui`, `pnpm --filter @idcr/web build` and
+    `pnpm --filter @idcr/admin build` both succeed. In each built stylesheet under
+    `.next/static/chunks/` the `@font-face` rules for Outfit and Playfair Display (and their
+    fallback faces) are present, together with the generated variable classes
+    (`.outfit_…__variable{--font-outfit:"Outfit", "Outfit Fallback"}` and the Playfair equivalent),
+    and the woff2 files sit in `.next/static/media/`.
+  - _Computed fonts._ On `next start` in headless Chromium, `body` computes
+    `Outfit, "Outfit Fallback", …` and the first heading `"Playfair Display", "Playfair Display
+Fallback", …`, with no hydration message in the console: on the admin login page and 404 page,
+    and for the web app on a throwaway route that used the same `fontVariables` + `globals.css`
+    (the web locale pages need MongoDB, which a local run lacks; the route was deleted afterwards).
+    The web e2e spec passes on staging as the pre-change baseline.
 
 `apps/web` and `apps/admin` consume `@idcr/config`, `@idcr/ui`, and `@idcr/content` via `"workspace:*"`.
 
@@ -249,11 +296,12 @@ Two things are binding as a result:
 `packages/ui/src/tokens.css` was moved out of `apps/web/src/app/globals.css` **verbatim, with no
 value edits** — `@custom-variant dark`, the full `@theme inline { … }` block, the `:root { … }` /
 `.dark { … }` HSL variable blocks, and the `@keyframes highlight` rule. `globals.css` now just
-imports it:
+imports it (plus `@idcr/ui/base.css` since ICR-248, see §8):
 
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
 ```
 
 Because the move was verbatim, **two entries in the token file are coupled to `apps/web`
@@ -261,9 +309,9 @@ specifically**, and any future consumer (`apps/admin`) must satisfy them before 
 render correctly:
 
 - `--font-sans` / `--font-serif` reference `--font-outfit` / `--font-playfair` — those CSS custom
-  properties are injected by `next/font` in `apps/web`'s root layout, not defined in
-  `tokens.css` itself. A consumer that doesn't load the same fonts via `next/font` (or otherwise
-  define those two variables) falls back to the browser default font.
+  properties come from `next/font`, not from `tokens.css` itself. Since ICR-248 the contract is met
+  by `@idcr/ui/fonts`: a consumer applies `fontVariables` to its `<body>` className. A consumer that
+  doesn't (or otherwise define those two variables) falls back to the browser default font.
 - `--background-image-community` is a **root-absolute** URL:
   `url("/assets/img/community_redentor_camp.jpeg")`. It resolves against whichever app's
   `public/` is serving the page — a consumer without that file at that exact path gets a missing
@@ -271,16 +319,21 @@ render correctly:
 
 Neither is fixed in this ticket — documenting the contract was the deliberate scope boundary (see
 `tasks/specs/ICR-16-extract-config-ui-packages.md` §14, open question 1). `apps/admin` must either
-define both `next/font` variables and ship that background image at the same path, or override the
-two tokens after importing `@idcr/ui/tokens.css`.
+ship that background image at the same path, or override the token after importing
+`@idcr/ui/tokens.css` (the font half is now covered by `@idcr/ui/fonts`).
 
 ## 8. Tailwind class scanning — `@source` is set up in both apps (ICR-240)
 
 Tailwind v4's automatic content scanning starts from each app's own directory, so it never walks
 into `packages/ui`. Both `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css`
-(byte-identical) therefore declare an explicit source right after the two `@import` lines:
+(byte-identical) therefore declare an explicit source right after the `@import` lines. Since
+ICR-248 the whole file is these four lines (the `@layer base` block moved to `@idcr/ui/base.css`;
+Tailwind inlines package `@import`s before it runs `@apply`, as it already did for `tokens.css`):
 
 ```css
+@import "tailwindcss";
+@import "@idcr/ui/tokens.css";
+@import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
 ```
 

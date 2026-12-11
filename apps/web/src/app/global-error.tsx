@@ -1,22 +1,12 @@
 "use client";
 
 import { LOGO } from "@idcr/ui";
+import { fontVariables } from "@idcr/ui/fonts";
+import { ThemeProvider } from "@idcr/ui/theme";
 import * as Sentry from "@sentry/nextjs";
-import { Outfit, Playfair_Display } from "next/font/google";
 import Image from "next/image";
-import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import "./globals.css";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
 
 interface GlobalErrorProps {
   readonly error: Error & { digest?: string };
@@ -36,14 +26,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <html lang="es-AR" suppressHydrationWarning>
       <body
-        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased bg-background text-foreground`}
+        className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
             <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-lg">
               <div className="flex justify-center mb-8">

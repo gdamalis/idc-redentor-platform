@@ -1,21 +1,11 @@
 import { LOGO } from "@idcr/ui";
+import { fontVariables } from "@idcr/ui/fonts";
+import { ThemeProvider } from "@idcr/ui/theme";
 import { routing } from "@src/i18n/routing";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Outfit, Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
-import { ThemeProvider } from "next-themes";
 import "./globals.css";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
 
 export default async function NotFound() {
   const locale = await getLocale();
@@ -24,14 +14,9 @@ export default async function NotFound() {
   return (
     <html lang={routing.defaultLocale} suppressHydrationWarning>
       <body
-        className={`${outfit.variable} ${playfairDisplay.variable} font-sans antialiased bg-background text-foreground`}
+        className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
             <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-lg">
               <div className="flex justify-center mb-8">
