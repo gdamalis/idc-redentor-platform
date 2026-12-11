@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@idcr/ui";
 import { ArrowUpFromLine, Link2, Mail } from "lucide-react";
 import Image from "next/image";
@@ -197,31 +198,42 @@ export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }
     [handleCopyLink, handleSocialShare, shareUrl, title],
   );
 
-  const triggerButton = (
-    <button
-      type="button"
-      onClick={canNativeShare ? handleNativeShare : () => setIsOpen(true)}
-      className="group flex items-center justify-center gap-2 rounded-full border border-border px-4 py-2 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-muted"
-      aria-label={t("share")}
-    >
-      <ArrowUpFromLine
-        className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors"
-        aria-hidden="true"
-      />
-    </button>
+  const triggerClassName =
+    "group flex items-center justify-center gap-2 rounded-full border border-border px-4 py-2 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-muted";
+  const triggerIcon = (
+    <ArrowUpFromLine
+      className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors"
+      aria-hidden="true"
+    />
   );
 
-  // Mobile: just the trigger button (native share handles the rest)
+  // Mobile: plain button (native share handles the rest)
   if (canNativeShare) {
-    return triggerButton;
+    return (
+      <button
+        type="button"
+        onClick={handleNativeShare}
+        className={triggerClassName}
+        aria-label={t("share")}
+      >
+        {triggerIcon}
+      </button>
+    );
   }
 
-  // Desktop: trigger button + @idcr/ui Radix dialog
+  // Desktop: the button is the Radix DialogTrigger so focus returns to it when the dialog closes
   return (
     <>
-      {triggerButton}
-
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            className={triggerClassName}
+            aria-label={t("share")}
+          >
+            {triggerIcon}
+          </button>
+        </DialogTrigger>
         <DialogContent
           closeLabel={t("close")}
           className="max-w-sm rounded-2xl p-5"
