@@ -180,7 +180,7 @@ className={`py-16 text-center sm:py-24 ${className}`}
 
 🔴 **Dead code:** `src/utils/classNames.ts` (`filter(Boolean).join(' ')`) is a pre-`cn()` helper with zero real callers — delete it before someone copies it. Standardize: **always `cn()`, never template-literal class interpolation.**
 
-> **Status 2026-07-20:** `cn()` moved to `packages/ui/src/cn.ts` (import via `@idcr/ui`); `src/utils/cn.ts` no longer exists.
+> **Status 2026-07-20:** `cn()` moved to `packages/ui/src/cn.ts` (import via `@idcr/ui`); `src/utils/cn.ts` no longer exists. Since ICR-248 the apps no longer declare `clsx` or `tailwind-merge`; only `@idcr/ui` does.
 > **Status 2026-12-10 (ICR-37):** `Content.tsx` was deleted as dead code; `Header.tsx`, `MainMenuDesktop.tsx`, `MainMenuMobile.tsx`, `Container.tsx`, `BibleVerse.tsx`, `SocialLinks.tsx`, and `LoadingSpinner` now use `cn()`. `src/utils/classNames.ts` remains tracked in **ICR-30**.
 
 ### 3.2 Variants — three competing strategies
@@ -283,7 +283,7 @@ export default async function CommunityPage({
 
 ### 5.3 Layout composition
 
-✅ **Root layout is deliberately empty** (`return children`); the **locale layout owns `<html>`/`<body>`**, fonts (`next/font`), providers (`ThemeProvider` wrapping `NextIntlClientProvider`), GTM/consent/analytics, and all chrome (`Navbar → children → SubscribeBanner → Footer → ConsentBanner → Toaster`). Chrome content (nav/footer/subscribe) is fetched **once in the layout**, never re-fetched by pages. Clean ownership.
+✅ **Root layout is deliberately empty** (`return children`); the **locale layout owns `<html>`/`<body>`**, fonts (`fontVariables` from `@idcr/ui/fonts`), providers (`ThemeProvider` from `@idcr/ui/theme` wrapping `NextIntlClientProvider`), GTM/consent/analytics, and all chrome (`Navbar → children → SubscribeBanner → Footer → ConsentBanner → Toaster`). Chrome content (nav/footer/subscribe) is fetched **once in the layout**, never re-fetched by pages. Clean ownership.
 
 > **Status 2026-07-20:** HOLDS.
 
