@@ -1,50 +1,12 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { blockBody, declarations } from "./test-utils/tokens";
 
 // ICR-240: tokens.css is the single source of the design tokens both apps
 // import. These checks read the stylesheet as text (no CSS engine) and assert
 // the shape and WCAG contrast of the token set. The maths mirrors
 // tasks/specs/design-system/verify-artifacts.mjs (contrastRatio /
 // contrastOverBase) so the two gates agree.
-
-const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
-
-interface CssBlock {
-  readonly selector: string;
-  readonly body: string;
-}
-
-function parseBlocks(source: string): CssBlock[] {
-  const flat = source.replace(/\/\*[\s\S]*?\*\//g, "");
-  const blocks: CssBlock[] = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(flat))) {
-    // A preceding at-statement (`@custom-variant …;`) is not part of the
-    // selector: keep only the text after the last `;`.
-    const selector = (m[1] ?? "").split(";").pop() ?? "";
-    blocks.push({ selector: selector.trim(), body: m[2] ?? "" });
-  }
-  return blocks;
-}
-
-const blocks = parseBlocks(css);
-
-function blockBody(selector: string): string {
-  const block = blocks.find((b) => b.selector === selector);
-  if (!block) throw new Error(`tokens.css has no "${selector}" block`);
-  return block.body;
-}
-
-function declarations(selector: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const re = /--([\w-]+)\s*:\s*([^;]+);/g;
-  let m: RegExpExecArray | null;
-  const body = blockBody(selector);
-  while ((m = re.exec(body))) out[m[1] ?? ""] = (m[2] ?? "").trim();
-  return out;
-}
 
 const theme = declarations("@theme inline");
 const light = declarations(":root");

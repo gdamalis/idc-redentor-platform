@@ -165,3 +165,21 @@ export type {
   SidebarTooltipProviderProps,
   SidebarTooltipItemProps,
 } from "./components/sidebar";
+
+export { Typography } from "./components/typography";
+export type {
+  TypographyProps,
+  TypographyVariant,
+} from "./components/typography";
+
+export { Divider } from "./components/divider";
+export type { DividerProps } from "./components/divider";
+
+export { Container } from "./components/container";
+export type { ContainerProps } from "./components/container";
+
+export { SectionHeader } from "./components/section-header";
+export type { SectionHeaderProps } from "./components/section-header";
+
+export { Spinner } from "./components/spinner";
+export type { SpinnerProps } from "./components/spinner";
