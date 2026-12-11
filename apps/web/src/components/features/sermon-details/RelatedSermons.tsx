@@ -1,6 +1,5 @@
 import Image from "next/image";
-import { Typography } from "@src/components/ui/typography";
-import { Divider } from "@src/components/ui/divider";
+import { Typography, Divider } from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 import { formatDate } from "@src/utils/formatDate";
 import type { RelatedSermonView } from "@lib/content/types";

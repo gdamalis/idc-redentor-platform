@@ -1,7 +1,6 @@
-import { Typography } from "@src/components/ui/typography";
+import { Typography, Divider } from "@idcr/ui";
 import type { BlogPostView } from "@lib/content/types";
 import Image from "next/image";
-import { Divider } from "@src/components/ui/divider";
 import { formatDate } from "@src/utils/formatDate";
 import { RelatedArticleLink } from "./RelatedArticleLink";
 

@@ -1,11 +1,10 @@
-import { Typography } from "@src/components/ui/typography";
+import { Typography, Container } from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 import type { FooterView } from "@lib/content/types";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { Mail, MapPin } from "lucide-react";
 
-import { Container } from "@src/components/ui/container";
 import SocialLinks from "../social-links/SocialLinks";
 import packageJson from "../../../../package.json";
 

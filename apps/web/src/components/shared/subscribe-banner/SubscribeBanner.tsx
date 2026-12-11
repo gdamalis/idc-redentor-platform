@@ -1,9 +1,7 @@
 "use client";
 
-import { Button, Input } from "@idcr/ui";
+import { Button, Input, Container, Spinner } from "@idcr/ui";
 import { Mail } from "lucide-react";
-import { Container } from "@src/components/ui/container";
-import { LoadingSpinner } from "@src/components/ui/loading-spinner";
 import { subscribe, type SubscribeState } from "@src/service/subscribe";
 import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@src/lib/analytics";
@@ -78,7 +76,7 @@ export const SubscribeBanner = ({ content }: SubscribeBannerProps) => {
             className="min-w-0 flex-1 md:w-64"
           />
           <Button type="submit" disabled={isPending} className="shrink-0">
-            {isPending ? <LoadingSpinner size="sm" /> : content.ctaText}
+            {isPending ? <Spinner size="sm" label={t("status.sr-loading")} /> : content.ctaText}
           </Button>
         </form>
       </Container>

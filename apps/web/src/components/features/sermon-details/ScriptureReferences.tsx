@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import type { ScriptureRef } from "@src/types/Sermon";
 
 interface ScriptureReferencesProps {

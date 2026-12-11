@@ -1,6 +1,6 @@
 "use client";
 
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import { formatDate } from "@src/utils/formatDate";
 import { useLocale } from "next-intl";
 import Image from "next/image";

@@ -1,4 +1,4 @@
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import type { BlogPostView } from "@lib/content/types";
 import { articlePreset, renderRichText } from "@lib/content/rich-text";
 import { FeaturedImage } from "./FeaturedImage";

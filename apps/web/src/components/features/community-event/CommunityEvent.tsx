@@ -1,7 +1,6 @@
 import { Clock, MapPin } from "lucide-react";
 import type { EventBannerView } from "@lib/content/types";
-import { Container } from "@src/components/ui/container";
-import { Typography } from "@src/components/ui/typography";
+import { Container, Typography } from "@idcr/ui";
 import { getTranslations } from "next-intl/server";
 import { ConsentGatedMap } from "./ConsentGatedMap";
 

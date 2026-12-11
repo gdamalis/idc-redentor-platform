@@ -1,4 +1,4 @@
-import { Container } from "@src/components/ui/container";
+import { Container } from "@idcr/ui";
 import type { BlogPostView } from "@lib/content/types";
 import type { Likes } from "@src/service/like.service";
 import { BlogPostHeader } from "./BlogPostHeader";

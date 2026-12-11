@@ -1,6 +1,6 @@
 "use client";
 
-import { Container } from "@src/components/ui/container";
+import { Container } from "@idcr/ui";
 import Image from "next/image";
 
 export interface PhotoGridProps {

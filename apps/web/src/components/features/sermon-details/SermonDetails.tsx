@@ -1,4 +1,4 @@
-import { Container } from "@src/components/ui/container";
+import { Container } from "@idcr/ui";
 import { getTranslations } from "next-intl/server";
 import { PostActions } from "@src/components/features/blog-post-details/PostActions";
 import type { SermonView } from "@lib/content/types";

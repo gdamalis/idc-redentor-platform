@@ -1,8 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Typography } from "@src/components/ui/typography";
-import { Divider } from "@src/components/ui/divider";
+import { Typography, Divider } from "@idcr/ui";
 import { AuthorInfo } from "@src/components/features/blog-post-details/AuthorInfo";
 import { SermonByline } from "./SermonByline";
 import { SermonInterpreter } from "./SermonInterpreter";

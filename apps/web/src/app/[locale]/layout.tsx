@@ -10,7 +10,7 @@ import { JsonLd } from "@src/components/shared/json-ld";
 import { NavbarWrapper } from "@src/components/shared/navbar";
 import { PreviewBanner } from "@src/components/shared/preview-banner";
 import { SubscribeBanner } from "@src/components/shared/subscribe-banner";
-import { Toaster } from "@src/components/ui/toaster";
+import { Toaster } from "@idcr/ui";
 import { routing } from "@src/i18n/routing";
 import { isAlwaysDraftEnvironment } from "@src/lib/draft-headers";
 import { GoogleTagManager } from "@next/third-parties/google";

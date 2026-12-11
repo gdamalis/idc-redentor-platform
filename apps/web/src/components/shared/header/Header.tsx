@@ -1,9 +1,7 @@
 "use client";
 
-import { cn } from "@idcr/ui";
+import { cn, Typography, Container } from "@idcr/ui";
 import { useTranslations } from "next-intl";
-import { Typography } from "@src/components/ui/typography";
-import { Container } from "@src/components/ui/container";
 import { MotionScope, m } from "@src/components/ui/motion";
 
 export interface HeaderProps {

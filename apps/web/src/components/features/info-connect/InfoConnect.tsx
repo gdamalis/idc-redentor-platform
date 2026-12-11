@@ -1,6 +1,6 @@
 import { infoConnectPreset, renderRichText } from "@lib/content/rich-text";
 import type { SectionView } from "@lib/content/types";
-import { Container } from "@src/components/ui/container";
+import { Container } from "@idcr/ui";
 
 interface InfoConnectProps {
   readonly content: SectionView;

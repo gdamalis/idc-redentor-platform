@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Container } from "@src/components/ui/container";
-import { Typography } from "@src/components/ui/typography";
+import { Container, Typography } from "@idcr/ui";
 import type { SermonView } from "@lib/content/types";
 import { SermonCard } from "./SermonCard";
 

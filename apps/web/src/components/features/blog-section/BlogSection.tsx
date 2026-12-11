@@ -1,8 +1,5 @@
-import { Container } from "@src/components/ui/container";
-import { SectionHeader } from "@src/components/ui/section-header";
-import { Typography } from "@src/components/ui/typography";
 import { useTranslations } from "next-intl";
-import { cn } from "@idcr/ui";
+import { cn, Container, SectionHeader, Typography } from "@idcr/ui";
 
 import type { BlogPostView } from "@lib/content/types";
 import { BlogPostCard } from "./BlogPostCard";

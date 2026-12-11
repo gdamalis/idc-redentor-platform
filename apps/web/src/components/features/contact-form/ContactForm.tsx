@@ -5,12 +5,9 @@ import {
   renderRichText,
 } from "@lib/content/rich-text";
 import BibleVerse from "@src/components/shared/bible-verse/BibleVerse";
-import { Container } from "@src/components/ui/container";
-import { LoadingSpinner } from "@src/components/ui/loading-spinner";
-import { Typography } from "@src/components/ui/typography";
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
-import { Button, Card, Notice } from "@idcr/ui";
+import { Button, Card, Notice, Container, Spinner, Typography } from "@idcr/ui";
 import { trackEvent } from "@src/lib/analytics";
 
 import { useTranslations } from "next-intl";
@@ -138,7 +135,7 @@ export const ContactForm = ({ content }: ContactFormProps) => {
                   size="lg"
                 >
                   {isPending ? (
-                    <LoadingSpinner size="sm" />
+                    <Spinner size="sm" label={t("status.sr-loading")} />
                   ) : (
                     content.ctaText
                   )}

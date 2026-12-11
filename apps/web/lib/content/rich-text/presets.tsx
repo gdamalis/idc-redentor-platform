@@ -1,4 +1,4 @@
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 import type { RichTextPreset } from "./types";
 
