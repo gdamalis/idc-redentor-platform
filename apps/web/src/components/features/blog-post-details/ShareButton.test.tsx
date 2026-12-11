@@ -26,13 +26,16 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@src/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@src/hooks/use-toast", () => ({ toast: vi.fn() }));
+vi.mock("@idcr/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@idcr/ui")>()),
+  toast: vi.fn(),
+}));
 
 import { NextIntlClientProvider } from "next-intl";
 import esAR from "@public/locales/es-AR.json";
 import enUS from "@public/locales/en-US.json";
 import { trackEvent } from "@src/lib/analytics";
-import { toast } from "@src/hooks/use-toast";
+import { toast } from "@idcr/ui";
 import { buildShareUrl, ShareButton } from "./ShareButton";
 
 // buildShareUrl is a pure helper exported from ShareButton — no React, no mocks needed

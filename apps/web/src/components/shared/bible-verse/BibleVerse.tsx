@@ -1,5 +1,4 @@
-import { cn } from "@idcr/ui";
-import { Typography } from "@src/components/ui/typography";
+import { cn, Typography } from "@idcr/ui";
 
 interface BibleVerseProps {
   readonly book: string;

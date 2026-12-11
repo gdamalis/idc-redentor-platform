@@ -51,7 +51,7 @@ export function FixedIdentityMeta({
               <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               {tSite(`sections.layouts.${layout}`)}
             </span>
-            <span className="font-mono text-[11px]">{layout}</span>
+            <span className="font-mono text-2xs">{layout}</span>
           </div>
         </Field>
       )}

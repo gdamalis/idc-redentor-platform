@@ -81,9 +81,12 @@
      v3 letter-spacing / font-size / line-height names they replace were dead
      (ICR-240). --text-3xl/--text-4xl keep the Tailwind defaults so no heading
      changes size — the design values 1.75rem/2.5rem are a recorded deviation
-     (design-system.md §8, ruling 2026-12-09). */
+     (design-system.md §8, ruling 2026-12-09). --text-2xs is the 11px step
+     that replaced every arbitrary text-[10px]/text-[11px] (ICR-247); it has no
+     --text-2xs--line-height on purpose, so line height stays inherited exactly
+     as it did with the arbitrary classes. */
   --tracking-snug: -0.011em;
-  --text-2xs: 0.625rem;
+  --text-2xs: 0.6875rem;
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
   --leading-tighter: 1.1;

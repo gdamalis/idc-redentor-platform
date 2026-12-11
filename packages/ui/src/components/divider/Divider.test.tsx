@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { expectTokensInBothThemes } from "../../test-utils/tokens";
 import { Divider } from "./Divider";
 
 describe("Divider", () => {
@@ -24,4 +25,12 @@ describe("Divider", () => {
     expect(hr.className).toContain("w-px");
     expect(hr.className).not.toMatch(/border-gray-/);
   });
+
+  it.each(["horizontal", "vertical"] as const)(
+    "%s divider uses tokens declared in light and dark",
+    (variant) => {
+      render(<Divider variant={variant} />);
+      expectTokensInBothThemes(screen.getByRole("separator").className);
+    },
+  );
 });

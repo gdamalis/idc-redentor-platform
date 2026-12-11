@@ -55,12 +55,12 @@ export function SharedLocationCard({ location }: SharedLocationCardProps) {
           {localityLine && <p>{localityLine}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
             {location?.googleMapsUrl && (
-              <span className="rounded bg-muted px-2 py-0.5 text-[11px]">
+              <span className="rounded bg-muted px-2 py-0.5 text-2xs">
                 {t("sharedAddressHasMapsLink")}
               </span>
             )}
             {location?.mapEmbedUrl && (
-              <span className="rounded bg-muted px-2 py-0.5 text-[11px]">
+              <span className="rounded bg-muted px-2 py-0.5 text-2xs">
                 {t("sharedAddressHasEmbed")}
               </span>
             )}

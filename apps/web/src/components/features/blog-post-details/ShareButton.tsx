@@ -1,18 +1,10 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@idcr/ui";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, toast } from "@idcr/ui";
 import { ArrowUpFromLine, Link2, Mail } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { toast } from "@src/hooks/use-toast";
 import { trackEvent } from "@src/lib/analytics";
 
 interface ShareButtonProps {
@@ -284,7 +276,7 @@ export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }
                     aria-hidden="true"
                   />
                 </span>
-                <span className="text-[11px] text-muted-foreground leading-tight text-center">
+                <span className="text-2xs text-muted-foreground leading-tight text-center">
                   {shareOptionLabel(option.id, option.label, t)}
                 </span>
               </button>

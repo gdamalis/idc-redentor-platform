@@ -1,7 +1,6 @@
 "use client";
 
-import { Typography } from "@src/components/ui/typography";
-import { Divider } from "@src/components/ui/divider";
+import { Typography, Divider } from "@idcr/ui";
 import { AuthorInfo } from "./AuthorInfo";
 import type { BlogPostView } from "@lib/content/types";
 import { useTranslations } from "next-intl";

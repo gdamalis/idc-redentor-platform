@@ -70,7 +70,7 @@ const SidebarGroupLabel = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground group-data-[collapsed=true]/sidebar:hidden",
+      "px-3 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground group-data-[collapsed=true]/sidebar:hidden",
       className,
     )}
     {...props}

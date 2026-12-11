@@ -1,9 +1,7 @@
 "use client";
 
 import { MotionScope, m } from "@src/components/ui/motion";
-import { Container } from "@src/components/ui/container";
-import { SectionHeader } from "@src/components/ui/section-header";
-import { Typography } from "@src/components/ui/typography";
+import { Container, SectionHeader, Typography } from "@idcr/ui";
 import {
   cardDescriptionPreset,
   renderRichText,

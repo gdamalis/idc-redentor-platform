@@ -5,8 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MotionScope, m } from "@src/components/ui/motion";
 import { Calendar, User, ArrowRight } from "lucide-react";
 
-import { Button, Card, CardContent } from "@idcr/ui";
-import { Typography } from "@src/components/ui/typography";
+import { Button, Card, CardContent, Typography } from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 import type { BlogPostView } from "@lib/content/types";
 import { formatDate } from "@src/utils/formatDate";

@@ -1,5 +1,6 @@
-import { cn } from "@idcr/ui";
 import type { HTMLAttributes } from "react";
+
+import { cn } from "../../cn";
 
 export interface DividerProps extends HTMLAttributes<HTMLHRElement> {
   readonly variant?: "horizontal" | "vertical";

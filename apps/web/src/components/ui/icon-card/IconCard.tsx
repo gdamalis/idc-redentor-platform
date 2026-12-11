@@ -2,8 +2,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 import { MotionScope, m } from "@src/components/ui/motion";
-import { cn } from "@idcr/ui";
-import { Typography } from "@src/components/ui/typography";
+import { cn, Typography } from "@idcr/ui";
 
 export interface IconCardProps {
   /** Icon component (Lucide or any SVG component) */

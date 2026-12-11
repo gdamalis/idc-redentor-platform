@@ -100,7 +100,8 @@ vi.mock("@src/components/shared/subscribe-banner", () => ({
   SubscribeBanner: () => null,
 }));
 
-vi.mock("@src/components/ui/toaster", () => ({
+vi.mock("@idcr/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@idcr/ui")>()),
   Toaster: () => null,
 }));
 

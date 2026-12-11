@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { cn } from "@idcr/ui";
-import { Typography } from "@src/components/ui/typography";
+
+import { cn } from "../../cn";
+import { Typography } from "../typography";
 
 export interface SectionHeaderProps {
   readonly title: string;

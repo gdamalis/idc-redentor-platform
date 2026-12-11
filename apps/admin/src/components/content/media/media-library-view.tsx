@@ -454,7 +454,7 @@ export function MediaLibraryView({
                   <p className="truncate text-xs font-medium text-foreground">
                     {pickLocalizedText(doc.title, locale)}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-2xs text-muted-foreground">
                     {formatFileSize(doc.size, locale)}
                     {doc.durationSeconds !== undefined
                       ? ` · ${formatDuration(doc.durationSeconds)}`

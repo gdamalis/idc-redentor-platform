@@ -1,21 +1,19 @@
-"use client";
+import { cn } from "../../cn";
 
-import { cn } from "@idcr/ui";
-import { useTranslations } from "next-intl";
-
-export interface LoadingSpinnerProps {
+export interface SpinnerProps {
+  /** Localized screen-reader text; the package never picks a language. */
+  readonly label: string;
   readonly size?: "sm" | "lg";
   readonly fullScreen?: boolean;
   readonly className?: string | null;
 }
 
-export function LoadingSpinner({
+export function Spinner({
+  label,
   size = "sm",
   fullScreen = false,
   className,
-}: LoadingSpinnerProps) {
-  const t = useTranslations();
-
+}: SpinnerProps) {
   return (
     <div
       className={cn(
@@ -43,7 +41,7 @@ export function LoadingSpinner({
           fill="currentFill"
         />
       </svg>
-      <span className="sr-only">{t("status.sr-loading")}</span>
+      <span className="sr-only">{label}</span>
     </div>
   );
 }

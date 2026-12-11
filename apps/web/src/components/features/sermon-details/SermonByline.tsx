@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import { formatDate } from "@src/utils/formatDate";
 import { getInitials } from "@src/components/features/blog-post-details/AuthorInfo";
 

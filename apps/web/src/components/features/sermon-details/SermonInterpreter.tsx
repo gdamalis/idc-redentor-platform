@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import { getInitials } from "@src/components/features/blog-post-details/AuthorInfo";
 import type { AuthorView } from "@lib/content/types";
 

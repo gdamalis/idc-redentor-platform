@@ -377,7 +377,7 @@ export function VersePicker({
               {item.fields.text?.[locale] || item.fields.text?.["es-AR"]}
             </p>
           ) : null}
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {getVerseVersionLabel(item.fields, locale)}
           </p>
         </div>

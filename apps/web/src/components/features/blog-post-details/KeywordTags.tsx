@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { Typography } from "@src/components/ui/typography";
-import { Divider } from "@src/components/ui/divider";
+import { Typography, Divider } from "@idcr/ui";
 
 type KeywordTagsProps = Readonly<{
   keywords: string[];

@@ -1,9 +1,8 @@
 "use client";
 
 import { ComponentType } from "react";
-import { Container } from "@src/components/ui/container";
+import { Container, SectionHeader } from "@idcr/ui";
 import { IconCard } from "@src/components/ui/icon-card";
-import { SectionHeader } from "@src/components/ui/section-header";
 import {
   cardDescriptionPreset,
   renderRichText,

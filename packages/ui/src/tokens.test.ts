@@ -1,50 +1,12 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { blockBody, declarations } from "./test-utils/tokens";
 
 // ICR-240: tokens.css is the single source of the design tokens both apps
 // import. These checks read the stylesheet as text (no CSS engine) and assert
 // the shape and WCAG contrast of the token set. The maths mirrors
 // tasks/specs/design-system/verify-artifacts.mjs (contrastRatio /
 // contrastOverBase) so the two gates agree.
-
-const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
-
-interface CssBlock {
-  readonly selector: string;
-  readonly body: string;
-}
-
-function parseBlocks(source: string): CssBlock[] {
-  const flat = source.replace(/\/\*[\s\S]*?\*\//g, "");
-  const blocks: CssBlock[] = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(flat))) {
-    // A preceding at-statement (`@custom-variant …;`) is not part of the
-    // selector: keep only the text after the last `;`.
-    const selector = (m[1] ?? "").split(";").pop() ?? "";
-    blocks.push({ selector: selector.trim(), body: m[2] ?? "" });
-  }
-  return blocks;
-}
-
-const blocks = parseBlocks(css);
-
-function blockBody(selector: string): string {
-  const block = blocks.find((b) => b.selector === selector);
-  if (!block) throw new Error(`tokens.css has no "${selector}" block`);
-  return block.body;
-}
-
-function declarations(selector: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const re = /--([\w-]+)\s*:\s*([^;]+);/g;
-  let m: RegExpExecArray | null;
-  const body = blockBody(selector);
-  while ((m = re.exec(body))) out[m[1] ?? ""] = (m[2] ?? "").trim();
-  return out;
-}
 
 const theme = declarations("@theme inline");
 const light = declarations(":root");
@@ -257,7 +219,11 @@ describe("@idcr/ui tokens.css (ICR-240)", () => {
     const body = blockBody("@theme inline");
     expect(body).not.toMatch(/--(letter-spacing|font-size|line-height)-/);
     expect(theme["tracking-snug"]).toBe("-0.011em");
-    expect(theme["text-2xs"]).toBe("0.625rem");
+    // ICR-247: the 11px step replaces every arbitrary text-[11px]. No
+    // --text-2xs--line-height: text-[11px] sets none, so line height stays
+    // inherited and the swapped sites keep their pixels.
+    expect(theme["text-2xs"]).toBe("0.6875rem");
+    expect(theme["text-2xs--line-height"]).toBeUndefined();
     expect(theme["leading-tighter"]).toBe("1.1");
     // Ruling 2026-12-09 (ICR-240): keep the Tailwind defaults so no heading
     // changes size; the design values are a recorded deviation (§8).

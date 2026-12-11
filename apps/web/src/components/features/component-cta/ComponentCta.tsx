@@ -1,5 +1,5 @@
 import type { SectionView } from "@lib/content/types";
-import { Typography } from "@src/components/ui/typography";
+import { Typography } from "@idcr/ui";
 import { Link } from "@src/i18n/routing";
 
 interface ComponentCtaProps {

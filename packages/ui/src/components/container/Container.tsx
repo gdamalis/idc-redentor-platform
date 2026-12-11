@@ -1,5 +1,6 @@
-import { cn } from "@idcr/ui";
 import type { HTMLProps } from "react";
+
+import { cn } from "../../cn";
 
 const sizeMap = {
   sm: "max-w-3xl", // 768px - centered text
