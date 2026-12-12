@@ -66,7 +66,7 @@ function Fixture({
       </button>
       <Dialog>
         <DialogTrigger>Open dialog</DialogTrigger>
-        <DialogContent>
+        <DialogContent closeLabel="Close">
           <DialogTitle>Edit</DialogTitle>
           <DialogDescription>Fields</DialogDescription>
           {nested === "select" ? (
