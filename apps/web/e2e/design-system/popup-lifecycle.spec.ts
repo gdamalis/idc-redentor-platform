@@ -71,3 +71,26 @@ test("Select closes cleanly after picking an option", async ({ page }) => {
   await expect(page.getByRole("listbox")).toBeHidden();
   await expectPageInteractive(page, '[data-catalog-open="select"]');
 });
+
+test("Select inside a Dialog closes on its own", async ({ page }) => {
+  await openCatalog(page, "light");
+  const dialogTrigger = '[data-catalog-open="dialog"]';
+  await page.locator(dialogTrigger).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  const select = page.locator('[data-catalog-open="dialog-select"]');
+  await select.click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+
+  // First Escape closes only the listbox: the Dialog stays open and focus returns to the Select.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(select).toBeFocused();
+
+  // Second Escape closes the Dialog and leaves the page clickable.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await page.evaluate(() => document.body.style.pointerEvents)).toBe("");
+  await expectPageInteractive(page, dialogTrigger);
+});
