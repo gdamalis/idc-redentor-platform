@@ -710,6 +710,11 @@ runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, f
   threshold 0.05, zero differing pixels);
 - an axe scan (WCAG 2.0/2.1/2.2 A and AA tags) of the page and of every open overlay, failing on
   any serious or critical violation, with no rule disabled and nothing excluded;
+- a popup lifecycle test (`popup-lifecycle.spec.ts`): after a Select or DropdownMenu closes (mouse or
+  keyboard, Escape or picking an option) nothing stays `inert`, focus is back on the trigger and
+  another control can be clicked. The `inert` marking lives in `packages/ui/src/inert-outside.ts`,
+  whose ref callback returns a cleanup because Radix composes refs and React then never calls it
+  with `null`;
 - the production guard: the same build answers 200 normally and 404 with `VERCEL_ENV=production`.
 
 `pnpm build:local` ends with this check, and `.github/workflows/design-system.yml` runs it on pull
@@ -726,6 +731,9 @@ in the catalog.
 with the change. Never update baselines to make an unexpected diff go away, and never generate them
 outside the image: a baseline from another OS or browser build never matches. Both commands accept
 extra Playwright arguments, for example `pnpm design-system:check --grep badge`.
+
+**Dark badge baselines.** A badge colour mistake between `muted` and `secondary` shows in light
+only: in dark those two tokens are the same colour, so their dark screenshots match by design.
 
 **Limits.** Hover is not shown (it has no static form); keyboard focus is shown on one button. The
 tooltip is opened by hover in the tests. Animations are off in the tests (`reducedMotion` plus

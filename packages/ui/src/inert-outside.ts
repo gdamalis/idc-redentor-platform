@@ -20,34 +20,37 @@ function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null): void {
 export function useInertOutside<T extends HTMLElement>(
   forwardedRef: React.ForwardedRef<T>,
 ): React.RefCallback<T> {
-  const marked = React.useRef<HTMLElement[]>([]);
-  const frame = React.useRef(0);
+  // Keep the latest forwarded ref out of the callback's deps: an inline ref from the consumer would
+  // otherwise change the callback every render, and React would detach and re-attach it each time.
+  const forwarded = React.useRef(forwardedRef);
+  React.useLayoutEffect(() => {
+    forwarded.current = forwardedRef;
+  });
 
-  return React.useCallback(
-    (node: T | null) => {
-      assignRef(forwardedRef, node);
+  return React.useCallback((node: T | null) => {
+    assignRef(forwarded.current, node);
+    if (!node) return;
 
-      if (node) {
-        // Radix marks the background in an effect after mount; wait for it.
-        frame.current = requestAnimationFrame(() => {
-          for (const element of document.querySelectorAll<HTMLElement>(
-            "[data-aria-hidden]",
-          )) {
-            if (!element.inert) {
-              element.inert = true;
-              marked.current.push(element);
-            }
-          }
-        });
-        return;
+    // Radix marks the background in an effect after mount; wait for it.
+    const marked: HTMLElement[] = [];
+    const frame = requestAnimationFrame(() => {
+      for (const element of document.querySelectorAll<HTMLElement>(
+        "[data-aria-hidden]",
+      )) {
+        if (!element.inert) {
+          element.inert = true;
+          marked.push(element);
+        }
       }
+    });
 
-      cancelAnimationFrame(frame.current);
-      for (const element of marked.current) {
-        element.inert = false;
-      }
-      marked.current = [];
-    },
-    [forwardedRef],
-  );
+    // Return a cleanup instead of relying on a later `ref(null)` call: Radix composes refs and, once
+    // any of them returns a cleanup, React never calls this callback with `null` on unmount, so a
+    // null-branch cleanup would never run and the page would stay inert after the popup closed.
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const element of marked) element.inert = false;
+      assignRef(forwarded.current, null);
+    };
+  }, []);
 }

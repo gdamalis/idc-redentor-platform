@@ -109,12 +109,15 @@ async function waitFor(url, expectedStatus) {
   );
 }
 
+/** The last output of each server, shown when one fails to start. */
+const serverOutput = [];
+
 function startServer(webDir, port, extraEnv) {
   const env = { ...process.env };
   delete env.VERCEL_ENV;
   delete env.VERCEL_TARGET_ENV;
   Object.assign(env, extraEnv);
-  return spawn(
+  const server = spawn(
     process.execPath,
     [
       resolve(webDir, "node_modules/next/dist/bin/next"),
@@ -124,8 +127,15 @@ function startServer(webDir, port, extraEnv) {
       "-p",
       String(port),
     ],
-    { cwd: webDir, env, stdio: "ignore" },
+    { cwd: webDir, env, stdio: ["ignore", "pipe", "pipe"] },
   );
+  const remember = (chunk) => {
+    serverOutput.push(`[:${port}] ${chunk}`);
+    if (serverOutput.length > 40) serverOutput.shift();
+  };
+  server.stdout.on("data", remember);
+  server.stderr.on("data", remember);
+  return server;
 }
 
 async function main() {
@@ -162,10 +172,14 @@ async function main() {
     startServer(webDir, prodPort, { VERCEL_ENV: "production" }),
   ];
   const stop = () => servers.forEach((server) => server.kill("SIGTERM"));
-  process.on("SIGINT", () => {
-    stop();
-    process.exit(130);
-  });
+  // Stop the servers on any way out, not only on Ctrl-C, so none is left holding a port.
+  process.on("exit", stop);
+  for (const [signal, code] of [
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+  ]) {
+    process.on(signal, () => process.exit(code));
+  }
 
   let exitCode = 1;
   try {
@@ -192,6 +206,9 @@ async function main() {
     });
   } catch (error) {
     console.error(`design-system-check: ${error.message}`);
+    if (serverOutput.length > 0) {
+      console.error(`server output:\n${serverOutput.join("")}`);
+    }
   } finally {
     stop();
   }
