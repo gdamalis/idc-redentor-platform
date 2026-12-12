@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "@idcr/ui";
 import type { ActionResult } from "@src/service/types";
@@ -52,7 +52,11 @@ describe("useToastingAction", () => {
     render(<Harness action={action} />);
     await user.click(screen.getByRole("button", { name: "go" }));
     expect(await screen.findByText("Saved!")).toBeInTheDocument();
-    expect(screen.getByTestId("state")).toHaveTextContent('"ok":true');
+    // The toast is raised inside the action, before useActionState commits the
+    // result, so the state output lags the toast by a render.
+    await waitFor(() =>
+      expect(screen.getByTestId("state")).toHaveTextContent('"ok":true'),
+    );
   });
 
   it("raises a destructive toast when the success outcome says so", async () => {
