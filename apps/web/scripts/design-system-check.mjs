@@ -4,6 +4,7 @@
 // See docs/architecture/design-system.md (live catalog).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { createConnection } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,6 +81,18 @@ function hasDocker() {
   return spawnSync("docker", ["--version"], { stdio: "ignore" }).status === 0;
 }
 
+/** A stale server on the port would be tested instead of this build, so refuse to start. */
+function isPortInUse(port) {
+  return new Promise((done) => {
+    const socket = createConnection({ port, host: "127.0.0.1" });
+    socket.once("connect", () => {
+      socket.destroy();
+      done(true);
+    });
+    socket.once("error", () => done(false));
+  });
+}
+
 async function waitFor(url, expectedStatus) {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -137,6 +150,13 @@ async function main() {
   const prodPort = Number(
     process.env.DESIGN_SYSTEM_PROD_PORT ?? DEFAULT_PROD_PORT,
   );
+  for (const port of [appPort, prodPort]) {
+    if (await isPortInUse(port)) {
+      fail(
+        `port ${port} is already in use; stop the other server (or set DESIGN_SYSTEM_APP_PORT / DESIGN_SYSTEM_PROD_PORT)`,
+      );
+    }
+  }
   const servers = [
     startServer(webDir, appPort, {}),
     startServer(webDir, prodPort, { VERCEL_ENV: "production" }),
