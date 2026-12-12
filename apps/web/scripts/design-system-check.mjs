@@ -1,0 +1,169 @@
+// Runs the design-system catalog checks (screenshots, axe, production guard) in the pinned
+// Playwright Docker image, against `next start` servers built from the existing production build.
+// Usage (from apps/web): node scripts/design-system-check.mjs [--update-snapshots]
+// See docs/architecture/design-system.md (live catalog).
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const DEFAULT_APP_PORT = 3210;
+const DEFAULT_PROD_PORT = 3211;
+const READY_TIMEOUT_MS = 60_000;
+
+/** @param {string} version */
+export function playwrightImage(version) {
+  return `mcr.microsoft.com/playwright:v${version}-noble`;
+}
+
+/** The exact `@playwright/test` version pinned in the root package.json. */
+export function readRootPlaywrightVersion(repoRoot) {
+  const pkg = JSON.parse(
+    readFileSync(resolve(repoRoot, "package.json"), "utf8"),
+  );
+  return pkg.devDependencies["@playwright/test"];
+}
+
+/**
+ * @param {{ repoRoot: string, version: string, uid: number, gid: number, appPort: number,
+ *   prodPort: number, update: boolean, ci: boolean }} options
+ */
+export function buildDockerArgs(options) {
+  const { repoRoot, version, uid, gid, appPort, prodPort, update, ci } =
+    options;
+  return [
+    "run",
+    "--rm",
+    "--platform",
+    "linux/amd64",
+    "--ipc=host",
+    "--add-host=host.docker.internal:host-gateway",
+    "--user",
+    `${uid}:${gid}`,
+    "-e",
+    "HOME=/tmp",
+    ...(ci ? ["-e", "CI"] : []),
+    "-e",
+    `DESIGN_SYSTEM_BASE_URL=http://host.docker.internal:${appPort}`,
+    "-e",
+    `DESIGN_SYSTEM_PROD_BASE_URL=http://host.docker.internal:${prodPort}`,
+    "-v",
+    `${repoRoot}:${repoRoot}`,
+    "-w",
+    `${repoRoot}/apps/web`,
+    playwrightImage(version),
+    "node",
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "--config",
+    "playwright.design-system.config.ts",
+    ...(update ? ["--update-snapshots"] : []),
+  ];
+}
+
+function fail(message) {
+  console.error(`design-system-check: ${message}`);
+  process.exit(1);
+}
+
+function hasDocker() {
+  return spawnSync("docker", ["--version"], { stdio: "ignore" }).status === 0;
+}
+
+async function waitFor(url, expectedStatus) {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url, { redirect: "manual" });
+      if (response.status === expectedStatus) return;
+    } catch {
+      // server not up yet
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(
+    `${url} did not answer ${expectedStatus} within ${READY_TIMEOUT_MS / 1000}s`,
+  );
+}
+
+function startServer(webDir, port, extraEnv) {
+  const env = { ...process.env };
+  delete env.VERCEL_ENV;
+  delete env.VERCEL_TARGET_ENV;
+  Object.assign(env, extraEnv);
+  return spawn(
+    process.execPath,
+    [
+      resolve(webDir, "node_modules/next/dist/bin/next"),
+      "start",
+      "-H",
+      "0.0.0.0",
+      "-p",
+      String(port),
+    ],
+    { cwd: webDir, env, stdio: "ignore" },
+  );
+}
+
+async function main() {
+  const webDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const repoRoot = resolve(webDir, "../..");
+  const update = process.argv.includes("--update-snapshots");
+
+  if (!existsSync(resolve(webDir, ".next/BUILD_ID"))) {
+    fail(
+      "no production build found. Build first: pnpm --filter @idcr/web build",
+    );
+  }
+  if (!hasDocker()) {
+    fail(
+      "docker is not on PATH. Install Docker; see docs/architecture/design-system.md",
+    );
+  }
+
+  const appPort = Number(
+    process.env.DESIGN_SYSTEM_APP_PORT ?? DEFAULT_APP_PORT,
+  );
+  const prodPort = Number(
+    process.env.DESIGN_SYSTEM_PROD_PORT ?? DEFAULT_PROD_PORT,
+  );
+  const servers = [
+    startServer(webDir, appPort, {}),
+    startServer(webDir, prodPort, { VERCEL_ENV: "production" }),
+  ];
+  const stop = () => servers.forEach((server) => server.kill("SIGTERM"));
+  process.on("SIGINT", () => {
+    stop();
+    process.exit(130);
+  });
+
+  let exitCode = 1;
+  try {
+    await waitFor(`http://localhost:${appPort}/design-system`, 200);
+    await waitFor(`http://localhost:${prodPort}/design-system`, 404);
+    const args = buildDockerArgs({
+      repoRoot,
+      version: readRootPlaywrightVersion(repoRoot),
+      uid: process.getuid?.() ?? 1000,
+      gid: process.getgid?.() ?? 1000,
+      appPort,
+      prodPort,
+      update,
+      ci: Boolean(process.env.CI),
+    });
+    exitCode = await new Promise((done) => {
+      spawn("docker", args, { stdio: "inherit" }).on("exit", (code) =>
+        done(code ?? 1),
+      );
+    });
+  } catch (error) {
+    console.error(`design-system-check: ${error.message}`);
+  } finally {
+    stop();
+  }
+  process.exit(exitCode);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await main();
+}
