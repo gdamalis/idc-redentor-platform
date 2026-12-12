@@ -130,6 +130,16 @@ that `main`'s total plus 24, and the load pass count is 6 times the new total.
   number of triggers, and that a test fails when the page draws a different number of triggers than
   declared. The "one viewport screenshot per open overlay state" bullet stays as is.
 
+## Preserves behaviour
+
+No shipped behaviour changes. The defect is a load-dependent timeout inside the test suite, and the fix
+restructures the e2e tests (one test per overlay state) and the fixtures (wait for the avatar images
+before the screenshot). The registry gains an `overlay.states` declaration that only the tests read;
+the catalog page does not render from it, so its output is identical. A test that passes on the base
+code is therefore expected. The change is proven by other evidence: the guard mutation (16 failed,
+Expected 2 Received 3, `/tmp/yoke-1000/ICR-257-guard.log`) and the AC3 load run (1368 passed, against
+6 failed on the old structure, 11 of 192).
+
 ## Production steps
 
 ### At release time
