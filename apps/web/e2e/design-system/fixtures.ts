@@ -6,6 +6,19 @@ import {
 
 export const sections: readonly CatalogSection[] = CATALOG_SECTIONS;
 export const overlaySections = sections.filter((s) => s.overlay);
+
+export interface OverlayState {
+  readonly section: CatalogSection;
+  readonly index: number;
+}
+/** One entry per overlay state, so each state is its own test with its own time budget. */
+export const overlayStates: readonly OverlayState[] = overlaySections.flatMap(
+  (section) =>
+    Array.from({ length: section.overlay?.states ?? 1 }, (_, index) => ({
+      section,
+      index,
+    })),
+);
 export const themes = ["light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 
@@ -65,6 +78,12 @@ export async function openOverlay(
   await settle(page);
 }
 
-export async function overlayCount(page: Page, id: string): Promise<number> {
-  return overlayTriggers(page, id).count();
+/** Fails when the page draws a different number of triggers than the registry declares. */
+export async function expectDeclaredStates(
+  page: Page,
+  section: CatalogSection,
+): Promise<void> {
+  await expect(overlayTriggers(page, section.id)).toHaveCount(
+    section.overlay?.states ?? 1,
+  );
 }

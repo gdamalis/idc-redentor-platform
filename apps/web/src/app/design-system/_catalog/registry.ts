@@ -12,6 +12,12 @@ export interface CatalogSection {
   readonly exports: readonly string[];
   /** Present when the section has an overlay the tests open through `[data-catalog-open="<id>"]`. */
   readonly overlay?: {
+    /**
+     * How many `[data-catalog-open]` triggers the section has (default 1); each is one overlay
+     * state. The e2e suite runs one test per state, so a test's time never grows with the count,
+     * and fails when the page draws a different number.
+     */
+    readonly states?: number;
     readonly role:
       | "dialog"
       | "alertdialog"
@@ -74,7 +80,7 @@ export const CATALOG_SECTIONS = [
     id: "confirm-dialog",
     title: "Confirm dialog",
     exports: ["ConfirmDialog"],
-    overlay: { role: "dialog" },
+    overlay: { role: "dialog", states: 3 },
   },
   {
     id: "dropdown-menu",
@@ -197,7 +203,7 @@ export const CATALOG_SECTIONS = [
       "useToast",
       "toast",
     ],
-    overlay: { role: "status" },
+    overlay: { role: "status", states: 2 },
   },
   { id: "theme-toggle", title: "Theme toggle", exports: ["ThemeToggle"] },
 ] as const satisfies readonly CatalogSection[];
