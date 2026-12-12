@@ -74,7 +74,7 @@ export const CATALOG_SECTIONS = [
     id: "confirm-dialog",
     title: "Confirm dialog",
     exports: ["ConfirmDialog"],
-    overlay: { role: "alertdialog" },
+    overlay: { role: "dialog" },
   },
   {
     id: "dropdown-menu",

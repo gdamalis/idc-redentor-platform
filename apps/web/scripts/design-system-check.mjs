@@ -1,6 +1,6 @@
 // Runs the design-system catalog checks (screenshots, axe, production guard) in the pinned
 // Playwright Docker image, against `next start` servers built from the existing production build.
-// Usage (from apps/web): node scripts/design-system-check.mjs [--update-snapshots]
+// Usage (from apps/web): node scripts/design-system-check.mjs [--update-snapshots] [playwright args]
 // See docs/architecture/design-system.md (live catalog).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -26,11 +26,20 @@ export function readRootPlaywrightVersion(repoRoot) {
 
 /**
  * @param {{ repoRoot: string, version: string, uid: number, gid: number, appPort: number,
- *   prodPort: number, update: boolean, ci: boolean }} options
+ *   prodPort: number, update: boolean, ci: boolean, extraArgs?: string[] }} options
  */
 export function buildDockerArgs(options) {
-  const { repoRoot, version, uid, gid, appPort, prodPort, update, ci } =
-    options;
+  const {
+    repoRoot,
+    version,
+    uid,
+    gid,
+    appPort,
+    prodPort,
+    update,
+    ci,
+    extraArgs = [],
+  } = options;
   return [
     "run",
     "--rm",
@@ -58,6 +67,7 @@ export function buildDockerArgs(options) {
     "--config",
     "playwright.design-system.config.ts",
     ...(update ? ["--update-snapshots"] : []),
+    ...extraArgs,
   ];
 }
 
@@ -150,6 +160,10 @@ async function main() {
       prodPort,
       update,
       ci: Boolean(process.env.CI),
+      // e.g. a spec file or `--grep`, to run a subset.
+      extraArgs: process.argv
+        .slice(2)
+        .filter((arg) => arg !== "--update-snapshots"),
     });
     exitCode = await new Promise((done) => {
       spawn("docker", args, { stdio: "inherit" }).on("exit", (code) =>

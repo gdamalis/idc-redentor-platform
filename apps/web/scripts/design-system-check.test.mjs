@@ -79,6 +79,14 @@ describe("buildDockerArgs", () => {
     );
   });
 
+  it("appends extra Playwright arguments last", () => {
+    const withExtra = buildDockerArgs({
+      ...options,
+      extraArgs: ["--grep", "badge"],
+    });
+    expect(withExtra.slice(-2)).toEqual(["--grep", "badge"]);
+  });
+
   it("forwards CI only when set", () => {
     expect(args).not.toContain("CI");
     expect(buildDockerArgs({ ...options, ci: true })).toContain("CI");

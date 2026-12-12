@@ -31,6 +31,19 @@ describe("Toast + Toaster", () => {
     expectTokensInBothThemes(cls);
   });
 
+  it("keeps the destructive description at full opacity so it meets 4.5:1 on the destructive background", async () => {
+    render(<Toaster />);
+    act(() => {
+      toast({
+        title: "Failed",
+        description: "Try again",
+        variant: "destructive",
+      });
+    });
+    const description = await screen.findByText("Try again");
+    expect(description.className).toContain("group-[.destructive]:opacity-100");
+  });
+
   it("styles the destructive variant with destructive tokens", async () => {
     render(<Toaster />);
     act(() => {

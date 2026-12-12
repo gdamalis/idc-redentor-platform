@@ -16,6 +16,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // A flaky screenshot is a bug to fix, not to retry.
   retries: 0,
+  // Strict on purpose: Playwright's default colour threshold (0.2) lets a one-token colour change pass, and 0 is noisier than the renderer allows.
+  expect: { toHaveScreenshot: { threshold: 0.05, maxDiffPixels: 0 } },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.DESIGN_SYSTEM_BASE_URL ?? "http://localhost:3210",
