@@ -1,7 +1,13 @@
 import * as ui from "@idcr/ui";
 import * as theme from "@idcr/ui/theme";
 import { describe, expect, it } from "vitest";
-import { CATALOG_SECTIONS, NON_VISUAL_EXPORTS } from "./registry";
+import {
+  CATALOG_SECTIONS as SECTIONS,
+  NON_VISUAL_EXPORTS,
+  type CatalogSection,
+} from "./registry";
+
+const CATALOG_SECTIONS: readonly CatalogSection[] = SECTIONS;
 
 const runtimeExports = [...Object.keys(ui), ...Object.keys(theme)].sort();
 const sectionExports = CATALOG_SECTIONS.flatMap((s) => [...s.exports]);

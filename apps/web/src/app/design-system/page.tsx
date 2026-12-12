@@ -1,3 +1,5 @@
+import { Catalog } from "./_catalog/Catalog";
+
 export default function DesignSystemPage() {
-  return <h1>Design system</h1>;
+  return <Catalog />;
 }
