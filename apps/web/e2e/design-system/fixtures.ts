@@ -52,6 +52,19 @@ export async function settle(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Radix Avatar mounts its <img> only after an off-screen Image has loaded, so `settle` cannot see
+ * it: under load the screenshot caught the fallback instead of the picture. Sections that draw
+ * such images list how many here, and the section test waits for them.
+ */
+const asyncImages: Readonly<Record<string, number>> = { avatar: 3 };
+
+export async function expectAsyncImages(page: Page, id: string): Promise<void> {
+  const count = asyncImages[id];
+  if (count === undefined) return;
+  await expect(sectionLocator(page, id).locator("img")).toHaveCount(count);
+}
+
 export function sectionLocator(page: Page, id: string): Locator {
   return page.locator(`[data-catalog-section="${id}"]`);
 }

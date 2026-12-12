@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  expectAsyncImages,
   openCatalog,
   expectDeclaredStates,
   openOverlay,
@@ -18,6 +19,7 @@ for (const theme of themes) {
         await openCatalog(page, theme);
         const locator = sectionLocator(page, section.id);
         await expect(locator).toBeVisible();
+        await expectAsyncImages(page, section.id);
         await expect(locator).toHaveScreenshot(`${theme}-${section.id}.png`);
       });
     }
