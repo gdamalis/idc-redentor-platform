@@ -14,7 +14,9 @@
     "e2e": "turbo run e2e",
     "predica:smoke": "node .claude/scripts/predica/__smoke__.mjs",
     "test:local": "turbo run test && bash .github/scripts/assert-review-posted.test.sh && pnpm predica:smoke",
-    "build:local": "turbo run build && pnpm --filter @idcr/admin verify:trace",
+    "design-system:check": "pnpm --filter @idcr/web design-system:check",
+    "design-system:update": "pnpm --filter @idcr/web design-system:update",
+    "build:local": "turbo run build && pnpm --filter @idcr/admin verify:trace && pnpm design-system:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

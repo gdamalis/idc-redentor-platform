@@ -1,0 +1,59 @@
+name: design-system
+
+# Screenshot and accessibility checks of the live design-system catalog (/design-system in
+# @idcr/web) against a local production build, in light and dark, at desktop and mobile widths.
+# The browser runs in the pinned Playwright Docker image (the same one `pnpm design-system:check`
+# uses on a workstation), so baselines are identical everywhere. No sign-in, no secrets.
+#
+# Path-scoped like trace-guard.yml: a production build plus an image pull does not belong on
+# doc-only PRs. Scope = the web app, the shared UI package, and the dependency graph.
+# Failure reading and baseline updates: docs/architecture/design-system.md (live catalog).
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - ".github/workflows/design-system.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  design-system:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build @idcr/web
+        run: pnpm --filter @idcr/web build
+
+      - name: Run the catalog screenshot and accessibility checks
+        run: pnpm design-system:check
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-system-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

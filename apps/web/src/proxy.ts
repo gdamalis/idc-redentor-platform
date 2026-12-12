@@ -55,6 +55,7 @@ export const config = {
   matcher: [
     // `monitoring` is the Sentry tunnelRoute (next.config.ts) — it must never be
     // locale-rewritten, or all browser-side error reporting silently 404s.
-    "/((?!_next|_vercel|api|trpc|monitoring).*)",
+    // `design-system` is the internal live catalog (app/design-system): it has no locale.
+    "/((?!_next|_vercel|api|trpc|monitoring|design-system).*)",
   ],
 };

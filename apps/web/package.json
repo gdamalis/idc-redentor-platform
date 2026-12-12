@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --pass-with-no-tests",
+    "design-system:check": "node scripts/design-system-check.mjs",
+    "design-system:update": "node scripts/design-system-check.mjs --update-snapshots",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "bundle:stats": "node scripts/bundle-stats.mjs",
@@ -46,9 +48,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/eslintrc": "^3.3.1",
     "@idcr/config": "workspace:*",
-    "@playwright/test": "^1.61.0",
+    "@playwright/test": "1.61.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",

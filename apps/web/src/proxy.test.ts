@@ -19,7 +19,7 @@ vi.mock("./lib/draft-headers", () => ({
   applyDraftResponseHeaders: applyDraftResponseHeadersMock,
 }));
 
-import { isSafeAssetPath, proxy } from "./proxy";
+import { config, isSafeAssetPath, proxy } from "./proxy";
 
 const makeRequest = (path: string, method = "GET") =>
   new NextRequest(`http://localhost:3000${path}`, { method });
@@ -93,6 +93,25 @@ describe("proxy", () => {
         intlResponse,
       );
       expect(response).toBe(intlResponse);
+    },
+  );
+});
+
+describe("proxy matcher", () => {
+  // Next.js anchors the matcher source to the whole path.
+  const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+  it.each(["/design-system", "/design-system/x"])(
+    "skips the locale-less catalog route %s",
+    (path) => {
+      expect(matcher.test(path)).toBe(false);
+    },
+  );
+
+  it.each(["/", "/es-AR", "/es-AR/blog", "/es-AR/design-system"])(
+    "still matches application route %s",
+    (path) => {
+      expect(matcher.test(path)).toBe(true);
     },
   );
 });

@@ -3,9 +3,16 @@
 > **Purpose:** What the ICR-18 design system is, where it lives, the token contract every consumer
 > must satisfy, and the binding `@idcr/ui` migration path the follow-up code ticket implements
 > against. Written at the close of ICR-18 (2026-07-27), which produced the artifacts and this spec
-> but changed **no production code** — see §7 for what still needs to be built.
+> but changed **no production code** — see §7 for what still needs to be built. Since ICR-251 the
+> live, tested reference is the catalog page at `/design-system` (§10); the HTML artifacts below are
+> historical.
 
 ## 1. What this is
+
+> **Historical (ICR-251).** The static HTML artifacts described in this section are kept for
+> reference and are no longer maintained. The living reference is the `/design-system` page in
+> `apps/web` (§10), which renders the real `@idcr/ui` components and is covered by screenshot and
+> accessibility tests.
 
 The shared design system for both IDC Redentor products — the public website (`apps/web`) and the
 Ministry Admin Panel (`apps/admin`). Artifacts (foundations, primitives, screens) are **hand-authored**
@@ -669,13 +676,79 @@ ticket should match that shipped convention:
 - `roles.*`
 - ~~`auth.*`~~ — already shipped flat (ICR-127); nothing left to add here.
 
+## 10. Live catalog and visual tests (ICR-251)
+
+`apps/web` serves a catalog of every `@idcr/ui` export at **`/design-system`**: each primitive in its
+variants and states, in light and dark. It is the reference to look at, and it is tested, so a
+change to a primitive that alters how it looks fails CI until the new look is accepted on purpose.
+
+**Where it is.** Preview deployments and staging: `<host>/design-system`. Local: run `pnpm dev` and
+open `http://localhost:3000/design-system`. **Production answers 404** (`VERCEL_ENV` or
+`VERCEL_TARGET_ENV` is `production`; staging reports `VERCEL_ENV=preview`, so it shows the catalog).
+The guard is `isDesignSystemCatalogEnabled()` in `apps/web/src/app/design-system/catalog-enabled.ts`,
+called by the route layout at request time (`dynamic = "force-dynamic"`, so a build cannot freeze the
+answer). `src/proxy.ts` excludes `design-system` from the locale matcher, because the page has no
+locale and English-only copy. After a production deploy, open `/design-system` once and confirm 404.
+
+**How it is built.** `apps/web/src/app/design-system/_catalog/registry.ts` lists the sections
+(`CATALOG_SECTIONS`) and the runtime exports with nothing to draw (`NON_VISUAL_EXPORTS`).
+`registry.test.ts` fails when `@idcr/ui` or `@idcr/ui/theme` gains or loses an export that the
+registry does not account for, so a new primitive cannot ship without a section. `Catalog.tsx` maps
+every section id to a renderer; a missing one fails type-check. Overlays (select, dialogs, menus,
+tooltip, toast) render a trigger marked `data-catalog-open="<section id>"`; the tests open them.
+
+**The check.** `pnpm design-system:check` (needs Docker and a prior `pnpm --filter @idcr/web build`)
+starts two `next start` servers from that build (one normal, one with `VERCEL_ENV=production`) and
+runs `apps/web/e2e/design-system/` in the pinned `mcr.microsoft.com/playwright:v<version>-noble`
+image, forced to `linux/amd64` so every machine renders with the same Chromium. The tag comes from
+the root `@playwright/test` pin in code, and a unit test keeps `@idcr/web` on the same version. It
+runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, for each theme:
+
+- one element screenshot per section, one viewport screenshot per open overlay state, and one
+  keyboard-focus screenshot, compared against the baselines in
+  `apps/web/e2e/design-system/__screenshots__/<project>/` (the comparison is strict: colour
+  threshold 0.05, zero differing pixels);
+- an axe scan (WCAG 2.0/2.1/2.2 A and AA tags) of the page and of every open overlay, failing on
+  any serious or critical violation, with no rule disabled and nothing excluded;
+- a popup lifecycle test (`popup-lifecycle.spec.ts`): after a Select or DropdownMenu closes (mouse or
+  keyboard, Escape or picking an option) nothing stays `inert`, focus is back on the trigger and
+  another control can be clicked. The `inert` marking lives in `packages/ui/src/inert-outside.ts`,
+  whose ref callback returns a cleanup because Radix composes refs and React then never calls it
+  with `null`;
+- the production guard: the same build answers 200 normally and 404 with `VERCEL_ENV=production`.
+
+`pnpm build:local` ends with this check, and `.github/workflows/design-system.yml` runs it on pull
+requests that touch `apps/web`, `packages` or the dependency files.
+
+**Reading a failure.** The Playwright report is `apps/web/playwright-report` (CI uploads it as the
+`design-system-report` artifact; open it with `pnpm exec playwright show-report` from `apps/web`).
+For a screenshot failure it shows the expected, actual and diff images side by side. A violation is
+printed with the rule id, impact and the failing selectors. Fix an axe finding in the primitive, not
+in the catalog.
+
+**Updating baselines.** When a visual change is intended, run `pnpm design-system:update` (it passes
+`--update-snapshots` inside the same image), look at the changed PNGs in the diff, and commit them
+with the change. Never update baselines to make an unexpected diff go away, and never generate them
+outside the image: a baseline from another OS or browser build never matches. Both commands accept
+extra Playwright arguments, for example `pnpm design-system:check --grep badge`.
+
+**Dark badge baselines.** A badge colour mistake between `muted` and `secondary` shows in light
+only: in dark those two tokens are the same colour, so their dark screenshots match by design.
+
+**Limits.** Hover is not shown (it has no static form); keyboard focus is shown on one button. The
+tooltip is opened by hover in the tests. Animations are off in the tests (`reducedMotion` plus
+Playwright's screenshot defaults).
+
 ## See also
 
 - `tasks/specs/ICR-18-design-system-website-admin.md` — the full spec (requirements, edge cases,
   testing strategy) this doc summarizes.
 - `tasks/specs/ICR-18-design-system-website-admin.plan.md` — the checkpoint-by-checkpoint
   implementation plan.
-- `tasks/specs/design-system/README.md` — the artifact bundle's own README (upload procedure, hand-authored vs. auto-synced distinction).
+- `tasks/specs/ICR-251-live-design-system-catalog-page.md` — the spec of the live catalog (§10).
+- `apps/web/src/app/design-system/` and `apps/web/e2e/design-system/` — the catalog route and its
+  Playwright suite; `.github/workflows/design-system.yml` — the CI job.
+- `tasks/specs/design-system/README.md` — the (historical) artifact bundle's own README (upload procedure, hand-authored vs. auto-synced distinction).
 - `docs/architecture/monorepo-packages.md` — `@idcr/ui`'s raw-source/no-build posture, the `@source`
   scanner mechanics (§8), and why there's no Tailwind JS preset (§4).
 - `docs/architecture/code-patterns-and-conventions.md` — the folder+barrel convention and the

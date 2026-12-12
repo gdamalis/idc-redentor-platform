@@ -181,14 +181,28 @@ describe("web design-system convergence & dark mode invariants (ICR-37)", () => 
       path.join(SRC_DIR, "app/global-error.tsx"),
       "utf8",
     );
+    const designSystemLayoutSource = readFileSync(
+      path.join(SRC_DIR, "app/design-system/layout.tsx"),
+      "utf8",
+    );
 
-    for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
+    for (const source of [
+      layoutSource,
+      notFoundSource,
+      globalErrorSource,
+      designSystemLayoutSource,
+    ]) {
       expect(source).toContain('from "@idcr/ui/theme"');
       expect(source).not.toContain("next-themes");
       expect(source).not.toContain("enableSystem");
     }
 
-    for (const source of [layoutSource, notFoundSource, globalErrorSource]) {
+    for (const source of [
+      layoutSource,
+      notFoundSource,
+      globalErrorSource,
+      designSystemLayoutSource,
+    ]) {
       expect(source).not.toContain("Nunito_Sans");
       expect(source).not.toContain("next/font");
       expect(source).toContain('from "@idcr/ui/fonts"');
