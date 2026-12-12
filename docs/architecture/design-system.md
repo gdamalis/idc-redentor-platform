@@ -574,6 +574,18 @@ contained deprecation.
   `sonner`, and orphaned `@radix-ui/react-slot` in `ICR-37`; `@radix-ui/react-toast` and
   `class-variance-authority` in `ICR-247`, when `Toast` moved into `@idcr/ui`). `@idcr/ui` is now the
   only package that declares `@radix-ui/react-toast`.
+- **Every Radix overlay resolves to one `@radix-ui/react-dismissable-layer` and one
+  `@radix-ui/react-focus-scope` (ICR-256).** Each installed copy of those packages keeps its own
+  module-level stack of open layers (which one answers Escape and outside clicks, who restores
+  `body { pointer-events }`, which focus trap is active). With two copies, a Select or menu opened
+  inside a Dialog is on top in its own stack and the Dialog is on top in its own, so one Escape closes
+  both and the body keeps `pointer-events: none`. Dialog, DropdownMenu (through `react-menu`), Select,
+  Tooltip and Toast must therefore pin the same copy. To upgrade, bump those overlays together in
+  `packages/ui/package.json`, check `pnpm view <package>@<version> dependencies` for each, and run
+  `pnpm install`; a `pnpm.overrides` entry is the fallback if a second copy survives.
+  `packages/ui/src/radix-layers.lockfile.test.ts` reads `pnpm-lock.yaml` and fails, naming the
+  package and version, when a second copy appears or an overlay resolves to another one.
+  `nested-overlays.radix.test.tsx` proves the behaviour with real Radix.
 
 ## 7. Known defects for the code ticket
 
@@ -714,7 +726,9 @@ runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, f
   keyboard, Escape or picking an option) nothing stays `inert`, focus is back on the trigger and
   another control can be clicked. The `inert` marking lives in `packages/ui/src/inert-outside.ts`,
   whose ref callback returns a cleanup because Radix composes refs and React then never calls it
-  with `null`;
+  with `null`. It also covers a Select inside a Dialog (the catalog's "Edit profile" dialog): the
+  first Escape closes only the listbox, the second closes the Dialog, `body` pointer-events are
+  restored and the page is clickable;
 - the production guard: the same build answers 200 normally and 404 with `VERCEL_ENV=production`.
 
 `pnpm build:local` ends with this check, and `.github/workflows/design-system.yml` runs it on pull
