@@ -1,8 +1,17 @@
 # End-to-end tests (Playwright)
 
-This directory is intentionally empty of specs in Phase 1. The `qa-runner` agent authors
-`e2e/<area>/<slug>.spec.ts` per ticket on **heavy** QA depth, and tests run against the PR's
-**Vercel preview deployment** (`BASE_URL` env), never production.
+Two kinds of suites live here.
+
+**Per-ticket specs.** The `qa-runner` agent authors `e2e/<area>/<slug>.spec.ts` per ticket on
+**heavy** QA depth (`e2e/public`, `e2e/blog` and `e2e/api` hold none until a ticket adds them), and
+they run against the PR's **Vercel preview deployment** (`BASE_URL` env), never production.
+
+**Design-system suite (`e2e/design-system/`, ICR-251).** Screenshots, axe and the production guard
+for the live catalog at `/design-system`. It has its own config (`playwright.design-system.config.ts`),
+is excluded from `playwright.config.ts` (`pnpm e2e` never runs it, and never against a preview), and
+runs only through `pnpm design-system:check` / `pnpm design-system:update`, which start local servers
+from a production build and run Playwright inside the pinned Docker image. See
+`docs/architecture/design-system.md` §10.
 
 Project names (see `yoke.config.json` → `playwrightProjectMap`):
 

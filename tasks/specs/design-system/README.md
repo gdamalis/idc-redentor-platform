@@ -1,3 +1,7 @@
+> **Historical (ICR-251).** This bundle is superseded by the live catalog at `/design-system` in
+> `apps/web` (see `docs/architecture/design-system.md` §10). It is kept for reference and is not
+> maintained.
+
 # IDC Redentor · Design System — artifact bundle
 
 This directory is the **repo-tracked source** for the ICR-18 design system: static, self-contained
