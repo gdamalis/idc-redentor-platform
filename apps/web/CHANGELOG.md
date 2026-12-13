@@ -1,5 +1,11 @@
 # @idcr/web
 
+## 1.32.2
+
+### Patch Changes
+
+- 877681e: The design-system overlay checks run one test per overlay state, so they no longer time out under load.
+
 ## 1.32.1
 
 ### Patch Changes
