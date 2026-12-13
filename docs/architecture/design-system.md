@@ -708,6 +708,10 @@ locale and English-only copy. After a production deploy, open `/design-system` o
 registry does not account for, so a new primitive cannot ship without a section. `Catalog.tsx` maps
 every section id to a renderer; a missing one fails type-check. Overlays (select, dialogs, menus,
 tooltip, toast) render a trigger marked `data-catalog-open="<section id>"`; the tests open them.
+The registry declares how many triggers a section draws in `overlay.states` (default 1; the confirm dialog has 3, the toast 2). The specs run one test per declared state, titled
+`overlay <id> #<index>`, so each test keeps the same time budget however many states a section has.
+Each test first asserts that the page draws exactly `states` triggers, so adding a trigger without
+updating the registry (or the reverse) fails the check.
 
 **The check.** `pnpm design-system:check` (needs Docker and a prior `pnpm --filter @idcr/web build`)
 starts two `next start` servers from that build (one normal, one with `VERCEL_ENV=production`) and
