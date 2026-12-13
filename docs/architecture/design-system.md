@@ -725,7 +725,9 @@ runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, f
   `apps/web/e2e/design-system/__screenshots__/<project>/` (the comparison is strict: colour
   threshold 0.05, zero differing pixels);
 - an axe scan (WCAG 2.0/2.1/2.2 A and AA tags) of the whole page, and of every open overlay state
-  limited to the overlay's own element (`[role="<overlay role>"]`: the page behind it is the same
+  limited to the open overlay's own element (the registry's per-overlay `scope` selector, which
+  matches only that element and never a static one such as an inline Notice; the test asserts it
+  matches exactly one visible element before scanning it: the page behind it is the same
   as in the closed-page scan, and rescanning it per state timed out under load), failing on any
   serious or critical violation, with no rule disabled and nothing excluded;
 - a popup lifecycle test (`popup-lifecycle.spec.ts`): after a Select or DropdownMenu closes (mouse or

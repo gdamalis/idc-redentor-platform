@@ -74,6 +74,11 @@ export function overlayTriggers(page: Page, id: string): Locator {
   return page.locator(`[data-catalog-open="${id}"]`);
 }
 
+/** Exactly the open overlay's element: the registry's `scope`, never a static page element. */
+export function overlayScope(page: Page, section: CatalogSection): Locator {
+  return page.locator(section.overlay!.scope);
+}
+
 /** Opens the overlay behind trigger `index` of section `id` and waits for it to show. */
 export async function openOverlay(
   page: Page,
@@ -87,7 +92,8 @@ export async function openOverlay(
   } else {
     await trigger.click();
   }
-  await expect(page.getByRole(section.overlay!.role).first()).toBeVisible();
+  await expect(overlayScope(page, section)).toHaveCount(1);
+  await expect(overlayScope(page, section)).toBeVisible();
   await settle(page);
 }
 

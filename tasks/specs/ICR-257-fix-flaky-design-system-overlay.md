@@ -149,13 +149,13 @@ still ran axe over the whole long catalog page, the same scan "catalog page" alr
 unloaded, against about 1.5 s for the rest of the test). That scan is the part that grows most under
 CPU contention.
 
-Fix: the overlay axe tests scan only the open overlay, with `AxeBuilder.include('[role="<role>"]')`
-(role from the registry). No timeout, retry, `test.slow` or baseline changes. The test first expects
+Fix: the overlay axe tests scan only the open overlay, with `AxeBuilder.include(scope)`
+(`scope` is the overlay's own selector in the registry; ICR-261 replaced the first draft's role selector). No timeout, retry, `test.slow` or baseline changes. The test first expects
 that selector to be visible, because axe returns no violations for an include that matches nothing.
 
 Coverage each test keeps: `catalog page` (both themes, both projects) still scans the whole closed
 page with every rule and no exclusion; each `overlay <id> #<n>` test scans the open overlay's own
-subtree (dialog, listbox, menu, tooltip or status region) with every rule, in the open state, which
+subtree (dialog, listbox, menu, tooltip popper or the open toast) with every rule, in the open state, which
 is where the overlay-specific markup lives. Dropped: re-scanning the page content behind an open
 overlay, which is identical to the closed-page scan (Radix only marks it inert or `aria-hidden`).
 

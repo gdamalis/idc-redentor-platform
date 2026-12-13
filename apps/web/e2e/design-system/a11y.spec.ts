@@ -4,6 +4,7 @@ import {
   openCatalog,
   expectDeclaredStates,
   openOverlay,
+  overlayScope,
   overlayStates,
   themes,
 } from "./fixtures";
@@ -45,9 +46,11 @@ for (const theme of themes) {
         await openOverlay(page, section, index);
         // The catalog page is scanned whole by "catalog page". Scanning the long page again for each
         // open state cost more than 30 s under load, so scan only the open overlay's own element.
-        // axe passes an include that matches nothing, so first prove the scope exists.
-        const scope = `[role="${section.overlay!.role}"]`;
-        await expect(page.locator(scope).first()).toBeVisible();
+        // axe passes an include that matches nothing, so first prove the scope is exactly one
+        // visible element: the one scanned.
+        const scope = section.overlay!.scope;
+        await expect(overlayScope(page, section)).toHaveCount(1);
+        await expect(overlayScope(page, section)).toBeVisible();
         expect(await seriousViolations(page, scope)).toEqual([]);
       });
     }

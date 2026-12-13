@@ -26,14 +26,16 @@ ICR-257 (`7dd38ea`) is already on `main` (`apps/web/e2e/design-system/fixtures.t
 2. **"Each overlay accessibility test scans only the open overlay and first confirms that overlay
    is visible, so an empty scan cannot pass; the whole closed page is still scanned by the catalog
    page test in both themes and both screen sizes."** Proven by reading and by a mutation:
-   - In `a11y.spec.ts`, each `overlay <id> #<n>` test builds `scope = [role="<section.overlay.role>"]`,
-     runs `await expect(page.locator(scope).first()).toBeVisible()`, then
+   - In `a11y.spec.ts`, each `overlay <id> #<n>` test takes `scope = section.overlay.scope` (the registry's selector for
+     the open overlay's own element; toast is `[role="region"] li[data-state="open"]`, since the
+     `role="status"` nodes on the page are static Notices), asserts it matches exactly one visible
+     element (`toHaveCount(1)`, `toBeVisible()`), then
      `seriousViolations(page, scope)`, which calls `AxeBuilder.include(scope)`.
    - The `catalog page` test calls `seriousViolations(page)` with no scope (whole document, no rule
      disabled, nothing excluded), and `--list` shows it once per theme (light, dark) and per project
      (`ds-desktop`, `ds-mobile`).
    - **Guard proof (the visibility check bites):** temporarily change the scope to
-     `[role="icr-261-missing"]` and run `pnpm design-system:check --grep "overlay toast"`; every
+     `[role="icr-261-missing"]` (or leave the toast closed) and run `pnpm design-system:check --grep "overlay toast"`; every
      `a11y.spec.ts` toast test must fail on `toBeVisible` (element not found), not pass with an
      empty scan. Revert; never commit the mutation.
 3. **"No test timeout is raised, no retry or `test.slow` is added, and no screenshot baseline
