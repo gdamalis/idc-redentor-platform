@@ -26,6 +26,12 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   toast,
   Tooltip,
 } from "@idcr/ui";
@@ -49,6 +55,22 @@ export function DialogSection() {
               Make changes to the profile here. Save when you are done.
             </DialogDescription>
           </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="catalog-dialog-role">Role</Label>
+            <Select defaultValue="member">
+              <SelectTrigger
+                id="catalog-dialog-role"
+                data-catalog-open="dialog-select"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="member">Member</SelectItem>
+                <SelectItem value="editor">Editor</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>

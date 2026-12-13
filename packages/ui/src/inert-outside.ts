@@ -10,7 +10,8 @@ function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null): void {
 
 /**
  * Radix hides everything outside a modal popup (Select, DropdownMenu) with `aria-hidden`
- * (the `aria-hidden` package marks each element `data-aria-hidden`), but leaves it focusable.
+ * (its internal `@radix-ui/utils/aria-hidden` marks each element `data-aria-hidden`), but leaves it
+ * focusable.
  * Axe reports that as `aria-hidden-focus` (serious) because it only knows dialogs as modal.
  * Marking the same elements `inert` while the popup is open removes them from the tab order, which
  * matches what the focus trap already does, and restores them when the popup unmounts.
