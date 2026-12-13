@@ -37,7 +37,7 @@ ICR-257 (`7dd38ea`) is already on `main` (`apps/web/e2e/design-system/fixtures.t
      `a11y.spec.ts` toast test must fail on `toBeVisible` (element not found), not pass with an
      empty scan. Revert; never commit the mutation.
 3. **"No test timeout is raised, no retry or `test.slow` is added, and no screenshot baseline
-   changes."** `git diff origin/main...HEAD` adds no `timeout`, `setTimeout`, `test.slow` or
+   changes."** `git diff origin/main...HEAD -- '*.ts'` adds no `timeout`, `setTimeout`, `test.slow` or
    `retries`; `apps/web/playwright.design-system.config.ts` is unchanged (`retries: 0` stays);
    `git diff --stat origin/main...HEAD -- '*.png'` is empty.
 4. **"Under artificial load (64 `yes > /dev/null` loops, `pnpm design-system:check --workers=16

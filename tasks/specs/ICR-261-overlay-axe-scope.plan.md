@@ -20,7 +20,7 @@ Spec: `tasks/specs/ICR-261-overlay-axe-scope.md`. Worktree `.claude/worktrees/IC
   - `git show --stat HEAD` lists only those four files.
   - `git diff origin/main...HEAD -- '*.png'` is empty;
     `git diff origin/main...HEAD -- apps/web/playwright.design-system.config.ts` is empty;
-    `git diff origin/main...HEAD | grep -nE '^\+.*(timeout|setTimeout|test\.slow|retries)'` prints
+    `git diff origin/main...HEAD -- '*.ts' | grep -nE '^\+.*(timeout|setTimeout|test\.slow|retries)'` prints
     nothing.
   - From `apps/web`: `node node_modules/@playwright/test/cli.js test --config
 playwright.design-system.config.ts --list` prints `Total: 230 tests in 4 files`, with
