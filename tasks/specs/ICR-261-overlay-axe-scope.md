@@ -34,10 +34,14 @@ ICR-257 (`7dd38ea`) is already on `main` (`apps/web/e2e/design-system/fixtures.t
    - The `catalog page` test calls `seriousViolations(page)` with no scope (whole document, no rule
      disabled, nothing excluded), and `--list` shows it once per theme (light, dark) and per project
      (`ds-desktop`, `ds-mobile`).
-   - **Guard proof (the visibility check bites):** temporarily change the scope to
-     `[role="icr-261-missing"]` (or leave the toast closed) and run `pnpm design-system:check --grep "overlay toast"`; every
-     `a11y.spec.ts` toast test must fail on `toBeVisible` (element not found), not pass with an
-     empty scan. Revert; never commit the mutation.
+   - **Guard proof (the count and visibility checks bite):** temporarily change the toast entry's
+     `scope` in `apps/web/src/app/design-system/_catalog/registry.ts` to a selector that matches
+     nothing (for example `[role="region"] li[data-state="icr-261-missing"]`), or skip the
+     `openOverlay` call in the toast test so the toast stays closed, and run
+     `pnpm design-system:check --grep "overlay toast"`. Every `a11y.spec.ts` toast test must fail on
+     the `toHaveCount(1)` / `toBeVisible()` assertion on `overlayScope` (received 0), not pass with an
+     empty scan. Revert; never commit the mutation. Recorded run (round 2, skipping `openOverlay`):
+     all 8 toast a11y tests failed on `toHaveCount(1)`, expected 1, received 0.
 3. **"No test timeout is raised, no retry or `test.slow` is added, and no screenshot baseline
    changes."** `git diff origin/main...HEAD -- '*.ts'` adds no `timeout`, `setTimeout`, `test.slow` or
    `retries`; `apps/web/playwright.design-system.config.ts` is unchanged (`retries: 0` stays);
@@ -68,22 +72,39 @@ Record the exit code, the final summary line and `nproc` (16 on the workstation)
 
 ## 2. Files and tests
 
-All files come from `9f612de`; only the changeset file name changes (Assumption 2).
+The branch has two code commits. `a1ed7ba` is the cherry-pick of `9f612de` (four files, changeset
+renamed, Assumption 2). It scoped each overlay scan to `[role="<registry role>"]`; code review found
+that for the toast this matched the page's static `role="status"` Notices, so neither the visibility
+check nor the scan touched the open toast. `f348936` fixes that by giving every overlay in the
+registry an explicit `scope` selector that matches only its open element. Every file in
+`git diff --stat origin/main...HEAD`:
 
-| File                                                                            | Change                                                                                                                                                                                                     | How it fails on the old code                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web/e2e/design-system/a11y.spec.ts`                                       | `seriousViolations(page, scope?)` uses `AxeBuilder.include(scope)` when given a scope; each overlay test asserts `[role="<registry role>"]` is visible, then scans only it. `catalog page` test unchanged. | Old overlay tests run axe over the whole page per state; under the AC4 load the light-theme `confirm-dialog #2` and `toast #1` tests hit the 30 s limit inside `AxeBuilder.analyze` (post-merge run of `877681e`). |
-| `.changeset/icr-261-overlay-axe-scope.md` (from `icr-257-overlay-axe-scope.md`) | `"@idcr/web": patch`, text unchanged.                                                                                                                                                                      | n/a                                                                                                                                                                                                                |
-| `docs/architecture/design-system.md` §10                                        | The axe bullet says the page is scanned whole and each open overlay state only within its own element, and why.                                                                                            | n/a (doc)                                                                                                                                                                                                          |
-| `tasks/specs/ICR-257-fix-flaky-design-system-overlay.md`                        | Gains the "Post-merge repair (AC3 failed on 877681e)" section (Assumption 3).                                                                                                                              | n/a (doc)                                                                                                                                                                                                          |
+| File                                                                            | Change (commit)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | How it fails on the old code                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/e2e/design-system/a11y.spec.ts`                                       | `seriousViolations(page, scope?)` uses `AxeBuilder.include(scope)` when given a scope (`a1ed7ba`). Each overlay test takes `scope = section.overlay.scope`, asserts `overlayScope(page, section)` has count 1 and is visible, then scans that same selector (`f348936`). `catalog page` test unchanged.                                                                                                                                                                   | Old overlay tests run axe over the whole page per state; under the AC4 load the light-theme `confirm-dialog #2` and `toast #1` tests hit the 30 s limit inside `AxeBuilder.analyze` (post-merge run of `877681e`). With the `a1ed7ba` role selector, the toast scan covered static Notices, not the open toast. |
+| `apps/web/e2e/design-system/fixtures.ts`                                        | New `overlayScope(page, section)` returns `page.locator(section.overlay.scope)`; `openOverlay` now waits for `toHaveCount(1)` and `toBeVisible()` on it instead of the first element with the registry role (`f348936`).                                                                                                                                                                                                                                                  | Old `openOverlay` accepted any visible element with the role, including a static Notice, so a toast that never opened still passed the wait.                                                                                                                                                                    |
+| `apps/web/src/app/design-system/_catalog/registry.ts`                           | `CatalogSection.overlay` gains a required `scope: string` (doc comment: matches only the open overlay's own element). Values: select `[role="listbox"][data-state="open"]`; dialog and confirm-dialog `[role="dialog"][data-state="open"]`; dropdown-menu and action-menu `[role="menu"][data-state="open"]`; tooltip `[data-radix-popper-content-wrapper]:has([role="tooltip"])`; toast `[role="region"] li[data-state="open"]` (`f348936`). Read only by the e2e suite. | n/a (data; the type makes a missing `scope` a type error).                                                                                                                                                                                                                                                      |
+| `.changeset/icr-261-overlay-axe-scope.md` (from `icr-257-overlay-axe-scope.md`) | `"@idcr/web": patch`, text unchanged (`a1ed7ba`).                                                                                                                                                                                                                                                                                                                                                                                                                         | n/a                                                                                                                                                                                                                                                                                                             |
+| `docs/architecture/design-system.md` §10                                        | The axe bullet says the page is scanned whole and each open overlay state only within its own element via the registry's per-overlay `scope`, asserted to match exactly one visible element first (`a1ed7ba`, reworded in `f348936`).                                                                                                                                                                                                                                     | n/a (doc)                                                                                                                                                                                                                                                                                                       |
+| `tasks/specs/ICR-257-fix-flaky-design-system-overlay.md`                        | Gains the "Post-merge repair (AC3 failed on 877681e)" section (Assumption 3), updated in `f348936` to name the registry `scope`.                                                                                                                                                                                                                                                                                                                                          | n/a (doc)                                                                                                                                                                                                                                                                                                       |
+| `tasks/specs/ICR-261-overlay-axe-scope.md`, `.plan.md`                          | This spec and plan (`docs(ICR-261)` commits).                                                                                                                                                                                                                                                                                                                                                                                                                             | n/a (doc)                                                                                                                                                                                                                                                                                                       |
 
 The tests are the change; the red proof is behavioural:
 
 - **Red (old code):** the recorded post-merge failure of `877681e` (2 failed, both light-theme axe
   overlay tests, timeout inside `AxeBuilder.analyze`). Re-running the load on `main` is not
   required; it costs a full load run and only reproduces a recorded failure.
-- **Guard proof:** the missing-role mutation in AC2 fails on `toBeVisible`.
+- **Guard proof:** the toast `scope` mutation (or skipped `openOverlay`) in AC2 fails on the
+  `toHaveCount(1)` / `toBeVisible()` assertion.
 - **Green:** unloaded check 230/230; load command 1380 passed, 0 failed; `pnpm build:local` exit 0.
+
+### Recorded AC4 evidence (round 2, head `f348936`)
+
+- Load run 1: 1379 passed, 1 failed. The failure was `catalog.spec.ts`, dark theme,
+  `section label`, `ds-desktop`: the 5 s `toHaveScreenshot` stability timeout. It is not an axe or
+  overlay test and not a test this change touches; it is recorded, not hidden, and does not meet
+  AC4's "0 failed" on that run.
+- Load run 2 (same command, same head): 1380 passed, 0 failed. This is the run that meets AC4.
 
 `pnpm type-check`, `pnpm lint` and `pnpm test:local` stay green.
 
@@ -113,9 +134,10 @@ The tests are the change; the red proof is behavioural:
 
 ## Documents to update
 
-- `docs/architecture/design-system.md` §10: the axe bullet, as in `9f612de` (landed in Checkpoint 1).
+- `docs/architecture/design-system.md` §10: the axe bullet, as in `9f612de` (Checkpoint 1), reworded
+  for the registry `scope` (Checkpoint 2).
 - `tasks/specs/ICR-257-fix-flaky-design-system-overlay.md`: the "Post-merge repair" section, as in
-  `9f612de` (Checkpoint 1).
+  `9f612de` (Checkpoint 1), updated for the registry `scope` (Checkpoint 2).
 - Nothing else: no product doc or ADR describes the overlay axe scope.
 
 ## Production steps
@@ -130,5 +152,5 @@ None.
 
 ## Preserves behaviour
 
-No shipped behaviour changes: only the design-system e2e axe tests change scope; the catalog page and
-every app output stay identical.
+No shipped behaviour changes: only the design-system e2e axe tests change scope, and the registry's
+new `scope` field is read only by those tests; the catalog page and every app output stay identical.
