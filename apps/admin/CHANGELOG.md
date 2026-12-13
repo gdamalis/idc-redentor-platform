@@ -1,5 +1,13 @@
 # @idcr/admin
 
+## 0.7.2
+
+### Patch Changes
+
+- afe6742: Fix Escape in a select or menu inside a dialog closing the dialog and leaving the page unclickable: the Radix overlays in `@idcr/ui` now share one dismissable layer.
+- Updated dependencies [afe6742]
+  - @idcr/ui@0.6.2
+
 ## 0.7.1
 
 ### Patch Changes
