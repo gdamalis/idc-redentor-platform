@@ -140,6 +140,25 @@ code is therefore expected. The change is proven by other evidence: the guard mu
 Expected 2 Received 3, `/tmp/yoke-1000/ICR-257-guard.log`) and the AC3 load run (1368 passed, against
 6 failed on the old structure, 11 of 192).
 
+## Post-merge repair (AC3 failed on 877681e)
+
+The load run on the merged commit gave 2 failed of 1378: `a11y.spec.ts` light theme,
+`overlay confirm-dialog #2` and `overlay toast #1`, both `Test timeout of 30000ms exceeded` inside
+`AxeBuilder.analyze`. One test per state fixed the loop-over-triggers cost, but each overlay test
+still ran axe over the whole long catalog page, the same scan "catalog page" already does (3 to 4 s
+unloaded, against about 1.5 s for the rest of the test). That scan is the part that grows most under
+CPU contention.
+
+Fix: the overlay axe tests scan only the open overlay, with `AxeBuilder.include(scope)`
+(`scope` is the overlay's own selector in the registry; ICR-261 replaced the first draft's role selector). No timeout, retry, `test.slow` or baseline changes. The test first expects
+that selector to be visible, because axe returns no violations for an include that matches nothing.
+
+Coverage each test keeps: `catalog page` (both themes, both projects) still scans the whole closed
+page with every rule and no exclusion; each `overlay <id> #<n>` test scans the open overlay's own
+subtree (dialog, listbox, menu, tooltip popper or the open toast) with every rule, in the open state, which
+is where the overlay-specific markup lives. Dropped: re-scanning the page content behind an open
+overlay, which is identical to the closed-page scan (Radix only marks it inert or `aria-hidden`).
+
 ## Production steps
 
 ### At release time
