@@ -55,6 +55,13 @@ toast.
   - `pnpm type-check`, `pnpm lint`, `pnpm test:local`, `pnpm format:check` pass.
 - Commit: `fix(ICR-261): scope each overlay axe scan to the open overlay element`
 
+## Checkpoint 2b: merge reverted `origin/main` (`ab7c00b`) preserving the combined fix
+
+Yoke's revert-first `red-main` rule reverted `877681e` via PR #192 (`ab7c00b`) to lift the `red-main`
+hold on `ICR-257`. Merge `origin/main` (`ab7c00b`) with `-s ours` into this branch so PR #190
+cleanly re-lands `ICR-257`'s per-state overlay split (`catalog.spec.ts`, `fixtures.ts`,
+`registry.ts`, `tasks/specs/ICR-257-*`) together with `ICR-261`'s per-overlay `scope` fix.
+
 ## Checkpoint 3: lesson (canon rule 15)
 
 - Nothing learned as prose: the prevention is code (the visibility assertion before a scoped scan).
