@@ -1,5 +1,11 @@
 # @idcr/web
 
+## 1.32.3
+
+### Patch Changes
+
+- 142b22f: Scan only the open overlay in the design-system accessibility check so it stays inside its time budget under load.
+
 ## 1.32.2
 
 ### Patch Changes
