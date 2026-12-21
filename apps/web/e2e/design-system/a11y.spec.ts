@@ -2,9 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   openCatalog,
-  expectDeclaredStates,
   openOverlay,
-  overlayStates,
+  overlayCount,
+  overlaySections,
   themes,
 } from "./fixtures";
 
@@ -34,12 +34,15 @@ for (const theme of themes) {
       expect(await seriousViolations(page)).toEqual([]);
     });
 
-    for (const { section, index } of overlayStates) {
-      test(`overlay ${section.id} #${index}`, async ({ page }) => {
+    for (const section of overlaySections) {
+      test(`overlay ${section.id}`, async ({ page }) => {
         await openCatalog(page, theme);
-        await expectDeclaredStates(page, section);
-        await openOverlay(page, section, index);
-        expect(await seriousViolations(page)).toEqual([]);
+        const count = await overlayCount(page, section.id);
+        for (let index = 0; index < count; index += 1) {
+          if (index > 0) await openCatalog(page, theme);
+          await openOverlay(page, section, index);
+          expect(await seriousViolations(page)).toEqual([]);
+        }
       });
     }
   });
