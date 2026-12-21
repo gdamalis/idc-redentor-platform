@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import {
+  expectAsyncImages,
   openCatalog,
+  expectDeclaredStates,
   openOverlay,
-  overlayCount,
-  overlaySections,
+  overlayStates,
   sectionLocator,
   sections,
   themes,
@@ -18,23 +19,19 @@ for (const theme of themes) {
         await openCatalog(page, theme);
         const locator = sectionLocator(page, section.id);
         await expect(locator).toBeVisible();
+        await expectAsyncImages(page, section.id);
         await expect(locator).toHaveScreenshot(`${theme}-${section.id}.png`);
       });
     }
 
-    for (const section of overlaySections) {
-      test(`overlay ${section.id}`, async ({ page }) => {
+    for (const { section, index } of overlayStates) {
+      test(`overlay ${section.id} #${index}`, async ({ page }) => {
         await openCatalog(page, theme);
-        const count = await overlayCount(page, section.id);
-        expect(count).toBeGreaterThan(0);
-        for (let index = 0; index < count; index += 1) {
-          // One state per screenshot: a fresh page for every trigger.
-          if (index > 0) await openCatalog(page, theme);
-          await openOverlay(page, section, index);
-          await expect(page).toHaveScreenshot(
-            `${theme}-overlay-${section.id}-${index}.png`,
-          );
-        }
+        await expectDeclaredStates(page, section);
+        await openOverlay(page, section, index);
+        await expect(page).toHaveScreenshot(
+          `${theme}-overlay-${section.id}-${index}.png`,
+        );
       });
     }
 

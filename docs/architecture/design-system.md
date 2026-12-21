@@ -708,6 +708,10 @@ locale and English-only copy. After a production deploy, open `/design-system` o
 registry does not account for, so a new primitive cannot ship without a section. `Catalog.tsx` maps
 every section id to a renderer; a missing one fails type-check. Overlays (select, dialogs, menus,
 tooltip, toast) render a trigger marked `data-catalog-open="<section id>"`; the tests open them.
+The registry declares how many triggers a section draws in `overlay.states` (default 1; the confirm dialog has 3, the toast 2). The specs run one test per declared state, titled
+`overlay <id> #<index>`, so each test keeps the same time budget however many states a section has.
+Each test first asserts that the page draws exactly `states` triggers, so adding a trigger without
+updating the registry (or the reverse) fails the check.
 
 **The check.** `pnpm design-system:check` (needs Docker and a prior `pnpm --filter @idcr/web build`)
 starts two `next start` servers from that build (one normal, one with `VERCEL_ENV=production`) and
@@ -720,8 +724,12 @@ runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, f
   keyboard-focus screenshot, compared against the baselines in
   `apps/web/e2e/design-system/__screenshots__/<project>/` (the comparison is strict: colour
   threshold 0.05, zero differing pixels);
-- an axe scan (WCAG 2.0/2.1/2.2 A and AA tags) of the page and of every open overlay, failing on
-  any serious or critical violation, with no rule disabled and nothing excluded;
+- an axe scan (WCAG 2.0/2.1/2.2 A and AA tags) of the whole page, and of every open overlay state
+  limited to the open overlay's own element (the registry's per-overlay `scope` selector, which
+  matches only that element and never a static one such as an inline Notice; the test asserts it
+  matches exactly one visible element before scanning it: the page behind it is the same
+  as in the closed-page scan, and rescanning it per state timed out under load), failing on any
+  serious or critical violation, with no rule disabled and nothing excluded;
 - a popup lifecycle test (`popup-lifecycle.spec.ts`): after a Select or DropdownMenu closes (mouse or
   keyboard, Escape or picking an option) nothing stays `inert`, focus is back on the trigger and
   another control can be clicked. The `inert` marking lives in `packages/ui/src/inert-outside.ts`,

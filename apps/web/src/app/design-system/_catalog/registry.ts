@@ -12,6 +12,17 @@ export interface CatalogSection {
   readonly exports: readonly string[];
   /** Present when the section has an overlay the tests open through `[data-catalog-open="<id>"]`. */
   readonly overlay?: {
+    /**
+     * How many `[data-catalog-open]` triggers the section has (default 1); each is one overlay
+     * state. The e2e suite runs one test per state, so a test's time never grows with the count,
+     * and fails when the page draws a different number.
+     */
+    readonly states?: number;
+    /**
+     * CSS selector matching only the open overlay's own element (never a static element of the
+     * page, such as an inline Notice). The e2e suite waits for it, then scans exactly it with axe.
+     */
+    readonly scope: string;
     readonly role:
       | "dialog"
       | "alertdialog"
@@ -50,7 +61,7 @@ export const CATALOG_SECTIONS = [
       "SelectScrollUpButton",
       "SelectScrollDownButton",
     ],
-    overlay: { role: "listbox" },
+    overlay: { scope: '[role="listbox"][data-state="open"]', role: "listbox" },
   },
   { id: "field", title: "Field", exports: ["Field"] },
   {
@@ -68,13 +79,17 @@ export const CATALOG_SECTIONS = [
       "DialogTitle",
       "DialogDescription",
     ],
-    overlay: { role: "dialog" },
+    overlay: { scope: '[role="dialog"][data-state="open"]', role: "dialog" },
   },
   {
     id: "confirm-dialog",
     title: "Confirm dialog",
     exports: ["ConfirmDialog"],
-    overlay: { role: "dialog" },
+    overlay: {
+      scope: '[role="dialog"][data-state="open"]',
+      role: "dialog",
+      states: 3,
+    },
   },
   {
     id: "dropdown-menu",
@@ -96,13 +111,13 @@ export const CATALOG_SECTIONS = [
       "DropdownMenuSubTrigger",
       "DropdownMenuRadioGroup",
     ],
-    overlay: { role: "menu" },
+    overlay: { scope: '[role="menu"][data-state="open"]', role: "menu" },
   },
   {
     id: "action-menu",
     title: "Action menu",
     exports: ["ActionMenu"],
-    overlay: { role: "menu" },
+    overlay: { scope: '[role="menu"][data-state="open"]', role: "menu" },
   },
   {
     id: "card",
@@ -179,7 +194,10 @@ export const CATALOG_SECTIONS = [
     id: "tooltip",
     title: "Tooltip",
     exports: ["Tooltip", "TOOLTIP_CONTENT_CLASSES"],
-    overlay: { role: "tooltip" },
+    overlay: {
+      scope: '[data-radix-popper-content-wrapper]:has([role="tooltip"])',
+      role: "tooltip",
+    },
   },
   { id: "spinner", title: "Spinner", exports: ["Spinner"] },
   {
@@ -197,7 +215,11 @@ export const CATALOG_SECTIONS = [
       "useToast",
       "toast",
     ],
-    overlay: { role: "status" },
+    overlay: {
+      scope: '[role="region"] li[data-state="open"]',
+      role: "status",
+      states: 2,
+    },
   },
   { id: "theme-toggle", title: "Theme toggle", exports: ["ThemeToggle"] },
 ] as const satisfies readonly CatalogSection[];

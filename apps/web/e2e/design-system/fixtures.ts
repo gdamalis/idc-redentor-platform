@@ -6,6 +6,19 @@ import {
 
 export const sections: readonly CatalogSection[] = CATALOG_SECTIONS;
 export const overlaySections = sections.filter((s) => s.overlay);
+
+export interface OverlayState {
+  readonly section: CatalogSection;
+  readonly index: number;
+}
+/** One entry per overlay state, so each state is its own test with its own time budget. */
+export const overlayStates: readonly OverlayState[] = overlaySections.flatMap(
+  (section) =>
+    Array.from({ length: section.overlay?.states ?? 1 }, (_, index) => ({
+      section,
+      index,
+    })),
+);
 export const themes = ["light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 
@@ -39,6 +52,19 @@ export async function settle(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Radix Avatar mounts its <img> only after an off-screen Image has loaded, so `settle` cannot see
+ * it: under load the screenshot caught the fallback instead of the picture. Sections that draw
+ * such images list how many here, and the section test waits for them.
+ */
+const asyncImages: Readonly<Record<string, number>> = { avatar: 3 };
+
+export async function expectAsyncImages(page: Page, id: string): Promise<void> {
+  const count = asyncImages[id];
+  if (count === undefined) return;
+  await expect(sectionLocator(page, id).locator("img")).toHaveCount(count);
+}
+
 export function sectionLocator(page: Page, id: string): Locator {
   return page.locator(`[data-catalog-section="${id}"]`);
 }
@@ -46,6 +72,11 @@ export function sectionLocator(page: Page, id: string): Locator {
 /** Every trigger the section offers; each opens one overlay state. */
 export function overlayTriggers(page: Page, id: string): Locator {
   return page.locator(`[data-catalog-open="${id}"]`);
+}
+
+/** Exactly the open overlay's element: the registry's `scope`, never a static page element. */
+export function overlayScope(page: Page, section: CatalogSection): Locator {
+  return page.locator(section.overlay!.scope);
 }
 
 /** Opens the overlay behind trigger `index` of section `id` and waits for it to show. */
@@ -61,10 +92,17 @@ export async function openOverlay(
   } else {
     await trigger.click();
   }
-  await expect(page.getByRole(section.overlay!.role).first()).toBeVisible();
+  await expect(overlayScope(page, section)).toHaveCount(1);
+  await expect(overlayScope(page, section)).toBeVisible();
   await settle(page);
 }
 
-export async function overlayCount(page: Page, id: string): Promise<number> {
-  return overlayTriggers(page, id).count();
+/** Fails when the page draws a different number of triggers than the registry declares. */
+export async function expectDeclaredStates(
+  page: Page,
+  section: CatalogSection,
+): Promise<void> {
+  await expect(overlayTriggers(page, section.id)).toHaveCount(
+    section.overlay?.states ?? 1,
+  );
 }
