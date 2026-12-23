@@ -45,10 +45,10 @@ is not found in the project` — because the root is outside the `pnpm-workspace
 **PR title** decided the release. Under Changesets, a **`.changeset/*.md` file** decides it. A PR with
 no changeset cuts no release, whatever its title.
 
-We still write Conventional Commit messages/PR titles (enforced by
-`amannn/action-semantic-pull-request` in `pr.yml`) — they drive history and readability. Only the
-_bump decision_ moved to changeset files. The mapping from issue-type-derived commit type to
-changeset bump (standard conventional-changelog preset):
+We still write Conventional Commit messages/PR titles (built in code by the yoke integrator and
+validated by `amannn/action-semantic-pull-request` when the manual `pr.yml` workflow is run) — they
+drive history and readability. Only the _bump decision_ moved to changeset files. The mapping from
+issue-type-derived commit type to changeset bump (standard conventional-changelog preset):
 
 | Commit type                          | Changeset bump |
 | ------------------------------------ | -------------- |
@@ -85,11 +85,13 @@ a cascaded patch.
 > tracked in **YK-1** (the Yoke plugin project). Until it ships, author the changeset by hand before
 > marking a PR ready.
 
-## Release flow — direct auto-push on merge to `main`
+## Release flow — manual `workflow_dispatch` (direct push to `main`)
 
-`.github/workflows/release.yml` runs on every push to `main`:
+`.github/workflows/release.yml` is **manual-only** (`on: workflow_dispatch`, converted from
+automatic push-to-`main` in ICR-262 per Yoke Spec DL-627; see [`local-checks.md`](./local-checks.md)).
+Trigger it from GitHub Actions on `main` when ready to cut package versions:
 
-1. If there are no pending changesets → **no-op** (only changeset-carrying merges release).
+1. If there are no pending changesets → **no-op** (only pending changesets cut a release).
 2. Otherwise: `changeset version` (bump + changelogs, consume changesets) → commit
    `chore(release): version packages [skip ci]` → `changeset tag` →
    `git push --atomic --tags origin HEAD:main`.

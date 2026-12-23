@@ -692,7 +692,8 @@ ticket should match that shipped convention:
 
 `apps/web` serves a catalog of every `@idcr/ui` export at **`/design-system`**: each primitive in its
 variants and states, in light and dark. It is the reference to look at, and it is tested, so a
-change to a primitive that alters how it looks fails CI until the new look is accepted on purpose.
+change to a primitive that alters how it looks fails local checks (`pnpm build:local`) until the new
+look is accepted on purpose.
 
 **Where it is.** Preview deployments and staging: `<host>/design-system`. Local: run `pnpm dev` and
 open `http://localhost:3000/design-system`. **Production answers 404** (`VERCEL_ENV` or
@@ -739,8 +740,9 @@ runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, f
   restored and the page is clickable;
 - the production guard: the same build answers 200 normally and 404 with `VERCEL_ENV=production`.
 
-`pnpm build:local` ends with this check, and `.github/workflows/design-system.yml` runs it on pull
-requests that touch `apps/web`, `packages` or the dependency files.
+`pnpm build:local` ends with this check and is the authoritative merge check
+(`docs/architecture/local-checks.md`). `.github/workflows/design-system.yml` runs the same check
+manually via `workflow_dispatch` (ICR-262 / Yoke Spec DL-627) when invoked on GitHub Actions.
 
 **Reading a failure.** The Playwright report is `apps/web/playwright-report` (CI uploads it as the
 `design-system-report` artifact; open it with `pnpm exec playwright show-report` from `apps/web`).
@@ -769,7 +771,8 @@ Playwright's screenshot defaults).
   implementation plan.
 - `tasks/specs/ICR-251-live-design-system-catalog-page.md` — the spec of the live catalog (§10).
 - `apps/web/src/app/design-system/` and `apps/web/e2e/design-system/` — the catalog route and its
-  Playwright suite; `.github/workflows/design-system.yml` — the CI job.
+  Playwright suite; `.github/workflows/design-system.yml` — the manual `workflow_dispatch` job
+  (local checks via `pnpm build:local` are authoritative).
 - `tasks/specs/design-system/README.md` — the (historical) artifact bundle's own README (upload procedure, hand-authored vs. auto-synced distinction).
 - `docs/architecture/monorepo-packages.md` — `@idcr/ui`'s raw-source/no-build posture, the `@source`
   scanner mechanics (§8), and why there's no Tailwind JS preset (§4).

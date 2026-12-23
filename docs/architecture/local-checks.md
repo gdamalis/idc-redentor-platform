@@ -1,11 +1,14 @@
 # Local checks and the hosted pull-request pipeline
 
-> **Last reviewed:** 2026-12-12 (ICR-251).
+> **Last reviewed:** 2026-12-23 (ICR-262).
 
 Merges rest on checks run on the workstation (the commands in `yoke.config.json` → `commands`), not
-on the hosted pipeline, whose allowance is small. Every step the hosted pipeline runs on a pull
-request is listed here beside the local command that covers it, or the reason it needs none. When a
-hosted step is added or changed, update this table and the matching local script in the same change.
+on hosted GitHub Actions runs, whose allowance is small. Per Yoke Spec DL-627 (ICR-262), **all 6
+hosted workflows** under `.github/workflows/` (`pr.yml`, `trace-guard.yml`, `design-system.yml`,
+`claude-code-review.yml`, `claude.yml`, and `release.yml`) are **manual-only**
+(`on: workflow_dispatch`) with zero automatic triggers. Every step in those hosted workflows is
+listed here beside the local command that covers it, or the reason it needs none. When a hosted step
+is added or changed, update this table and the matching local script in the same change.
 
 | Hosted step (workflow → job)                                                      | Local command (`commands.*`)             | Notes                                                                                                                               |
 | --------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,7 +20,17 @@ hosted step is added or changed, update this table and the matching local script
 | `trace-guard.yml`: `pnpm --filter @idcr/admin build` + `verify:trace`             | `pnpm build:local` (`commands.build`)    | `turbo run build` builds both apps, then the admin PDF worker trace check.                                                          |
 | `design-system.yml`: `pnpm --filter @idcr/web build` + `pnpm design-system:check` | `pnpm build:local` (`commands.build`)    | Catalog screenshots and axe in the pinned Playwright Docker image. Needs Docker. Update baselines with `pnpm design-system:update`. |
 | `pr.yml` → `validate-pr-title` (`amannn/action-semantic-pull-request`)            | none                                     | Not a code check. The integrator builds the conventional title in code.                                                             |
-| `claude-code-review.yml`, `claude.yml`                                            | none                                     | Hosted AI review and mention bot, advisory. Under full autonomy yoke's own reviewers run locally.                                   |
+| `claude-code-review.yml`, `claude.yml`                                            | none                                     | Hosted AI review and mention bot, advisory (manual `workflow_dispatch`). Under full autonomy yoke's own reviewers run locally.      |
+| `release.yml`: `changeset version` + `changeset tag` + atomic push                | none                                     | Triggered manually via `workflow_dispatch` when cutting package versions (`docs/architecture/versioning.md`).                       |
+
+## Manual-trigger guard
+
+`apps/web/src/utils/__tests__/workflow-triggers.test.ts` (run by `pnpm test:local`) scans every
+`.github/workflows/*.{yml,yaml}` file using the same `on:` parsing and automatic-trigger rules as
+`plugins/yoke/lib/workflow-triggers.mjs` (allowing only `workflow_dispatch`, `workflow_call`,
+`release`, or tag-only `push`) and fails on any automatic trigger or unreadable `on:` syntax.
+`turbo.json` includes `$TURBO_ROOT$/.github/workflows/**` in `tasks.test.inputs` so workflow edits
+always invalidate the Turborepo test cache.
 
 ## Secrets
 

@@ -3,7 +3,7 @@
 > **Monorepo note:** the site lives under **`apps/web/`**, the Ministry Admin Panel under **`apps/admin/`**, and shared packages under **`packages/`** (`@idcr/config`, `@idcr/ui`, `@idcr/content`). Unqualified app paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope with `pnpm --filter @idcr/web <task>` / `pnpm --filter @idcr/admin <task>`.
 
 > **Purpose:** The day-to-day contributor flow — prerequisites, branch naming (`<type>/ICR-N-<slug>`), conventional commits, the PR-title rule and CI gates, Changesets release behavior, and the git-worktree workflow the agent harness uses.
-> **Last reviewed:** 2026-07-20
+> **Last reviewed:** 2026-12-23 (ICR-262)
 
 ## Prerequisites
 
@@ -40,12 +40,16 @@ pnpm build         # next build
 pnpm format:check  # prettier --check .
 ```
 
-`lint-staged` (via husky `pre-commit`) auto-fixes staged files (`eslint --fix` for code, `prettier --write` for json/md/css), and commitlint (`commit-msg`) enforces the commit format. CI re-runs these gates plus the PR-title check.
+`lint-staged` (via husky `pre-commit`) auto-fixes staged files (`eslint --fix` for code, `prettier --write` for json/md/css), and commitlint (`commit-msg`) enforces the commit format. Local checks (`pnpm lint`, `pnpm type-check`, `pnpm test:local`, and `pnpm build:local`) are the authoritative merge record — see [`local-checks.md`](./local-checks.md). All hosted GitHub Actions workflows under `.github/workflows/` are manual-only (`on: workflow_dispatch`).
 
-### CI jobs (`.github/workflows/pr.yml`)
+### Hosted workflows (`.github/workflows/pr.yml`, manual `workflow_dispatch`)
 
-Three jobs run on every PR: `validate-pr-title`, `eslint-tsc` (lint + type-check + Vitest), and
-**`predica-scripts`**.
+All 6 hosted workflows under `.github/workflows/` trigger only on `workflow_dispatch` (ICR-262 /
+Yoke Spec DL-627) so hosted minutes are never spent automatically on every push or PR. When invoked
+manually from GitHub Actions, `pr.yml` runs four jobs: `validate-pr-title`, `eslint-tsc` (lint +
+type-check + Vitest), `review-guard`, and **`predica-scripts`**. Locally, `pnpm test:local` covers
+Vitest (including `workflow-triggers.test.ts`), the review-guard fixtures, and `pnpm predica:smoke`
+(see [`local-checks.md`](./local-checks.md)).
 
 `predica-scripts` installs Chromium (`pnpm exec playwright install --with-deps chromium`, run from the
 **repo root**) and then runs `pnpm predica:smoke`, which drives three scripts against the committed
@@ -81,10 +85,10 @@ scripts live at `.claude/scripts/predica/` and Node resolves bare specifiers by 
 upward from the _importing module's own directory_ — a walk that stops at the repo root and never
 reaches `apps/web/node_modules`. Without the root dep, the scripts die with `ERR_MODULE_NOT_FOUND`.
 
-It runs as a CI job rather than a local test because a CI runner is a fresh clone with no parent
-`node_modules` and no symlink — the only environment that honestly verifies "works on a clean checkout".
-A local worktree nests inside the main checkout, so Node's upward walk can escape the worktree and find
-a stale workaround symlink, masking the bug.
+Running `predica-scripts` on a clean runner via manual `workflow_dispatch` (in addition to
+`pnpm test:local` locally) also verifies "works on a clean checkout" with no parent `node_modules`
+and no symlink — a local worktree nests inside the main checkout, so Node's upward walk can escape
+the worktree and find a stale workaround symlink, masking the bug.
 
 The job is hermetic: the featured-image script runs with `--no-ai`, so it makes no network call and
 needs no `GEMINI_API_KEY` or other secret.
@@ -104,7 +108,7 @@ needs no `GEMINI_API_KEY` or other secret.
 
 ## Pull requests
 
-- **PR title MUST follow** `<type>(ICR-N): description` — e.g. `feat(ICR-42): add Event JSON-LD`. This is validated in CI by `amannn/action-semantic-pull-request`; a non-conforming title fails the check.
+- **PR title MUST follow** `<type>(ICR-N): description` — e.g. `feat(ICR-42): add Event JSON-LD`. The yoke integrator builds the conventional title in code, and the manual `pr.yml` workflow validates it with `amannn/action-semantic-pull-request` when invoked.
 - Fill in the PR template; link the Linear issue.
 - The harness `pr-author` opens the PR, flips it to ready, comments the PR link on the issue, and transitions the issue **In Progress → In Review**. If you're doing it by hand, do the same and transition the issue yourself.
 - **A human reviews and merges.** No agent merges or transitions an issue to **Done** — Done means merged-and-closed by a person. See [`agent-harness.md`](./agent-harness.md).
@@ -117,9 +121,10 @@ versioning** — `@idcr/web` and `@idcr/admin` each have their own version line;
 [`versioning.md`](./versioning.md).
 
 **The bump is decided by a `.changeset/*.md` file, not the commit type.** A PR with no changeset cuts
-no release, whatever its title. Conventional Commit messages/PR titles still stand (enforced by
-`amannn/action-semantic-pull-request`) — they drive history; only the _bump decision_ lives in
-changeset files. The commit-type → bump mapping (standard preset):
+no release, whatever its title. Conventional Commit messages/PR titles still stand (built in code by
+the yoke integrator and checked by `amannn/action-semantic-pull-request` when the manual `pr.yml`
+workflow is run) — they drive history; only the _bump decision_ lives in changeset files. The
+commit-type → bump mapping (standard preset):
 
 | Commit type                          | Changeset bump                                                                   |
 | ------------------------------------ | -------------------------------------------------------------------------------- |
@@ -129,8 +134,9 @@ changeset files. The commit-type → bump mapping (standard preset):
 | `docs`                               | **none** ← standardized: docs no longer cut a release (was a non-standard patch) |
 | `chore` / `refactor` / `test` / `ci` | **none**                                                                         |
 
-On push to `main`, `.github/workflows/release.yml` versions + tags + pushes atomically if changesets
-are present (a no-changeset merge is a no-op). The release commit is
+When triggered manually via `workflow_dispatch` on `main` (ICR-262 / Yoke Spec DL-627),
+`.github/workflows/release.yml` versions + tags + pushes atomically if changesets are present (when
+no changesets are present, it is a no-op). The release commit is
 `chore(release): version packages [skip ci]`; per-app tags are `@idcr/web@<v>` etc. Nothing is
 published to a registry (`private: true` everywhere). GitHub Releases are not created — per-app
 `CHANGELOG.md` is the release-notes surface.
