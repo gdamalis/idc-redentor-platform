@@ -31,7 +31,9 @@
     "dev": { "cache": false, "persistent": true },
     "lint": {},
     "type-check": {},
-    "test": {},
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.github/workflows/**"]
+    },
     "test:watch": { "cache": false, "persistent": true },
     "e2e": { "cache": false, "passThroughEnv": ["BASE_URL", "CI"] }
   }
