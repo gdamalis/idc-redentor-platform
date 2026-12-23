@@ -1,6 +1,13 @@
 name: Pull Request Validation
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Optional PR number whose title should be validated"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -8,13 +15,59 @@ permissions:
 
 jobs:
   validate-pr-title:
+    if: inputs.pr_number != ''
     runs-on: ubuntu-latest
 
     steps:
-      - name: Validate PR title
-        uses: amannn/action-semantic-pull-request@v5
+      - name: Validate PR number
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            printf '::error::Invalid pr_number input (expected digits only): %s\n' "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate PR title
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            printf '::error::Invalid pr_number input (expected digits only): %s\n' "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if ! pr_title="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq '.title // ""')"; then
+            printf '::error::Could not load pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if [ -z "$pr_title" ]; then
+            printf '::error::Pull request %s#%s has an empty title.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          printf '%s\n' "$pr_title" | pnpm exec commitlint
 
   eslint-tsc:
     runs-on: ubuntu-latest

@@ -108,7 +108,7 @@ needs no `GEMINI_API_KEY` or other secret.
 
 ## Pull requests
 
-- **PR title MUST follow** `<type>(ICR-N): description` — e.g. `feat(ICR-42): add Event JSON-LD`. The yoke integrator builds the conventional title in code, and the manual `pr.yml` workflow validates it with `amannn/action-semantic-pull-request` when invoked.
+- **PR title MUST follow** `<type>(ICR-N): description` — e.g. `feat(ICR-42): add Event JSON-LD`. The yoke integrator builds the conventional title in code, and the manual `pr.yml` workflow validates it with `commitlint` when invoked with a `pr_number` input.
 - Fill in the PR template; link the Linear issue.
 - The harness `pr-author` opens the PR, flips it to ready, comments the PR link on the issue, and transitions the issue **In Progress → In Review**. If you're doing it by hand, do the same and transition the issue yourself.
 - **A human reviews and merges.** No agent merges or transitions an issue to **Done** — Done means merged-and-closed by a person. See [`agent-harness.md`](./agent-harness.md).
@@ -122,8 +122,7 @@ versioning** — `@idcr/web` and `@idcr/admin` each have their own version line;
 
 **The bump is decided by a `.changeset/*.md` file, not the commit type.** A PR with no changeset cuts
 no release, whatever its title. Conventional Commit messages/PR titles still stand (built in code by
-the yoke integrator and checked by `amannn/action-semantic-pull-request` when the manual `pr.yml`
-workflow is run) — they drive history; only the _bump decision_ lives in changeset files. The
+the yoke integrator and checked by `commitlint` when the manual `pr.yml` workflow is run with a `pr_number` input) — they drive history; only the _bump decision_ lives in changeset files. The
 commit-type → bump mapping (standard preset):
 
 | Commit type                          | Changeset bump                                                                   |

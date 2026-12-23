@@ -46,7 +46,7 @@ is not found in the project` — because the root is outside the `pnpm-workspace
 no changeset cuts no release, whatever its title.
 
 We still write Conventional Commit messages/PR titles (built in code by the yoke integrator and
-validated by `amannn/action-semantic-pull-request` when the manual `pr.yml` workflow is run) — they
+validated by `commitlint` when the manual `pr.yml` workflow is run with a `pr_number` input) — they
 drive history and readability. Only the _bump decision_ moved to changeset files. The mapping from
 issue-type-derived commit type to changeset bump (standard conventional-changelog preset):
 
@@ -88,7 +88,8 @@ a cascaded patch.
 ## Release flow — manual `workflow_dispatch` (direct push to `main`)
 
 `.github/workflows/release.yml` is **manual-only** (`on: workflow_dispatch`, converted from
-automatic push-to-`main` in ICR-262 per Yoke Spec DL-627; see [`local-checks.md`](./local-checks.md)).
+automatic push-to-`main` in ICR-262 per Yoke Spec DL-627; see [`local-checks.md`](./local-checks.md))
+and rejects any dispatch whose `GITHUB_REF` is not `refs/heads/main`.
 Trigger it from GitHub Actions on `main` when ready to cut package versions:
 
 1. If there are no pending changesets → **no-op** (only pending changesets cut a release).

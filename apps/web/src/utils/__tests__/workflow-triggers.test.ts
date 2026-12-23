@@ -272,6 +272,25 @@ describe("workflow-triggers parser (DL-627 / ICR-262)", () => {
         "on:\n  workflow_dispatch:\n  workflow_call:\n  release:\n",
       ),
     ).toEqual([]);
+    const dispatchWithInputs = [
+      "on:",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      pr_number:",
+      '        description: "Pull request number"',
+      "        required: false",
+      '        default: ""',
+      "        type: string",
+      "",
+    ].join("\n");
+    expect(readWorkflowTriggers(dispatchWithInputs)).toEqual({
+      ok: true,
+      triggers: [{ event: "workflow_dispatch", filters: ["inputs"] }],
+    });
+    expect(automaticTriggers(dispatchWithInputs)).toEqual([]);
+    expect(automaticTriggers(`${dispatchWithInputs}  pull_request:\n`)).toEqual(
+      ["pull_request"],
+    );
     expect(automaticTriggers('on:\n  push:\n    tags: ["v*"]\n')).toEqual([]);
     expect(
       automaticTriggers("on:\n  push:\n    tags-ignore: [beta]\n"),
@@ -393,10 +412,7 @@ describe("repository .github/workflows/ manual-trigger invariant (ICR-262)", () 
     const text = readFileSync(path.join(WORKFLOWS_DIR, "pr.yml"), "utf8");
     expect(automaticTriggers(text)).toEqual([]);
 
-    const mutated = text.replace(
-      /^on:\s*workflow_dispatch$/m,
-      "on:\n  workflow_dispatch:\n  pull_request:",
-    );
+    const mutated = text.replace(/^on:\n/m, "on:\n  pull_request:\n");
     expect(mutated).not.toBe(text);
     expect(automaticTriggers(mutated)).toEqual(["pull_request"]);
   });

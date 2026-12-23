@@ -13,9 +13,18 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Enforce main branch dispatch
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
+            printf '::error::Release workflow must be dispatched from main (got: %s).\n' "${GITHUB_REF:-<unset>}" >&2
+            exit 1
+          fi
+
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Install pnpm
