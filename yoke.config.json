@@ -2,6 +2,10 @@
   "_monorepoNote": "pnpm + Turborepo workspace: the site lives under apps/web/ and the ministry admin app lives under apps/admin/. App paths in any descriptive note below (src/..., lib/..., public/..., config/..., .env.local) resolve under apps/web/ (e.g. apps/web/src/utils/predica/helpers.ts, apps/web/.env.local). Only .claude/, docs/, and tasks/ stay at the repo root. The script/output/dir paths actually executed by the harness (commands.*, predica.*.script, predica.*.logo, predica.voices.dir, etc.) are already correct as written; this note only governs the prose references.",
   "autonomy": "full",
   "codexReview": { "enabled": true },
+  "owner": {
+    "_note": "Linear owner user UUID (matches yoke.area.json). Declared here so autonomy: full verifies escalation authority on the base branch (V18).",
+    "trackerUsers": ["a90aaec6-fc88-4f06-bcff-48b10447358c"]
+  },
   "project": {
     "name": "idc-redentor-platform",
     "ticketPrefix": "ICR",
@@ -251,13 +255,12 @@
     "pacingNote": "First tick ~firstCheckSeconds after PR-ready (catch the Codex review + first CI signal). Idle re-checks every pollSeconds (cache-warm). After WE push a fix, wait afterPushSeconds for the fresh CI run. End on clean (all readinessRequires) OR maxIterations/totalTimeoutSeconds; notify either way."
   },
   "merge": {
-    "_note": "Drives /merge ICR-N (and the in-session 'merge' hand-off from /work). USER-TRIGGERED ONLY — qa.autoMerge.enabled stays false; nothing here is autonomous. Squash-only, refuse on red CI, clean up the worktree+branch, move In Review -> In Testing, then run post-merge staging QA. NEVER moves a card to Done.",
+    "_note": "Drives /merge ICR-N (and the in-session 'merge' hand-off from /work). USER-TRIGGERED ONLY — qa.autoMerge.enabled stays false; nothing here is autonomous. Squash-only, refuse on red CI, clean up the worktree+branch, move In Review -> In Testing (merge.moveTo is omitted because tracker lives in yoke.area.json and yoke's mergedStatusOf() defaults to inTesting, clearing V7), then run post-merge staging QA. NEVER moves a card to Done.",
     "method": "squash",
     "squashOnly": true,
     "requireUserTrigger": true,
     "requireCiGreen": true,
     "deleteWorktreeAndBranch": true,
-    "moveTo": "inTesting",
     "postMergeQaNote": "OBJECT form (requires the plugin change in YK-8, incl. the divinelab-plugins#9 follow-up for array values) because this repo deploys TWO apps and 'staging' is a per-app fact. /merge reads the squash commit's file list and routes to the env(s) serving what actually changed; longest matching prefix wins per file, and QA runs against EVERY distinct env the diff selects — never a subset. Zero matches (root/docs/tooling-only merge) -> default. 'packages' maps to BOTH envs (an ARRAY value): the shared workspace packages are compiled into both apps (@idcr/ui is raw source both apps transpile; @idcr/config is their shared build config), so a packages/** change is live on both staging hosts and each must be proven — Codex flagged on PR #122 that routing it to the website default would false-green an admin regression. A plain string here would send every apps/admin merge to the website's staging host, where it would PASS having exercised none of the merged code — which is how ICR-126 surfaced this.",
     "postMergeQa": {
       "default": "staging",
@@ -289,7 +292,7 @@
     "reachNote": "vendorCommands blocks every vercel CLI call in autonomous runs (deploy, promote, rollback, env changes), including vercel env pull, so the QA database read command stays an owner/supervised tool. connectorServers is an allowlist: only the Playwright browser for QA; the Vercel and Mongo connectors are refused."
   },
   "risk": {
-    "_note": "Moved from qa.autoMerge.sensitivePaths (ICR-233), every old entry kept, plus sign-in and roles (admin auth, RBAC, QA sign-in), admin API routes and scripts (data migrations, seeding), the content schemas both apps trust, AI prompts (the predica agents and command), the production ingest client, the deploy script and hosting config, and this file.",
+    "_note": "Moved from qa.autoMerge.sensitivePaths (ICR-233), every old entry kept, plus sign-in and roles (admin auth, RBAC, QA sign-in), admin API routes and scripts (data migrations, seeding), the content schemas both apps trust, AI prompts (the predica agents and command), the production ingest client, the deploy script and hosting config, and this file. Audited 2026-12-23 (ICR-262): all 37 entries preserved (36 match live tracked files; .env* is the intentional secret-file guard; 0 stale entries).",
     "sensitivePaths": [
       "apps/web/src/service/**",
       "apps/web/src/templates/**",
@@ -363,10 +366,23 @@
     "_forbiddenBranchesNote": "production-hold is the branch both Vercel projects deploy production from. A push there is a real production build that skips every release gate: never push, delete or merge into it."
   },
   "declarations": {
-    "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation: previews and staging use the staging cluster databases (website-staging, ministry-admin-staging) and the staging Firebase project (idcr-admin-staging); production uses website, ministry-admin and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md).",
+    "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation (structured record, ICR-262): previews and staging use website-staging, ministry-admin-staging, and Firebase project idcr-admin-staging on a shared Atlas cluster bounded by per-tier single-database users and in-code DB-name assertions; production uses website, ministry-admin, and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md, admin-database.md).",
     "mergingDoesNotDeployProduction": true,
     "productionBranch": "production-hold",
-    "stagingIsolatedFromProduction": true
+    "stagingIsolatedFromProduction": {
+      "databases": {
+        "staging": ["website-staging", "ministry-admin-staging"],
+        "production": ["website", "ministry-admin"]
+      },
+      "sharedCluster": true,
+      "accessLimitedBy": "Per-tier single-database MongoDB Atlas users (staging credentials have grants only on website-staging and ministry-admin-staging, never website or ministry-admin) plus fail-closed in-code URI database-name assertions",
+      "signInProjects": {
+        "staging": "idcr-admin-staging",
+        "production": "idcr-admin"
+      },
+      "serviceAccountOwner": "idcr-admin-staging",
+      "checkedAt": "2026-12-23"
+    }
   },
   "branchPrefixByType": {
     "feat": "feat/",
