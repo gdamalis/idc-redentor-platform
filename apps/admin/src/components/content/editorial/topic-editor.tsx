@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import type { ContentStatus, Locale, Localized, TopicFields } from "@idcr/content";
+import {
+  UNFILLED_MONTH_PLACEHOLDER_CODE,
+  type ContentStatus,
+  type Locale,
+  type Localized,
+  type TopicFields,
+} from "@idcr/content";
 import type { SerializedContentDoc } from "@src/app/[locale]/(app)/content/actions";
 import {
   confirmTopicPublishAction,
@@ -151,6 +157,9 @@ export function TopicEditor({
 
   const customFieldErrorMap = React.useCallback(
     (path: string, rawMessages: readonly string[]) => {
+      if (rawMessages.includes(UNFILLED_MONTH_PLACEHOLDER_CODE)) {
+        return tEd("errors.unfilledMonthPlaceholder");
+      }
       if (rawMessages.includes("reserved-route-slug")) {
         return tEd("errors.reservedRouteSlug");
       }
