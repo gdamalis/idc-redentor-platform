@@ -13,10 +13,11 @@
     "test:watch": "turbo run test:watch",
     "e2e": "turbo run e2e",
     "predica:smoke": "node .claude/scripts/predica/__smoke__.mjs",
-    "test:local": "turbo run test && bash .github/scripts/assert-review-posted.test.sh && pnpm predica:smoke",
+    "verify:design-system": "node tasks/specs/design-system/verify-artifacts.mjs && pnpm --filter @idcr/ui exec vitest run src/design-tokens.test.ts src/brand.test.ts && pnpm --filter @idcr/web exec vitest run src/design-tokens.test.ts src/templates/templates.brand.test.ts src/app/design-system/_catalog/registry.test.ts scripts/verify-built-css.test.mjs && pnpm --filter @idcr/admin exec vitest run src/design-tokens.test.ts",
+    "test:local": "turbo run test && pnpm verify:design-system && bash .github/scripts/assert-review-posted.test.sh && pnpm predica:smoke",
     "design-system:check": "pnpm --filter @idcr/web design-system:check",
     "design-system:update": "pnpm --filter @idcr/web design-system:update",
-    "build:local": "turbo run build && pnpm --filter @idcr/admin verify:trace && pnpm design-system:check",
+    "build:local": "turbo run build && node scripts/verify-built-css.mjs && pnpm --filter @idcr/admin verify:trace && pnpm design-system:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

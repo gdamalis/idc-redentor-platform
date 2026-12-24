@@ -1,4 +1,10 @@
 import { describe, expect, it } from "vitest";
+import {
+  BRAND_COLORS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba,
+} from "@idcr/ui";
 import esMessages from "../../../messages/es-AR.json";
 import enMessages from "../../../messages/en-US.json";
 import {
@@ -72,5 +78,34 @@ describe("offline-html", () => {
     expect(html).toContain("No &quot;connection&quot;");
     expect(html).toContain("Check &lt;network&gt;");
     expect(html).not.toContain("<network>");
+  });
+
+  it("derives light/dark palette and typography from @idcr/ui brand tokens with no raw hsl/Roboto literals", () => {
+    const html = buildOfflineHtml("es-AR");
+
+    expect(html).toContain(BRAND_COLORS.background);
+    expect(html).toContain(BRAND_COLORS.foreground);
+    expect(html).toContain(BRAND_COLORS.card);
+    expect(html).toContain(BRAND_COLORS.mutedForeground);
+    expect(html).toContain(BRAND_COLORS.primary);
+    expect(html).toContain(BRAND_COLORS.primaryForeground);
+    expect(html).toContain(BRAND_COLORS.border);
+    expect(html).toContain(hexToRgba(BRAND_COLORS.primary, 0.9));
+
+    expect(html).toContain(BRAND_DARK_COLORS.background);
+    expect(html).toContain(BRAND_DARK_COLORS.foreground);
+    expect(html).toContain(BRAND_DARK_COLORS.card);
+    expect(html).toContain(BRAND_DARK_COLORS.mutedForeground);
+    expect(html).toContain(BRAND_DARK_COLORS.primary);
+    expect(html).toContain(BRAND_DARK_COLORS.primaryForeground);
+    expect(html).toContain(BRAND_DARK_COLORS.border);
+    expect(html).toContain(hexToRgba(BRAND_DARK_COLORS.primary, 0.9));
+
+    expect(html).toContain(BRAND_FONTS.sans);
+    expect(html).not.toMatch(/\bRoboto\b/i);
+    expect(html).not.toMatch(/hsl\(/i);
+    expect(html).not.toContain("#0f172a");
+    expect(html).not.toContain("#0059b3");
+    expect(html).not.toContain("#f9fafb");
   });
 });

@@ -15,8 +15,16 @@ Type: <!-- feat | fix | perf | docs | chore | refactor -->
 
 - [ ] `pnpm type-check`
 - [ ] `pnpm lint`
-- [ ] `pnpm test` (Vitest)
+- [ ] `pnpm verify:design-system` / `pnpm test:local`
+- [ ] `pnpm build:local` (when changing UI, tokens, or build config)
 - [ ] Manual smoke on the Vercel preview deployment
+
+## Design system
+
+- [ ] Uses `@idcr/ui` primitives and semantic tokens first; any missing reusable primitive was added to `packages/ui` with a Changeset and `/design-system` catalog entry (no local duplicates)
+- [ ] App-local components are domain/feature compositions only (`docs/architecture/design-system.md` §4)
+- [ ] Non-CSS surfaces (emails, PDFs, manifests, `themeColor`, offline HTML, featured cards) derive colors/fonts from `BRAND_COLORS` / `BRAND_DARK_COLORS` / `BRAND_FONTS` / `hexToRgba`
+- [ ] Any media-overlay or brand-mark color exception carries an inline `ds-allow: <category> — <reason>` comment (N/A if no UI/visual change)
 
 ## i18n
 

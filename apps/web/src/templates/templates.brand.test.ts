@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRAND_COLORS, BRAND_FONTS, LOGO } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_FONTS, LOGO, hexToRgba } from "@idcr/ui";
 import { BROADCAST_CHROME } from "./broadcast.template";
 import { renderTemplate } from "./template-engine";
 
@@ -25,9 +25,11 @@ describe("web email templates brand tokens (ICR-243)", () => {
     expect(html).toContain(BRAND_COLORS.border);
     expect(html).toContain(BRAND_COLORS.muted);
     expect(html).toContain(BRAND_COLORS.subtleForeground);
+    expect(html).toContain(hexToRgba(BRAND_COLORS.foreground, 0.1));
     expect(html).toContain(BRAND_FONTS.sans);
     expect(html).toContain(`${BASE_URL}${LOGO.light}`);
     expect(html).not.toContain(`${BASE_URL}${LOGO.default}`);
+    expect(html).not.toMatch(/rgba\(\s*0\s*,\s*0\s*,\s*0/i);
     expect(html).not.toMatch(/#2563EB/i);
     expect(html).not.toMatch(/Trebuchet MS/i);
     expect(html).not.toMatch(/#6b7280/i);
@@ -75,10 +77,12 @@ describe("web email templates brand tokens (ICR-243)", () => {
     expect(html).toContain(BRAND_COLORS.border);
     expect(html).toContain(BRAND_COLORS.muted);
     expect(html).toContain(BRAND_COLORS.subtleForeground);
+    expect(html).toContain(hexToRgba(BRAND_COLORS.foreground, 0.1));
     expect(html).toContain(BRAND_FONTS.sans);
     expect(html).toContain(BRAND_FONTS.serif);
     expect(html).toContain(`${BASE_URL}${LOGO.light}`);
     expect(html).not.toContain(`${BASE_URL}${LOGO.default}`);
+    expect(html).not.toMatch(/rgba\(\s*0\s*,\s*0\s*,\s*0/i);
     expect(html).not.toMatch(/#2563EB/i);
     expect(html).not.toMatch(/Trebuchet MS/i);
     expect(html).not.toMatch(/#6b7280/i);

@@ -2,3 +2,6 @@
 @import "@idcr/ui/tokens.css";
 @import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
+@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+@source not "../../../../packages/ui/**/__tests__";
+@source not "../../../../packages/ui/src/test-utils";

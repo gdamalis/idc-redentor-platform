@@ -1,4 +1,4 @@
-import { Toaster } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_DARK_COLORS, Toaster } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
 import { ThemeProvider } from "@idcr/ui/theme";
 import { ServiceWorkerRegister } from "@src/components/pwa/service-worker-register";
@@ -18,8 +18,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0059b3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: light)", color: BRAND_COLORS.primary },
+    {
+      media: "(prefers-color-scheme: dark)",
+      color: BRAND_DARK_COLORS.background,
+    },
   ],
 };
 

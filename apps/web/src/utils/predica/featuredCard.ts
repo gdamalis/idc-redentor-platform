@@ -12,8 +12,10 @@
  * is rendered to PNG via Playwright by the runtime script.
  */
 
-import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_DARK_COLORS, BRAND_FONTS, hexToRgba } from "@idcr/ui";
 import { escapeHtml, formatSermonDate, type SupportedLocale } from "./helpers";
+
+export { hexToRgba };
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -31,15 +33,6 @@ export const BRAND = {
   border: BRAND_COLORS.border,
   accent: BRAND_COLORS.terracotta,
 } as const;
-
-/** Convert a 6-digit hex color to an rgba() CSS string. */
-export function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace(/^#/, "");
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
 
 const CARD_LABELS = {
   "es-AR": { kicker: "PRÉDICA", sep: "·" },
@@ -262,7 +255,7 @@ export function buildFeaturedCardHtml(
     .bg--fallback {
       background:
         radial-gradient(120% 130% at 82% -10%, ${hexToRgba(BRAND.primary, 0.55)}, transparent 60%),
-        linear-gradient(135deg, ${BRAND.slate} 0%, #0A2A44 55%, ${BRAND.primary} 125%);
+        linear-gradient(135deg, ${BRAND.slate} 0%, ${BRAND_DARK_COLORS.card} 55%, ${BRAND.primary} 125%);
     }
 
     /* Scrim: left + bottom darkening so white text passes contrast on any image. */
@@ -310,7 +303,7 @@ export function buildFeaturedCardHtml(
       line-height: 1.08;
       margin: 0;
       color: ${BRAND_COLORS.card};
-      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+      text-shadow: 0 2px 24px ${hexToRgba(BRAND.slate, 0.35)};
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -329,7 +322,7 @@ export function buildFeaturedCardHtml(
     .meta {
       font-size: 22px;
       font-weight: 400;
-      color: rgba(255, 255, 255, 0.92);
+      color: ${hexToRgba(BRAND_COLORS.card, 0.92)};
       margin: 0;
     }
 

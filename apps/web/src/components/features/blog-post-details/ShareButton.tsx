@@ -248,8 +248,10 @@ export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }
                 sizes="(max-width: 384px) 100vw, 384px"
               />
             )}
+            {/* ds-allow: media-overlay — dark gradient scrim over post preview photo */}
             <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
+              {/* ds-allow: media-overlay — white post title over dark-scrimmed preview photo */}
               <p className="text-sm font-semibold text-white line-clamp-2">
                 {title}
               </p>

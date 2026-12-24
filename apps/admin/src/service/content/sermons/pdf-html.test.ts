@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
 import {
   buildSelfContainedPdfHtml,
   escapeHtml,
@@ -121,5 +122,36 @@ describe("pdf-html", () => {
     const enHtml = renderScriptureReferences(refs, "en-US");
     expect(enHtml).toContain("Jude 1:24 (KJV)");
     expect(enHtml).toContain("John 3:16 (NIV)");
+  });
+
+  it("derives palette and font stacks from @idcr/ui BRAND_COLORS and BRAND_FONTS with zero legacy literals", () => {
+    const html = buildSelfContainedPdfHtml(
+      {
+        title: "La gracia",
+        content: [{ type: "p", text: "Cuerpo" }],
+      },
+      {
+        slug: "la-gracia",
+        sermonDate: "2026-11-15",
+        preacher: "Juan Pérez",
+      },
+      "es-AR",
+    );
+
+    expect(html).toContain(BRAND_COLORS.primary);
+    expect(html).toContain(BRAND_COLORS.secondary);
+    expect(html).toContain(BRAND_COLORS.foreground);
+    expect(html).toContain(BRAND_COLORS.card);
+    expect(html).toContain(BRAND_COLORS.mutedForeground);
+    expect(html).toContain(BRAND_COLORS.border);
+    expect(html).toContain(BRAND_COLORS.terracotta);
+    expect(html).toContain(BRAND_FONTS.sans);
+    expect(html).toContain(BRAND_FONTS.serif);
+
+    expect(html).not.toContain("#0070B3");
+    expect(html).not.toContain("#EBE2D6");
+    expect(html).not.toContain("#647488");
+    expect(html).not.toContain("'Outfit', Arial, sans-serif");
+    expect(html).not.toContain("'Playfair Display', Georgia, serif");
   });
 });

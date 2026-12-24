@@ -93,10 +93,10 @@ export const Navbar = ({
             />
           )}
           <div className="flex flex-col">
-            {/* Intentional media-overlay exception: unscrolled overlay sits over dark hero photography. */}
             <span
               className={cn(
                 "font-serif font-bold text-lg leading-none",
+                // ds-allow: media-overlay — unscrolled hero navbar sits over dark photography
                 useSolidAppearance ? "text-foreground" : "text-white",
               )}
             >
@@ -105,6 +105,7 @@ export const Navbar = ({
             <span
               className={cn(
                 "font-sans text-sm font-medium tracking-widest uppercase",
+                // ds-allow: media-overlay — unscrolled hero navbar sits over dark photography
                 useSolidAppearance ? "text-primary" : "text-white/90",
               )}
             >
@@ -121,6 +122,7 @@ export const Navbar = ({
               href={`/${item.groupLink.slug}`}
               className={cn(
                 "text-sm font-medium transition-colors hover:text-primary relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-primary after:transition-all hover:after:w-full",
+                // ds-allow: media-overlay — unscrolled hero navbar links sit over dark photography
                 useSolidAppearance ? "text-foreground/80" : "text-white/90",
               )}
             >
@@ -134,11 +136,10 @@ export const Navbar = ({
               variant="ghost"
               labels={themeLabels}
               className={
-                // Intentional media-overlay exception: the unscrolled hero navbar
-                // sits over dark photography.
                 useSolidAppearance
                   ? "text-foreground/80 hover:bg-accent hover:text-foreground"
-                  : "text-white/90 hover:bg-white/15 hover:text-white"
+                  : // ds-allow: media-overlay — unscrolled hero navbar toggle sits over dark photography
+                    "text-white/90 hover:bg-white/15 hover:text-white"
               }
             />
           </div>
@@ -156,8 +157,8 @@ export const Navbar = ({
               variant={useSolidAppearance ? "default" : "secondary"}
               className={cn(
                 "rounded-full px-6 font-semibold",
-                // Intentional media-overlay exception: translucent white pill on dark hero photo.
                 !useSolidAppearance &&
+                  // ds-allow: media-overlay — translucent white pill CTA on dark hero photo
                   "bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-sm",
               )}
             >
@@ -176,7 +177,8 @@ export const Navbar = ({
               "inline-flex items-center justify-center rounded-md p-2 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-colors cursor-pointer",
               useSolidAppearance
                 ? "text-foreground hover:bg-accent"
-                : "text-white hover:bg-white/15",
+                : // ds-allow: media-overlay — unscrolled hero mobile menu toggle sits over dark photography
+                  "text-white hover:bg-white/15",
             )}
             aria-label={t("navbar.toggle-menu")}
             aria-expanded={isOpen}

@@ -162,6 +162,16 @@ BlogPostDetails (RSC)            ← receives all data as props, distributes it
 
 ## 3. Styling & design-system patterns
 
+> **Ratified rule — Design system first (ICR-244):** Every UI change uses `@idcr/ui` primitives and
+> semantic tokens first (`docs/architecture/design-system.md` §4). If a reusable primitive is
+> missing, add it to `packages/ui` (folder+barrel, pointer-aware hit targets, zero `next-intl`,
+> Changeset, and a `/design-system` catalog section) rather than building a local copy; app-local
+> components are for domain or feature compositions only. Non-CSS surfaces (emails, PDFs, manifests,
+> `themeColor`, offline HTML, featured cards) derive all colors and font stacks from `BRAND_COLORS`,
+> `BRAND_DARK_COLORS`, `BRAND_FONTS`, and `hexToRgba`. Media-overlay and brand-mark color exceptions
+> require an inline `ds-allow: <category> — <reason>` comment. Enforced locally by
+> `pnpm verify:design-system` (`design-system.md` §11).
+
 ### 3.1 Class composition
 
 ✅ `cn()` = `twMerge(clsx(...))` (`src/utils/cn.ts`) is the standard. The convention is **base classes first, caller `className` last**, so consumers override via tailwind-merge last-wins:
@@ -496,6 +506,7 @@ Promote these — they're already consistent and worth enforcing on new code:
 8. ✅ `cn()` for _all_ class composition; framer-motion scroll-reveal with `viewport={{ once: true }}` + `delay: index*0.1`. _(Reconcile the §3.5 delay drift + verify `animate-in` renders under Tailwind v4.)_
 9. ✅ Naming: PascalCase components, dash dirs, `handle*`/`on*`, `is/has` booleans, `get*`/`*.service`/`*.adapter`/`*Variants` suffixes, `Readonly<>` page props.
 10. ✅ `useActionState` (never `useFormState`) + `isPending` spinner for forms.
+11. ✅ **Design system first (ratified ICR-244):** use `@idcr/ui` primitives and semantic tokens first; add missing reusable primitives to `packages/ui` (with a Changeset and `/design-system` catalog entry), never build local duplicates; keep app-local components to domain/feature compositions (`design-system.md` §4); derive non-CSS colors/fonts from `BRAND_COLORS` / `BRAND_DARK_COLORS` / `BRAND_FONTS` / `hexToRgba`; guardrails enforced by `pnpm verify:design-system` (§11).
 
 ## 11. Resolve before standardizing (don't let the harness copy these)
 

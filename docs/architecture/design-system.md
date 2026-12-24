@@ -1,76 +1,86 @@
 # Design System — shared UI for `apps/web` + `apps/admin`
 
-> **Purpose:** What the ICR-18 design system is, where it lives, the token contract every consumer
-> must satisfy, and the binding `@idcr/ui` migration path the follow-up code ticket implements
-> against. Written at the close of ICR-18 (2026-07-27), which produced the artifacts and this spec
-> but changed **no production code** — see §7 for what still needs to be built. Since ICR-251 the
-> live, tested reference is the catalog page at `/design-system` (§10); the HTML artifacts below are
-> historical.
+> **Purpose:** Living architecture reference for the shared design system across `apps/web` and
+> `apps/admin` — the token contract, the 30 `@idcr/ui` primitives, the "design system first"
+> boundary, non-CSS brand tokens, the live `/design-system` catalog (§10), and the automated local
+> guardrails (§11).
+> **Last reviewed:** 2026-12-24 (ICR-244).
 
 ## 1. What this is
 
-> **Historical (ICR-251).** The static HTML artifacts described in this section are kept for
-> reference and are no longer maintained. The living reference is the `/design-system` page in
-> `apps/web` (§10), which renders the real `@idcr/ui` components and is covered by screenshot and
-> accessibility tests.
+> **Historical artifacts note (ICR-251).** The static HTML artifacts under
+> `tasks/specs/design-system/` are kept as historical reference and are no longer expanded. The
+> living visual reference is the `/design-system` page in `apps/web` (§10), which renders the real
+> `@idcr/ui` components and is covered by screenshot and accessibility tests. `verify-artifacts.mjs`
+> continues to run inside `pnpm verify:design-system` (§11) to guard `tokens.css` ↔ `styles.css`
+> parity and contrast math.
 
 The shared design system for both IDC Redentor products — the public website (`apps/web`) and the
-Ministry Admin Panel (`apps/admin`). Artifacts (foundations, primitives, screens) are **hand-authored**
-static HTML/CSS files, repo-tracked at `tasks/specs/design-system/` and published to a claude.ai/design
+Ministry Admin Panel (`apps/admin`). The original static artifacts (foundations, primitives,
+screens) are repo-tracked at `tasks/specs/design-system/` and were published to a claude.ai/design
 project named **"IDC Redentor · Design System"**.
 
 **Do not confuse this with the pre-existing "IDC Redentor" Claude Design project.** That other
 project is an **auto-synced mirror** of `apps/web` component code, driven by a sync manifest
-(`_ds_sync.json`) — machine-generated, read-only from this ticket's point of view, and must never be
-hand-edited. The design-system project this doc describes is the opposite: written and reviewed in
-the repo first, then published deliberately. Nothing in ICR-18 writes to the auto-synced project.
+(`_ds_sync.json`) — machine-generated and read-only.
 
-Every artifact links one shared `tasks/specs/design-system/styles.css`, renders **both themes** as
-duplicated static HTML trees (a `.preview` block and a second `.preview.dark` block with the same
-content — never a JS toggle), and contains **no `<script>`** — a JS-only state (e.g. a checkbox's
-`indeterminate` IDL property) is invisible both to readback verification and to any renderer that
-screenshots before scripts run (spec E5). The whole bundle is gated by
-`tasks/specs/design-system/verify-artifacts.mjs`, which bans gradients, emoji, Inter/Roboto, and
-missing `.dark` blocks, and enforces the one sanctioned exception: `calendar-print-a4.html`, a print
-medium that must **not** ship a dark variant (spec R6). The hit-target check is **rendered, not
-static**: three consecutive static approximations (round 1-4's px arithmetic, then two more static
-passes added and superseded within the same PR #112 post-review vigil) each missed a real defect in
-turn, because ≥44px-and-no-overlap is a rendered-layout property, not something a regex over the
-stylesheet text can fully derive. The gate now launches headless Chromium, measures every native
-interactive element (`button`/`select`/`textarea`/`a[href]`/`input` excl. checkbox/radio) plus every
-element matching a CSS-declared interactive class (`cursor: pointer`, or a bare `input` selector),
-and asserts each hit region (its own box unioned with any `::before` halo) clears 44px on both axes
-**and** that no two hit regions on the same rendered page intersect — closing the halo-overlap gap
-(thread 3660378526) the same pass that closes the markup-blindness gap (thread 3660378522), since
-both are just facets of "measure the real box." See the script's own header comment for the full
-static-vs-rendered breakdown, what's checked nowhere at all, and why this gate isn't wired into CI
-yet (nothing blocks it — see that comment for the concrete follow-up).
+Every static artifact links one shared `tasks/specs/design-system/styles.css`, renders **both
+themes** as duplicated static HTML trees (`.preview` and `.preview.dark`, never a JS toggle), and
+contains **no `<script>`**. The bundle is gated by `tasks/specs/design-system/verify-artifacts.mjs`
+(wired into `pnpm verify:design-system` and `pnpm test:local`, §11; hosted GitHub workflows remain
+manual-only per `docs/architecture/local-checks.md`). The script enforces `tokens.css` ↔
+`styles.css` parity, static WCAG contrast completeness, banned patterns (gradients, emoji,
+Inter/Roboto, missing `.dark` blocks except print-only `calendar-print-a4.html`), and rendered
+headless-Chromium ≥44px non-overlapping hit targets on the artifacts.
 
 ## 2. The token contract
 
 The palette lives in exactly one place: `packages/ui/src/tokens.css`. Both `apps/web/src/app/globals.css`
-and `apps/admin/src/app/globals.css` are **byte-identical** and import it the same way, then point
-Tailwind's class scanner at `@idcr/ui` (ICR-240, see §6):
+and `apps/admin/src/app/globals.css` are **byte-identical** — seven lines importing the shared
+tokens and base layer, pointing Tailwind v4's class scanner at `@idcr/ui`, and excluding
+`@idcr/ui`'s test files, `__tests__` directories, and `test-utils` so test-only utilities never
+leak into production CSS (ICR-240, ICR-248, ICR-244; see §6):
 
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
 @import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
+@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+@source not "../../../../packages/ui/**/__tests__";
+@source not "../../../../packages/ui/src/test-utils";
 ```
 
 `base.css` holds the shared `@layer base` rules (ICR-248), including the reduce-motion rule (§4b).
-`layers.ts` and `motion.ts` sit next to `brand.ts` as RSC-safe mirrors of the layer and duration tokens. `apps/{admin,web}/src/design-tokens.test.ts`
-assert each `globals.css` is exactly these four lines.
+`layers.ts` and `motion.ts` sit next to `brand.ts` as RSC-safe mirrors of the layer and duration
+tokens. `apps/{admin,web}/src/design-tokens.test.ts` assert each `globals.css` is exactly these
+seven lines and compile it via `@tailwindcss/postcss` to verify semantic classes are emitted with
+zero leaked test-only utilities (§11).
 
-**Non-CSS hex/font mirror (ICR-243).** Email clients and headless-Chromium print/image templates
-cannot evaluate Tailwind CSS custom properties (`hsl(var(--primary))`), so `packages/ui/src/brand.ts`
-exports RSC-safe `as const` mirrors — `BRAND_COLORS` (uppercase 6-digit hexes derived from `:root`
-light-mode HSL plus the single documented print/editorial accent `terracotta`), `BRAND_COLOR_CSS_VARS`,
-and `BRAND_FONTS` (single-quoted `Outfit` / `Playfair Display` stacks plus system fallbacks, safe
-inside inline `style="..."` HTML attributes). `packages/ui/src/brand.test.ts` parses `:root` from
-`packages/ui/src/tokens.css` directly and fails if any CSS-backed hex drifts or if any email/PDF
-contrast pair falls below WCAG AA.
+**Non-CSS hex/font mirror (ICR-243, extended in ICR-244).** Email clients, PWA manifests,
+`<meta name="theme-color">`, offline HTML, and headless-Chromium print/image templates cannot
+evaluate Tailwind CSS custom properties (`hsl(var(--primary))`), so `packages/ui/src/brand.ts`
+exports RSC-safe `as const` mirrors and helpers:
+
+- `BRAND_COLORS` — uppercase 6-digit hexes derived from `:root` light-mode HSL in `tokens.css`
+  (plus the single documented print/editorial accent `terracotta`).
+- `BRAND_DARK_COLORS` — all 12 CSS-backed `.dark` keys matching `BRAND_COLOR_CSS_VARS`, parity- and
+  WCAG AA contrast-tested against `.dark` in `tokens.css` (`packages/ui/src/brand.test.ts`).
+- `BRAND_COLOR_CSS_VARS` — mapping from brand keys to their `tokens.css` custom property names.
+- `BRAND_FONTS` — single-quoted `Outfit` / `Playfair Display` stacks plus system fallbacks, safe
+  inside inline `style="..."` HTML attributes (bans `Inter`/`Roboto`).
+- `hexToRgba(hex, alpha)` — derives translucent `rgba(...)` values (email `box-shadow`, offline-HTML
+  hover tints, featured-card overlays) from a `BRAND_COLORS`/`BRAND_DARK_COLORS` hex without raw
+  color literals.
+
+Every non-CSS color consumer across both apps (`apps/web/src/templates/{contact-form,broadcast}.template.ts`,
+`apps/admin/src/templates/{invite,password-reset}.template.ts`, `apps/admin/src/service/content/sermons/pdf-html.ts`,
+`apps/admin/src/lib/pwa/offline-html.ts`, `apps/{web,admin}/src/app/manifest.ts`,
+`apps/{web,admin}/src/app/[locale]/layout.tsx`, and `apps/web/src/utils/predica/featuredCard.ts` +
+`.claude/scripts/predica/build-predica-featured.mjs`) derives exclusively from these exports.
+`packages/ui/src/brand.test.ts` parses `:root` and `.dark` from `packages/ui/src/tokens.css`
+directly and fails if any CSS-backed hex drifts or if any email/PDF/offline contrast pair falls
+below WCAG AA.
 
 `tokens.css` is **not** fully self-contained — two things it relies on from the outside, which every
 consumer (including a future third app) must satisfy:
@@ -273,26 +283,32 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
 | `--chart-4` | `43 74% 40%` (was 66%L) | 3.309 / 3.164   | `280 65% 60%` | 4.152 / 4.436  |
 | `--chart-5` | `27 87% 46%` (was 67%L) | 3.422 / 3.272   | `340 75% 55%` | 3.994 / 4.268  |
 
-## 4. Target architecture (binding end-state)
+## 4. Architecture & "design system first" rule
 
 **The boundary: primitives are shared; feature/domain components stay app-local.**
 
 ```
                 packages/ui  (@idcr/ui)
                 ┌──────────────────────────────────────────┐
-                │  tokens.css        ← CSS tokens          │
-                │  cn(), LOGO,       ← shared helpers &    │
-                │  BRAND_COLORS,       brand hex/font      │
-                │  BRAND_FONTS         tokens (ICR-243)    │
-                │  Button, Input, Table, Dialog, Badge,    │
-                │  Avatar, Tabs, Select, Checkbox,         │
-                │  Textarea, DropdownMenu, Pagination,     │
-                │  SegmentedToggle, Sidebar, Typography,   │
-                │  Toast/Toaster, Spinner, Container,      │
-                │  Divider, SectionHeader, PageHeader,     │
-                │  EmptyState, Skeleton, Tooltip           │
-                │                          ← 30 shared     │
-                │                            primitives    │
+                │  tokens.css, base.css  ← CSS tokens/base │
+                │  @idcr/ui/fonts        ← Outfit/Playfair │
+                │  @idcr/ui/theme        ← ThemeProvider & │
+                │                          ThemeToggle     │
+                │  cn(), LOGO,           ← shared helpers  │
+                │  BRAND_COLORS,           & brand tokens  │
+                │  BRAND_DARK_COLORS,      (ICR-243/244)   │
+                │  BRAND_FONTS, hexToRgba                  │
+                │  ELEVATIONS, Z_LAYERS, MOTION_DURATIONS  │
+                │  30 shared primitives (Button, Input,    │
+                │  Textarea, Label, Checkbox, Select,      │
+                │  Field, Dialog, ConfirmDialog,           │
+                │  DropdownMenu, ActionMenu, Card, Table,  │
+                │  Notice, Badge, Avatar, Tabs,            │
+                │  Pagination, SegmentedToggle, Sidebar,   │
+                │  Typography, Toast/Toaster, Spinner,     │
+                │  Container, Divider, SectionHeader,      │
+                │  PageHeader, EmptyState, Skeleton,       │
+                │  Tooltip)                                │
                 └──────────────────────────────────────────┘
                      ▲                             ▲
    import { Button } │                             │ import { Button }
@@ -309,43 +325,40 @@ Every series is a graphical object and clears 3:1 (WCAG 1.4.11) on `--card` and 
               └──────────────┘             └──────────────┘
 ```
 
-`SermonCard`, `BlogPostCard`, `ContactForm` and `CreedSection` are coupled to `apps/web` content view types and
-`apps/web`-only next-intl namespaces — moving them into `@idcr/ui` would drag those dependencies into
-a package `apps/admin` also consumes. Only presentation-neutral primitives cross the boundary.
+**Design system first (binding rule for every PR and spec).**
 
-**Current reality (updated after ICR-250):** `packages/ui` ships **30 shared primitives**
-(the 20 of ICR-18/241/242 — `Button`, `Input`, `Textarea`, `Label`,
-`Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `DropdownMenu`, `ActionMenu`, `Card`,
-`Table`, `Notice`, `Badge`, `Avatar`, `Tabs`, `Pagination`, `SegmentedToggle`, `Sidebar` — plus the
-six promoted by ICR-247: `Typography`, `Toast` (with `Toaster`, `useToast` and `toast`), `Spinner`,
-`Container`, `Divider`, `SectionHeader` — plus the four added by ICR-250: `PageHeader`,
-`EmptyState`, `Skeleton`, `Tooltip`) in
-folder+barrel layout alongside `cn()`, `LOGO`, `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`
-(the RSC-safe hex/font mirror for emails, sermon PDFs, and featured cards added in ICR-243), and
-`tokens.css`, with an RSC-safe barrel
-(`packages/ui/src/index.ts` carries no `"use client"` directive; pure presentation primitives
-including `Badge`, `Pagination`, structural `Sidebar` containers, `Typography`, `Divider`,
-`Container`, `SectionHeader`, `Spinner`, `PageHeader`, `EmptyState` and `Skeleton` stay RSC-safe
-while only interactive Radix modules such as `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip`,
-`Tooltip` and the toast modules (`Toast`, `Toaster`,
-`use-toast`) carry `"use client"`). `apps/admin/src/components/ui/` has been **deleted completely** and inline admin
-status/meta/error pills, author avatars, entry-editor locale tabs, and the desktop sidebar now
-compose `@idcr/ui` primitives. In `apps/web`, `ICR-241` migrated the five duplicated core primitives
-(`button/`, `input.tsx`, `textarea.tsx`, `label.tsx`, `card.tsx`) to `@idcr/ui`, and `ICR-37`
-completed public site convergence: system dark mode (`defaultTheme="system"`, `enableSystem`,
-`disableTransitionOnChange`) with `ThemeToggle` in desktop + mobile `Navbar` and dark-mode logo
-switching (since ICR-248 `ThemeProvider` and `ThemeToggle` — `ghost`, `outline` and `menu`
-variants — live in `@idcr/ui/theme`, used by both apps, with each app passing its own translated
-labels); deletion of dead/legacy files (`form.tsx`, `content/`, `dropdown/`); retirement of
-`@headlessui/react`, `@heroicons/react`, `sonner`, and orphaned `@radix-ui/react-slot`; migration
-of all raw Tailwind palette classes and dead `primary-light`/`primary-navy` utilities onto semantic
-tokens; and folder+barrel convergence of the web-local primitives. `ICR-247` then promoted six of
-them into `@idcr/ui` (`typography/`, `toast/` + `toaster/` + `use-toast`, `loading-spinner/` as
-`Spinner`, `container/`, `divider/`, `section-header/`) and deleted the local copies. The only
-web-local UI left under `apps/web/src/components/ui/` is `icon-card/` and `motion/`: `IconCard`
-wraps the website's lazy `motion` features, which `@idcr/ui` does not ship, so it stays app-local
-(owner ruling 2026-12-11). The toast store (`useToast`/`toast`) is one module-level singleton in
-`@idcr/ui`, so a `toast()` call from any app component reaches the mounted `Toaster`.
+1. **Use `@idcr/ui` primitives and semantic tokens first.** Never build a local duplicate of an
+   `@idcr/ui` primitive under `apps/*/src/components/`.
+2. **Add missing reusable primitives to `packages/ui`.** When a feature needs a new reusable
+   primitive, add it to `packages/ui` (folder+barrel layout, RSC-safe when stateless, pointer-aware
+   hit targets, zero `next-intl` imports — callers pass localized strings), with a **Changeset** and
+   a **`/design-system` catalog section** (§10).
+3. **App-local components are domain or feature compositions only.** `SermonCard`, `BlogPostCard`,
+   `ContactForm`, `CreedSection`, `AppShell`, and feature tables stay local because they couple to
+   app-specific data models or `next-intl` namespaces. The only permitted app-local folders under
+   `apps/web/src/components/ui/` are `icon-card/` (wraps web-only Framer Motion) and `motion/`;
+   `apps/admin/src/components/ui/` does not exist, and `apps/admin/src/components/shell/sidebar.tsx:Sidebar`
+   is the sole documented feature-shell wrapper composing `@idcr/ui`'s `Sidebar` with `NAV_ITEMS`,
+   permissions, and `next-intl`.
+4. **Non-CSS surfaces derive from `@idcr/ui` brand exports.** Emails, PDFs, PWA manifests,
+   `viewport.themeColor`, offline HTML, and featured cards use `BRAND_COLORS`, `BRAND_DARK_COLORS`,
+   `BRAND_FONTS`, and `hexToRgba` — never raw hex, `rgb()`, or `hsl()` literals.
+
+**Shipped state (updated after ICR-244):** `packages/ui` ships **30 shared primitives** in
+folder+barrel layout alongside `cn()`, `LOGO`, `BRAND_COLORS`, `BRAND_DARK_COLORS`,
+`BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`, `hexToRgba`, `ELEVATIONS`, `Z_LAYERS`, `MOTION_DURATIONS`,
+`tokens.css`, `base.css`, `@idcr/ui/fonts`, and `@idcr/ui/theme`. The root barrel
+(`packages/ui/src/index.ts`) carries no `"use client"` directive so Server Components can import
+stateless primitives (`Badge`, `Pagination`, structural `Sidebar` containers, `Typography`,
+`Divider`, `Container`, `SectionHeader`, `Spinner`, `PageHeader`, `EmptyState`, `Skeleton`, `Card`,
+`Table`, `Notice`, `Field`, `Button`, `Input`, `Textarea`) and brand tokens directly; only
+interactive Radix modules (`Label`, `Checkbox`, `Select`, `Dialog`, `ConfirmDialog`,
+`DropdownMenu`, `ActionMenu`, `Avatar`, `Tabs`, `SegmentedToggle`, `SidebarTooltip`, `Tooltip`, and
+the toast modules `Toast`, `Toaster`, `use-toast`) carry `"use client"`. Both `apps/web` and
+`apps/admin` run system dark mode (`@idcr/ui/theme` `ThemeProvider` + `ThemeToggle` with `ghost`,
+`outline`, and `menu` variants, callers passing translated labels), `apps/web` switches navbar
+logos by theme, and the toast store (`useToast`/`toast`) is a single module-level singleton in
+`@idcr/ui`.
 
 **Admin shared UI (ICR-250).** Every admin page title is a `PageHeader` (a `div`, never a second
 `banner`), so `apps/admin/src` holds no literal `<h1`; empty lists use `EmptyState`; route
@@ -364,11 +377,23 @@ the create-role and invite forms, and the publish "site not refreshed yet" warni
 button (it carries an action). A store of one (`TOAST_LIMIT = 1`) means a second toast replaces the
 first.
 
-**Colour rule and the brand-mark exception.** `apps/admin/src` paints with semantic tokens only: a
-guard in `apps/admin/src/design-tokens.test.ts` fails on any raw palette step (`text-amber-600`) or
-literal `white`/`black` utility. The only allowed exception is logo artwork that must keep its
-brand hex; the list (`BRAND_MARK_EXCEPTIONS`) is empty today, and the guard also bans a hand-rolled
-`Loader2` spinner (use `Spinner`).
+**Colour rule and the `ds-allow:` inline marker convention (ICR-244).** Across `packages/ui/src`,
+`apps/web/src`, `apps/web/lib`, and `apps/admin/src`, all styling uses semantic tokens only. Static
+guardrails in `design-tokens.test.ts` (§11) fail on:
+
+- Any raw Tailwind palette step (`text-blue-600`, `bg-gray-100`, etc.) — **zero exceptions**.
+- Any arbitrary font size (`text-[13px]`, `[font-size:…]`) — **zero exceptions**.
+- Any bare `white`/`black` utility (`text-white`, `bg-black/60`, etc.) unless the same line or
+  immediately preceding line carries `ds-allow: media-overlay — <reason>` (used for translucent
+  dialog scrims and dark-photography hero/caption/navbar overlays).
+- Any arbitrary color utility (`bg-[#…]`, `[text-shadow:…rgb(…)]`) or non-CSS color literal
+  (`#RGB`/`#RRGGBB`/`rgb(`/`rgba(`/`hsl(`/`hsla(` outside `packages/ui/src/brand.ts`) unless the
+  same line or immediately preceding line carries `ds-allow: media-overlay — <reason>` or
+  `ds-allow: brand-mark — <reason>` (used for the official four-color Google "G" SVG mark on the
+  admin sign-in screen, §8).
+
+The guardrails also ban `text-destructive` as foreground text (use `text-destructive-text`) and
+hand-rolled `Loader2` spinners in `apps/admin` (use `Spinner`).
 
 ## 4a. Type scale
 
@@ -465,115 +490,95 @@ not know `z-modal` is a z-index, so `cn("shadow-card", "shadow-black/20")` would
 value plus its `@utility`), the name to `layers.ts`, mirror `:root` values into
 `tasks/specs/design-system/styles.css` and its Foundations swatches, and this section.
 
-## 5. The migration table
+## 5. Shipped primitive catalog (30 primitives in `@idcr/ui`)
 
-Target layout for every primitive is **folder+barrel** (`button/Button.tsx` + `index.ts`), per
-`code-patterns-and-conventions.md`'s "Folder-per-thing + barrel" convention — not flat files.
+Every shared primitive lives in folder+barrel layout (`packages/ui/src/components/<name>/<Name>.tsx`
+and `index.ts`), per `code-patterns-and-conventions.md`'s folder-per-thing convention.
 
-**Exists today in `apps/web`** (migrate into `@idcr/ui`, converting flat files to folder+barrel).
-This table is the **`apps/web/src/components/ui/` inventory as it stood when ICR-247 started**
-(several rows have since migrated), a superset of the 14
-system primitives listed in §4 — Label, Card, Toast, Divider, Typography, Container, IconCard, and
-SectionHeader are web components included here for migration completeness, not members of that 14.
-(ICR-247 has since promoted Toast, Divider, Typography, Container and SectionHeader from that
-list, plus Spinner, formerly `LoadingSpinner`; IconCard stays app-local. See the table.)
-`Dropdown` is neither migrated nor one of the 14; see the disambiguation note below the next table,
-which is the authority on its status:
+| Primitive       | Path (`packages/ui/src/components/`)   | Shipped | Radix dep / Notes                                                |
+| --------------- | -------------------------------------- | ------- | ---------------------------------------------------------------- |
+| ActionMenu      | `action-menu/ActionMenu.tsx`           | ICR-241 | Composes `DropdownMenu` (CMS/admin contextual actions)           |
+| Avatar          | `avatar/Avatar.tsx`                    | ICR-242 | `@radix-ui/react-avatar`                                         |
+| Badge           | `badge/Badge.tsx`                      | ICR-242 | RSC-safe; 10 semantic variants + optional dot                    |
+| Button          | `button/Button.tsx`                    | ICR-241 | `@radix-ui/react-slot` (`asChild`), CVA variants                 |
+| Card            | `card/Card.tsx`                        | ICR-241 | RSC-safe; `CardHeader`/`Title`/`Description`/`Content`/`Footer`  |
+| Checkbox        | `checkbox/Checkbox.tsx`                | ICR-241 | `@radix-ui/react-checkbox` (pointer-aware hit target)            |
+| ConfirmDialog   | `confirm-dialog/ConfirmDialog.tsx`     | ICR-241 | Composes `Dialog` (CMS/admin destructive & confirm flows)        |
+| Container       | `container/Container.tsx`              | ICR-247 | RSC-safe; `interface ContainerProps`, `cn()`                     |
+| Dialog          | `dialog/Dialog.tsx`                    | ICR-241 | `@radix-ui/react-dialog` (`closeLabel` required, no `next-intl`) |
+| Divider         | `divider/Divider.tsx`                  | ICR-247 | RSC-safe; semantic `border-border`, vertical `w-px`              |
+| DropdownMenu    | `dropdown-menu/DropdownMenu.tsx`       | ICR-241 | `@radix-ui/react-dropdown-menu`                                  |
+| EmptyState      | `empty-state/EmptyState.tsx`           | ICR-250 | RSC-safe                                                         |
+| Field           | `field/Field.tsx`                      | ICR-241 | Shared form-field wrapper (label + error + description)          |
+| Input           | `input/Input.tsx`                      | ICR-241 | Semantic tokens + pointer-aware hit target                       |
+| Label           | `label/Label.tsx`                      | ICR-241 | `@radix-ui/react-label`                                          |
+| Notice          | `notice/Notice.tsx`                    | ICR-241 | RSC-safe; `info`/`warning`/`success`/`error` semantic tokens     |
+| PageHeader      | `page-header/PageHeader.tsx`           | ICR-250 | RSC-safe; `div` wrapper (never a second `banner`), `h3` title    |
+| Pagination      | `pagination/Pagination.tsx`            | ICR-242 | RSC-safe; composed from `Button`, caller-provided `labels`       |
+| SectionHeader   | `section-header/SectionHeader.tsx`     | ICR-247 | RSC-safe; delegates heading to `Typography` (`headingAs`)        |
+| SegmentedToggle | `segmented-toggle/SegmentedToggle.tsx` | ICR-242 | `@radix-ui/react-toggle-group`                                   |
+| Select          | `select/Select.tsx`                    | ICR-241 | `@radix-ui/react-select` (replaced legacy Headless UI Dropdown)  |
+| Sidebar         | `sidebar/Sidebar.tsx`                  | ICR-242 | RSC layout containers + `@radix-ui/react-tooltip` rail           |
+| Skeleton        | `skeleton/Skeleton.tsx`                | ICR-250 | RSC-safe                                                         |
+| Spinner         | `spinner/Spinner.tsx`                  | ICR-247 | RSC-safe; required `label`, exempt from reduce-motion freeze     |
+| Table           | `table/Table.tsx`                      | ICR-241 | RSC-safe semantic HTML table                                     |
+| Tabs            | `tabs/Tabs.tsx`                        | ICR-242 | `@radix-ui/react-tabs`                                           |
+| Textarea        | `textarea/Textarea.tsx`                | ICR-241 | Semantic tokens                                                  |
+| Toast / Toaster | `toast/Toast.tsx` + `Toaster.tsx`      | ICR-247 | `@radix-ui/react-toast`, `"use client"` singleton `useToast`     |
+| Tooltip         | `tooltip/Tooltip.tsx`                  | ICR-250 | `@radix-ui/react-tooltip` (focus-scroll guarded, ICR-259)        |
+| Typography      | `typography/Typography.tsx`            | ICR-247 | RSC-safe; single type scale (§4a)                                |
 
-| Primitive     | Target `@idcr/ui` path                          | Status (after ICR-241, ICR-37 & ICR-247)                                              |
-| ------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Button        | `button/Button.tsx` + `index.ts`                | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
-| Input         | `input/Input.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
-| Textarea      | `textarea/Textarea.tsx` + `index.ts`            | **Migrated (ICR-241)** — removed from `apps/web` & `apps/admin`                       |
-| Label         | `label/Label.tsx` + `index.ts`                  | **Migrated (ICR-241)** — removed from `apps/web`                                      |
-| Card          | `card/Card.tsx` + `index.ts`                    | **Migrated (ICR-241)** — removed from `apps/web`                                      |
-| Toast         | `toast/Toast.tsx` + `index.ts`                  | **Migrated (ICR-247)** — with `Toaster`, `useToast`, `toast`; `"use client"` modules  |
-| Dropdown      | — not migrated (superseded by `Select`)         | **Removed (ICR-37)** — single caller (`formFields.tsx`) migrated to `@idcr/ui` Select |
-| Divider       | `divider/Divider.tsx` + `index.ts`              | **Migrated (ICR-247)** — semantic `border-border`, visible vertical (`w-px`)          |
-| Typography    | `typography/Typography.tsx` + `index.ts`        | **Migrated (ICR-247)** — the type scale (§4a), adds `display` and `small`             |
-| Container     | `container/Container.tsx` + `index.ts`          | **Migrated (ICR-247)** — `interface ContainerProps`, `cn()`                           |
-| Spinner       | `spinner/Spinner.tsx` + `index.ts`              | **Migrated (ICR-247)** — was `LoadingSpinner`; takes a required `label`, no next-intl |
-| IconCard      | stays `apps/web` `icon-card/IconCard.tsx`       | **App-local** — wraps web `motion` features `@idcr/ui` lacks (ruling 2026-12-11)      |
-| SectionHeader | `section-header/SectionHeader.tsx` + `index.ts` | **Migrated (ICR-247)** — delegates heading to `Typography`, `headingAs`               |
+Additional subpath modules in `@idcr/ui`: `@idcr/ui/fonts` (`outfit`, `playfairDisplay`,
+`fontVariables`), `@idcr/ui/theme` (`ThemeProvider`, `ThemeToggle`), `@idcr/ui/tokens.css`, and
+`@idcr/ui/base.css`.
 
-**`apps/admin/src/components/ui/` has been removed (ICR-241).** All 11 admin primitives (`Button`,
-`Input`, `Textarea`, `Checkbox`, `Select`, `Field`, `Dialog`, `ConfirmDialog`, `ActionMenu`,
-`Table`, `Notice`) plus `DropdownMenu`, `Label`, and `Card` now live in `packages/ui/src/components/`
-and are imported from `@idcr/ui` across both apps.
+**Retired local UI history.** `apps/admin/src/components/ui/` was deleted completely in ICR-241.
+In `apps/web/src/components/ui/`, legacy `form.tsx`, `content/`, and Headless-UI `dropdown/`
+(single caller `formFields.tsx`, migrated to `@idcr/ui` `Select`) were deleted in ICR-37, and
+`typography/`, `toast/`, `toaster/`, `loading-spinner/`, `container/`, `divider/`, and
+`section-header/` moved to `@idcr/ui` in ICR-247. Only `icon-card/` and `motion/` remain local to
+`apps/web` (enforced dynamically by `apps/web/src/design-tokens.test.ts`, §11).
 
-**System primitives status** (design-system artifacts under `tasks/specs/design-system/primitives/`):
+## 6. Package wiring & Tailwind scanner rules
 
-| Primitive       | Status / Source                                                      | Radix dep                                                                       |
-| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Table           | **Shipped in `@idcr/ui` (ICR-241)**                                  | — (plain semantic HTML table, no Radix primitive)                               |
-| Dialog          | **Shipped in `@idcr/ui` (ICR-241)** (+ `ConfirmDialog`)              | `@radix-ui/react-dialog` (installed in `packages/ui`)                           |
-| Select          | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-select` (installed in `packages/ui`)                           |
-| Checkbox        | **Shipped in `@idcr/ui` (ICR-241)**                                  | `@radix-ui/react-checkbox` (installed in `packages/ui`)                         |
-| DropdownMenu    | **Shipped in `@idcr/ui` (ICR-241)** (+ `ActionMenu`)                 | `@radix-ui/react-dropdown-menu` (installed in `packages/ui`)                    |
-| Field / Notice  | **Shipped in `@idcr/ui` (ICR-241)** (shared admin/editorial helpers) | — (`lucide-react` icons on `Notice`)                                            |
-| Tabs            | **Shipped in `@idcr/ui` (ICR-242)**                                  | `@radix-ui/react-tabs` (installed in `packages/ui`)                             |
-| Avatar          | **Shipped in `@idcr/ui` (ICR-242)**                                  | `@radix-ui/react-avatar` (installed in `packages/ui`)                           |
-| Badge           | **Shipped in `@idcr/ui` (ICR-242)** (10 variants + optional dot)     | — (variant-only, RSC-safe, no Radix primitive)                                  |
-| Pagination      | **Shipped in `@idcr/ui` (ICR-242)** (composed from `Button`)         | — (RSC-safe; caller-provided localized `labels`)                                |
-| SegmentedToggle | **Shipped in `@idcr/ui` (ICR-242)**                                  | `@radix-ui/react-toggle-group` (installed in `packages/ui`)                     |
-| Sidebar         | **Shipped in `@idcr/ui` (ICR-242)** (RSC layout + tooltip rail)      | `@radix-ui/react-slot` + `@radix-ui/react-tooltip` (installed in `packages/ui`) |
-
-**`Dropdown` and `DropdownMenu` are different components — do not conflate them.** The existing
-`apps/web/src/components/ui/dropdown/Dropdown.tsx` is a Headless-UI `Listbox` single-select form
-control, i.e. the functional equivalent of shadcn's `select`; it is legacy web inventory, not one
-of the 14 system primitives, and it has exactly **one** call site —
-`apps/web/src/components/features/contact-form/formFields.tsx`. `DropdownMenu` is the unrelated
-kebab-anchored contextual action menu (shadcn `dropdown-menu`), one of the 14 primitives, new and
-built by the code ticket.
-
-**`Dropdown.tsx` is deprecated, not migrated.** `Select` is the net-new system primitive and is
-Radix-based (`@radix-ui/react-select`); `Dropdown.tsx` is Headless-UI-based (`@headlessui/react`
-`Listbox`). `@idcr/ui` should not carry two headless-library implementations of the same control, so
-`Dropdown.tsx` does not move into `@idcr/ui`. Instead, when the code ticket builds `Select`, it
-repoints the single call site (`formFields.tsx`) to `Select` and deletes
-`apps/web/src/components/ui/dropdown/` (component + barrel). One call site makes this a low-risk,
-contained deprecation.
-
-## 6. Implementation prerequisites for the code ticket
-
-- **The `@source` directive is the silent breaker — done (ICR-240).** Both
-  `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css` now carry:
+- **The `@source` and `@source not` directives in both apps (ICR-240, ICR-244).** Both
+  `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css` carry:
 
   ```css
   @source "../../../../packages/ui";
+  @source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+  @source not "../../../../packages/ui/**/__tests__";
+  @source not "../../../../packages/ui/src/test-utils";
   ```
 
   Tailwind resolves `@source` relative to the CSS file that declares it. Both `globals.css` files
   sit at `apps/<app>/src/app/`, so reaching repo-root `packages/ui` takes **four** `../` levels
-  (`app` → `src` → `web`/`admin` → `apps` → repo root) — three levels resolves to the non-existent
-  `apps/packages/ui` instead. Without it, Tailwind's v4 automatic content scanner never walks into
-  `packages/ui`, so any utility class referenced only there is never generated and the component
-  renders **completely unstyled — with no error and no warning**. Gitignored paths (`node_modules`)
-  are still skipped. The `design-tokens.test.ts` files in both apps guard the line; see
-  `monorepo-packages.md` §8.
+  (`app` → `src` → `web`/`admin` → `apps` → repo root). Without `@source`, Tailwind v4's automatic
+  scanner never walks into `packages/ui`, so any utility class referenced only there renders
+  unstyled with no error or warning. Without the three `@source not` lines, Tailwind also scans
+  `packages/ui`'s unit tests (such as `cn.test.ts`, `.test.js`/`.spec.mjs`, `__tests__/`, or
+  `test-utils/`), leaking test-only utilities like `.z-50` and `.shadow-black/20` into both apps'
+  production CSS bundles. Both apps' `design-tokens.test.ts` and post-build
+  `scripts/verify-built-css.mjs` enforce these lines (§11; `monorepo-packages.md` §8).
 
-- **`transpilePackages` needs no change.** Verified present in both apps already:
-  `apps/web/next.config.ts:8` and `apps/admin/next.config.ts:7`, both `["@idcr/ui"]`. (An earlier
-  exploration pass claimed `apps/admin` was missing it; that was checked directly against the file
-  and found to be wrong.)
+- **`transpilePackages` and tree-shaking.** Both `apps/web/next.config.ts` and
+  `apps/admin/next.config.ts` set `transpilePackages: ["@idcr/content", "@idcr/ui"]` and
+  `experimental: { optimizePackageImports: ["@idcr/ui"] }`, paired with
+  `"sideEffects": ["./src/tokens.css"]` in `packages/ui/package.json`.
 
 - **Do not introduce a Tailwind JS preset.** Tailwind v4 in this repo is CSS-first — the shared
   "preset" _is_ `tokens.css`, consumed via `@import`. A `tailwind.config.ts` with no `@config`
-  directive is dead code; one already existed in `apps/web` and was deleted for exactly this reason
-  (`monorepo-packages.md` §4). Don't reintroduce the pattern in `packages/config` either.
+  directive is dead code (`monorepo-packages.md` §4).
 
-- **Radix packages & `peerDependencies` installed in `packages/ui` (ICR-241, ICR-242, ICR-37).**
-  `packages/ui/package.json` declares `peerDependencies` (`react`, `react-dom`) and ships all shared
-  primitive dependencies (`@radix-ui/react-avatar`, `@radix-ui/react-checkbox`,
-  `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-label`,
-  `@radix-ui/react-select`, `@radix-ui/react-slot`, `@radix-ui/react-tabs`,
-  `@radix-ui/react-toast`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`, `class-variance-authority`,
-  `lucide-react`). Redundant primitive deps were removed from `apps/admin/package.json`
-  (`react-dialog`, `react-dropdown-menu`, `react-slot`, `class-variance-authority`) and
-  `apps/web/package.json` (`react-label` in `ICR-241`; `@headlessui/react`, `@heroicons/react`,
-  `sonner`, and orphaned `@radix-ui/react-slot` in `ICR-37`; `@radix-ui/react-toast` and
-  `class-variance-authority` in `ICR-247`, when `Toast` moved into `@idcr/ui`). `@idcr/ui` is now the
-  only package that declares `@radix-ui/react-toast`.
+- **Radix packages & `peerDependencies` owned by `packages/ui` (ICR-241, ICR-242, ICR-37, ICR-247).**
+  `packages/ui/package.json` declares `peerDependencies` (`react`, `react-dom`, `next`,
+  `next-themes`) and owns all shared primitive dependencies (`@radix-ui/react-avatar`,
+  `@radix-ui/react-checkbox`, `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`,
+  `@radix-ui/react-label`, `@radix-ui/react-select`, `@radix-ui/react-slot`,
+  `@radix-ui/react-tabs`, `@radix-ui/react-toast`, `@radix-ui/react-toggle-group`,
+  `@radix-ui/react-tooltip`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`).
+  `@idcr/ui` is the only package that declares `@radix-ui/react-toast`, `clsx`, and
+  `tailwind-merge`.
 - **Every Radix overlay resolves to one `@radix-ui/react-dismissable-layer` and one
   `@radix-ui/react-focus-scope` (ICR-256).** Each installed copy of those packages keeps its own
   module-level stack of open layers (which one answers Escape and outside clicks, who restores
@@ -587,26 +592,25 @@ contained deprecation.
   package and version, when a second copy appears or an overlay resolves to another one.
   `nested-overlays.radix.test.tsx` proves the behaviour with real Radix.
 
-## 7. Known defects for the code ticket
+## 7. Resolved defects (historical log)
 
-Fixed by ICR-240 and removed from this list: the five dead Tailwind v3 type tokens (now
-`--tracking-snug`, `--text-2xs`, `--text-3xl`, `--text-4xl`, `--leading-tighter`; see §8 for the
-type-size deviation) and the missing `.dark` chart overrides (§3d). **Correction:** this section used
-to say the dead tokens had "zero consumers", so renaming them "changes no rendered pixel". That was
-wrong for `--font-size-3xl` / `--font-size-4xl`: the check grepped for the CSS variables, not the
-Tailwind utilities. About 12 `text-3xl` / `text-4xl` usages exist (`apps/web` Typography h1/h2,
-`SectionHeader`, `BlogSection`, the error pages, the `apps/admin` dashboard h1). They rendered
-Tailwind's defaults only because the v3 names were ignored, so live v4 tokens at the design values
-would have resized every one of them.
+Fixed by ICR-240: the five dead Tailwind v3 type tokens (now `--tracking-snug`, `--text-2xs`,
+`--text-3xl`, `--text-4xl`, `--leading-tighter`; see §8 for the type-size deviation) and the
+missing `.dark` chart overrides (§3d). (**Lesson recorded:** before claiming a token has zero
+consumers, grep for the Tailwind utility such as `text-3xl`, not only the CSS variable.)
 
-Fixed by ICR-241 and removed from this list: the flat-file `apps/admin/src/components/ui/{button,input}.tsx`
-convention defect (`apps/admin/src/components/ui/` was deleted in full and replaced by folder+barrel
-primitives in `@idcr/ui`).
+Fixed by ICR-241: the flat-file `apps/admin/src/components/ui/{button,input}.tsx` convention defect
+(`apps/admin/src/components/ui/` was deleted in full and replaced by folder+barrel primitives in
+`@idcr/ui`).
 
-Fixed by ICR-37 and removed from this list: the `apps/web/src/components/ui/divider/Divider.tsx`
-vertical-variant collapse defect (`Divider` now renders `border-0 border-l border-border w-px
-min-h-4 self-stretch` with `aria-orientation="vertical"` and semantic `border-border` on both
-orientations).
+Fixed by ICR-37: the `Divider` vertical-variant collapse defect (`Divider` renders
+`border-0 border-l border-border w-px min-h-4 self-stretch` with `aria-orientation="vertical"` and
+semantic `border-border` on both orientations).
+
+Fixed by ICR-244: the `packages/ui` test-class leak into both apps' compiled CSS (`.z-50` and
+`.shadow-black/20` excluded via `@source not`, §6/§11), remaining hard-coded non-CSS color literals
+in templates/PDFs/manifests/offline-HTML, and the missing official Google "G" mark on the admin
+sign-in screen (§8).
 
 _No open defects remain in this section._
 
@@ -632,16 +636,14 @@ decision, not a silent drift:
   contradicts the documented reality of a **~40–60-person congregation**. This system's artifacts use
   **52 personas · 21 familias · 6 países de origen** throughout, and the pagination primitive shows the
   correspondingly correct **7 pages** (`ceil(52 / 8)`), not v1's 16.
-- **The sign-in artifact omits the Google brand mark — and so did the real screen.** The official
-  Google "G" icon is fixed four-colour brand hex, which conflicts with this system's tokens-only /
-  no-raw-hex rule, so the artifact renders `Continuar con Google` as a plain outline button with no
-  icon. **This was an artifact limitation, not a design decision** when written — but ICR-127 has
-  since shipped the real `apps/admin` sign-in screen
-  (`apps/admin/src/app/[locale]/(auth)/login/login-form.tsx`), and it uses the identical plain
-  outline-button treatment (same `auth.login.googleButton` copy, still no icon). Adding the official
-  mark is now a small polish item against **shipped** code, not a forward-looking build note; treat
-  `sign-in.html` as a design reference to reconcile against that real implementation, not a
-  greenfield target.
+- **Google "G" brand mark on the admin sign-in button (shipped in ICR-244).** The static
+  `sign-in.html` artifact omitted the Google icon to stay purely token-driven, and ICR-127 initially
+  shipped `apps/admin/src/app/[locale]/(auth)/login/login-form.tsx` as a text-only outline button.
+  ICR-244 added the official decorative (`aria-hidden="true"`, `focusable="false"`) four-color
+  Google "G" inline SVG (`#4285F4`, `#34A853`, `#FBBC05`, `#EA4335`) inside the outline
+  `Continuar con Google` button, annotated with `ds-allow: brand-mark — official Google "G" mark`
+  so the cross-tree color-literal guardrail (§11) permits the four fixed brand hexes while keeping
+  the button clean in both light and dark modes.
 - **Type scale: `--text-3xl` / `--text-4xl` keep the Tailwind defaults (ICR-240).**
   `foundations.html` labels h1 as `--text-4xl` at `2.5rem` and h2 as `--text-3xl` at `1.75rem`. The
   shipped tokens are `2.25rem` and `1.875rem`, Tailwind v4's defaults, so no heading on either app
@@ -672,21 +674,12 @@ decision, not a silent drift:
 
 ## 9. i18n
 
-No locale keys ship with ICR-18 — `apps/web`'s `public/locales/{es-AR,en-US}.json` are untouched.
-`apps/admin` doesn't share that file location: it keeps its own next-intl messages at
-`apps/admin/messages/{es-AR,en-US}.json`. This section originally predicted an `admin.*`-prefixed
-namespace shape inside whichever file the follow-up ticket would add to. That prediction is now
-superseded: `apps/admin/messages/*.json` already establishes **flat, unprefixed top-level
-namespaces** — `nav`, `pages`, and, since ICR-127, `auth` (`auth.login.*`, `auth.resetPassword.*`,
-`auth.noAccess`, `auth.signOut`) — with no `admin.` prefix anywhere. The follow-up implementing
-ticket should match that shipped convention:
-
-- `people.*`
-- `person.*`
-- `calendar.*`
-- `users.*`
-- `roles.*`
-- ~~`auth.*`~~ — already shipped flat (ICR-127); nothing left to add here.
+`apps/web` stores UI messages at `apps/web/public/locales/{es-AR,en-US}.json`; `apps/admin` keeps
+its own `next-intl` messages at `apps/admin/messages/{es-AR,en-US}.json` using **flat, unprefixed
+top-level namespaces** (`nav`, `pages`, `auth`, `users`, `roles`, `content`, `common`, etc.) with no
+`admin.` prefix anywhere. `@idcr/ui` never imports `next-intl` (enforced across the entire
+`packages/ui/src` tree by `packages/ui/src/design-tokens.test.ts`, §11) — callers always pass
+localized strings as props.
 
 ## 10. Live catalog and visual tests (ICR-251)
 
@@ -777,6 +770,23 @@ only: in dark those two tokens are the same colour, so their dark screenshots ma
 screenshot and axe baselines open the tooltip by hover, while `tooltip.spec.ts` exercises both hover
 and keyboard `Tab` focus. Animations are off in the tests (`reducedMotion` plus Playwright's
 screenshot defaults).
+
+## 11. Automated local guardrails (ICR-244)
+
+All design-system checks run locally as part of `pnpm test:local` and `pnpm build:local` (zero
+automatic triggers in `.github/workflows/*.yml`, guarded by `workflow-triggers.test.ts` — see
+`docs/architecture/local-checks.md`).
+
+| Command / Script                                                                                    | Wired into             | What it enforces                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm verify:design-system`                                                                         | `pnpm test:local`      | Runs `tasks/specs/design-system/verify-artifacts.mjs` (static contrast, `tokens.css` ↔ `styles.css` parity, rendered Chromium hit targets) followed by the Vitest design-system guardrails across all 3 packages                                                                                                                                                                                       |
+| `packages/ui/src/design-tokens.test.ts`                                                             | `verify:design-system` | Full `packages/ui/src` scan (incl. `theme/` & `fonts.ts`): `next-intl` ban, `text-destructive` ban, raw palette ban, bare white/black (`ds-allow: media-overlay`), arbitrary color/font-size bans, color literals outside `brand.ts`, RSC safety, layers/shadows/motion                                                                                                                                |
+| `packages/ui/src/brand.test.ts`                                                                     | `verify:design-system` | `BRAND_COLORS` & `BRAND_DARK_COLORS` hex parity against `:root` and `.dark` in `tokens.css`, WCAG AA contrast on light/dark pairs, `BRAND_FONTS` (no Inter/Roboto), `hexToRgba`                                                                                                                                                                                                                        |
+| `apps/web/src/design-tokens.test.ts`                                                                | `verify:design-system` | 7-line `globals.css` + real `@tailwindcss/postcss` compile check (`.z-modal`/`.shadow-card` present, zero `.z-50`/`.shadow-black\/20`/`.z-\d+`, empirical `.test.js`/`__tests__`/`test-utils` exclusion), cross-tree `src/` + `lib/` token & color-literal scans (`ds-allow:`), dynamic `@idcr/ui` duplicate-primitive check (`components/ui` limited to `icon-card`, `motion`), layers/shadows/motion |
+| `apps/admin/src/design-tokens.test.ts`                                                              | `verify:design-system` | 7-line `globals.css` + real `@tailwindcss/postcss` compile check, cross-tree `src/` token & color-literal scans (`ds-allow:` for Google "G" mark), dynamic `@idcr/ui` duplicate-primitive check (no `components/ui`, sole wrapper `shell/sidebar.tsx:Sidebar`), `PageHeader`/loading/`Spinner` invariants                                                                                              |
+| `apps/web/src/templates/templates.brand.test.ts` & `registry.test.ts` & `verify-built-css.test.mjs` | `verify:design-system` | Email brand-token assertions, `/design-system` catalog completeness against `@idcr/ui` + `@idcr/ui/theme` exports, and unit tests for `scripts/verify-built-css.mjs`                                                                                                                                                                                                                                   |
+| `node scripts/verify-built-css.mjs`                                                                 | `pnpm build:local`     | Post-build scan of every compiled `.css` bundle under `apps/web/.next/static/` and `apps/admin/.next/static/` asserting `.z-modal` + `.shadow-card` present, zero `.z-50` / `.shadow-black\/20` / numeric `.z-\d+`, and zero dynamically computed `packages/ui` test-only utility classes                                                                                                              |
+| `pnpm design-system:check`                                                                          | `pnpm build:local`     | Live `/design-system` catalog screenshots, axe WCAG 2.0/2.1/2.2 A/AA, popup lifecycle, tooltip focus, and production 404 guard in the pinned Playwright Docker image (§10)                                                                                                                                                                                                                             |
 
 ## See also
 

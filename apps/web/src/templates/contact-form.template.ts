@@ -1,4 +1,4 @@
-import { BRAND_COLORS, BRAND_FONTS, LOGO } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_FONTS, LOGO, hexToRgba } from "@idcr/ui";
 
 export const CONTACT_FORM_TEMPLATE = `
 <!DOCTYPE html>
@@ -23,7 +23,7 @@ export const CONTACT_FORM_TEMPLATE = `
         border: 1px solid ${BRAND_COLORS.border};
         border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 6px ${hexToRgba(BRAND_COLORS.foreground, 0.1)};
       }
       .email-header {
         background-color: ${BRAND_COLORS.primary};

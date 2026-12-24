@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { BRAND_COLORS } from "@idcr/ui";
 import manifest from "./manifest";
 
 interface PngDimensions {
@@ -88,7 +89,7 @@ describe("PWA manifest", () => {
   it("uses the light-theme brand tokens for its chrome colors", () => {
     const result = manifest();
 
-    expect(result.theme_color).toBe("#0059b3");
-    expect(result.background_color).toBe("#f9fafb");
+    expect(result.theme_color).toBe(BRAND_COLORS.primary);
+    expect(result.background_color).toBe(BRAND_COLORS.background);
   });
 });

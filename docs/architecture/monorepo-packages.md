@@ -8,7 +8,7 @@
 > non-obvious constraints a future consumer (`apps/admin`) must respect. Written for ICR-16 ("M1a
 > Monorepo: extract `@idcr/config` + `@idcr/ui`"), the first ticket to prove workspace-package
 > wiring ahead of the admin app.
-> **Last reviewed:** 2026-12-10
+> **Last reviewed:** 2026-12-24 (ICR-244)
 
 ## 1. The two packages and their surface
 
@@ -54,10 +54,12 @@ ICR-248):
 "sideEffects": ["./src/tokens.css"]
 ```
 
-- `.` → `cn()`, `LOGO` (typed path constants, §5), `BRAND_COLORS`, `BRAND_COLOR_CSS_VARS`, and
-  `BRAND_FONTS` (plus `BrandColorKey` / `BrandFontKey` — the RSC-safe hex/font mirror of
-  `tokens.css` for HTML emails, sermon PDFs, and featured cards, added in ICR-243), and all **30
-  shared UI primitives** (the 14 ICR-18 system primitives + 6 companion primitives from ICR-241 and
+- `.` → `cn()`, `LOGO` (typed path constants, §5), `BRAND_COLORS`, `BRAND_DARK_COLORS`,
+  `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`, and `hexToRgba` (plus `BrandColorKey` /
+  `BrandDarkColorKey` / `BrandFontKey` — the RSC-safe light/dark hex and font mirror of
+  `tokens.css` for HTML emails, sermon PDFs, PWA manifests, offline HTML, and featured cards, added
+  in ICR-243 and extended in ICR-244), `ELEVATIONS`, `Z_LAYERS`, and `MOTION_DURATIONS` (ICR-249),
+  and all **30 shared UI primitives** (the 14 ICR-18 system primitives + 6 companion primitives from ICR-241 and
   ICR-242, plus the six promoted from `apps/web` by ICR-247 and the four added by ICR-250, in
   folder+barrel layout under
   `packages/ui/src/components/`): `Button`,
@@ -72,7 +74,8 @@ ICR-248):
   brand tokens (`Button`, `Input`, `Textarea`, `Field`, `Card`, `Table`, `Notice`, `Badge`,
   `Pagination`, structural `Sidebar` containers/items, `Typography`, `Divider`, `Container`,
   `SectionHeader`, `Spinner`, `PageHeader`, `EmptyState`, `Skeleton`, `cn`, `LOGO`, `BRAND_COLORS`,
-  `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`) directly. Declares `peerDependencies` on `react` /
+  `BRAND_DARK_COLORS`, `BRAND_COLOR_CSS_VARS`, `BRAND_FONTS`, `hexToRgba`, `ELEVATIONS`,
+  `Z_LAYERS`, `MOTION_DURATIONS`) directly. Declares `peerDependencies` on `react` /
   `react-dom`, owns the shared Radix/CVA/Lucide runtime dependencies (including `@radix-ui/react-toast`, which no
   app declares), and runs ESLint
   (`@idcr/config/eslint.base.mjs`) plus Vitest (`jsdom` + `@testing-library/react` +
@@ -324,32 +327,33 @@ Neither is fixed in this ticket — documenting the contract was the deliberate 
 ship that background image at the same path, or override the token after importing
 `@idcr/ui/tokens.css` (the font half is now covered by `@idcr/ui/fonts`).
 
-## 8. Tailwind class scanning — `@source` is set up in both apps (ICR-240)
+## 8. Tailwind class scanning — `@source` and `@source not` in both apps (ICR-240, ICR-244)
 
 Tailwind v4's automatic content scanning starts from each app's own directory, so it never walks
 into `packages/ui`. Both `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css`
-(byte-identical) therefore declare an explicit source right after the `@import` lines. Since
-ICR-248 the whole file is these four lines (the `@layer base` block moved to `@idcr/ui/base.css`;
-Tailwind inlines package `@import`s before it runs `@apply`, as it already did for `tokens.css`):
+(byte-identical) therefore declare an explicit `@source` right after the `@import` lines, followed
+by three `@source not` lines excluding `packages/ui` tests/specs, `__tests__`, and `test-utils`
+(ICR-244). The whole file is these seven lines (the `@layer base` block lives in `@idcr/ui/base.css`;
+Tailwind inlines package `@import`s before it runs `@apply`, as it already does for `tokens.css`):
 
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
 @import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
+@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+@source not "../../../../packages/ui/**/__tests__";
+@source not "../../../../packages/ui/src/test-utils";
 ```
 
-The path resolves relative to the stylesheet: four `../` levels from `apps/<app>/src/app/` reach the
-repo root (three would point at the non-existent `apps/packages/ui`). It names the package root, so
-`CHANGELOG.md` is scanned too, which can add a stray utility at most; gitignored paths
-(`node_modules`) are skipped by default.
-
-**Why now.** This section used to say the directive was deliberately left out, because `@idcr/ui`
-emitted no class names and a scan path with nothing to scan is dead configuration (§4). ICR-240
-added it ahead of the first class-name-bearing component (the sibling P-ICR-6 tickets), with the token work, so
-that the first shared component cannot ship unstyled: a class used only inside `packages/ui` and
-never generated renders with **no error and no warning**. `apps/{admin,web}/src/design-tokens.test.ts`
-fail if the line is removed. See `design-system.md` §2 and §6.
+The paths resolve relative to the stylesheet: four `../` levels from `apps/<app>/src/app/` reach the
+repo root (three would point at the non-existent `apps/packages/ui`). Without `@source`, a utility
+used only inside `packages/ui` is never generated and renders unstyled with **no error and no
+warning**. Without the three `@source not` lines, Tailwind scans `packages/ui` unit tests (such as
+`cn.test.ts`) and emits test-only rules like `.z-50` and `.shadow-black/20` into both apps'
+production CSS bundles. `apps/{admin,web}/src/design-tokens.test.ts` (pre-build via
+`@tailwindcss/postcss`) and `scripts/verify-built-css.mjs` (post-build in `pnpm build:local`)
+enforce both invariants. See `design-system.md` §2, §6, and §11.
 
 ## See also
 

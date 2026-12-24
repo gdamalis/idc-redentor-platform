@@ -138,6 +138,7 @@ export const infoConnectPreset: RichTextPreset = createInlineParagraphPreset(
  * Intentional media-overlay exception: renders white text over dark hero photography.
  */
 export const ourMissionCtaPreset: RichTextPreset = createInlineParagraphPreset(
+  // ds-allow: media-overlay — white hero blurb with text shadow over dark photography
   "text-lg md:text-xl text-white max-w-2xl mx-auto leading-relaxed [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]",
 );
 

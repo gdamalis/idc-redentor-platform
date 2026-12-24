@@ -229,4 +229,24 @@ describe("LoginForm", () => {
       expect(pushMock).toHaveBeenCalledWith("/people", { locale: "en-US" });
     });
   });
+
+  it("renders the decorative four-color official Google G mark inside the outline Google button", () => {
+    render(<LoginForm callbackUrl="/es-AR" />);
+
+    const googleButton = screen.getByRole("button", {
+      name: "auth.login.googleButton",
+    });
+    const svg = googleButton.querySelector("svg");
+
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(svg?.getAttribute("focusable")).toBe("false");
+
+    const fills = Array.from(svg?.querySelectorAll("path") ?? []).map((path) =>
+      path.getAttribute("fill"),
+    );
+    expect(fills).toEqual(
+      expect.arrayContaining(["#4285F4", "#34A853", "#FBBC05", "#EA4335"]),
+    );
+  });
 });
