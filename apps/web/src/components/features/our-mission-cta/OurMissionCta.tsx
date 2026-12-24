@@ -44,11 +44,11 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
               priority
             />
           )}
-          {/* Intentional media-overlay exception: dark gradient scrim for hero text legibility over photography. */}
+          {/* ds-allow: media-overlay — dark gradient scrim for hero text legibility over photography */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-background" />
         </div>
 
-        {/* Content (intentional media-overlay exception: white text over dark-scrimmed hero photo) */}
+        {/* ds-allow: media-overlay — white hero text over dark-scrimmed photography */}
         <div className="relative z-raised px-4 text-center text-white max-w-4xl mx-auto">
           <m.div
             initial="initial"
@@ -75,6 +75,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
             {bodyText && (
               <m.div
                 variants={fadeInUp}
+                // ds-allow: media-overlay — translucent dark scrim card over hero photography
                 className="max-w-3xl mx-auto backdrop-blur-sm bg-black/60 p-6 rounded-2xl border border-white/10"
               >
                 {bodyText}
@@ -105,6 +106,7 @@ export const OurMissionCta = ({ content }: OurMissionCtaProps) => {
                 <Link href={`/${content.targetPage.slug}`}>
                   <Button
                     size="lg"
+                    // ds-allow: media-overlay — dark translucent hero CTA button over photography
                     className="rounded-full px-8 text-lg h-14 bg-black/80 hover:bg-black/90 text-white border-white/20 backdrop-blur-sm [text-shadow:_0_2px_8px_rgb(0_0_0_/_60%)]"
                   >
                     {content.ctaText}

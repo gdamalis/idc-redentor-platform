@@ -36,8 +36,9 @@ export const PhotoGrid = ({ images, caption }: PhotoGridProps) => {
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               {caption && (
-                /* Intentional media-overlay exception: dark scrim + white caption over photo. */
+                /* ds-allow: media-overlay — dark gradient scrim for photo caption legibility */
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-8">
+                  {/* ds-allow: media-overlay — white caption text over dark-scrimmed photo */}
                   <p className="text-white font-serif text-2xl font-bold">
                     {caption}
                   </p>

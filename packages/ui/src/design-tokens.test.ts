@@ -5,19 +5,51 @@ import { describe, expect, it } from "vitest";
 import { ELEVATIONS, Z_LAYERS } from "./layers";
 import { MOTION_DURATIONS } from "./motion";
 
-// Design-token invariants for @idcr/ui primitives:
+// Design-token invariants for @idcr/ui:
 // - `text-destructive` is a BACKGROUND colour and unsafe as foreground text;
 //   foreground text must use `text-destructive-text`.
-// - Feedback components (Notice) must use semantic info/warning/success tokens,
-//   never raw Tailwind feedback palette classes.
+// - All non-test source under packages/ui/src stays free of `next-intl`,
+//   raw Tailwind palette classes, unmarked bare white/black, unmarked
+//   arbitrary colors, arbitrary font sizes, and color literals outside brand.ts.
 
-const COMPONENTS_DIR = path.join(__dirname, "components");
+const SRC_DIR = __dirname;
+const COMPONENTS_DIR = path.join(SRC_DIR, "components");
 const UNSAFE_TEXT_DESTRUCTIVE =
   /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
-const RAW_FEEDBACK_PALETTE = /(?:blue|amber|emerald|purple)-\d{2,3}/g;
+const NEXT_INTL_IMPORT =
+  /(?:from\s+["']next-intl[^"']*["']|\bimport\s*\(\s*["']next-intl[^"']*["']\s*\)|\brequire\s*\(\s*["']next-intl[^"']*["']\s*\))/g;
+const RAW_PALETTE_CLASS =
+  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?:\/\d+)?(?![\w-])/g;
+const BARE_WHITE_BLACK =
+  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:white|black)(?:\/\d+)?(?![\w-])/g;
+const ARBITRARY_COLOR =
+  /(?<![\w-])(?:[\w-]+:)*(?:(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-\[(?:color:)?(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch|oklab|lch|lab|color)\([^[\]]*\))\]|\[(?:color|background(?:-color)?|border-color|fill|stroke|text-shadow|box-shadow):[^\]]*(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch)\()[^\]]*\])/g;
 const ARBITRARY_FONT_SIZE =
   /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
+const COLOR_LITERAL =
+  /(?:(?<![\w&])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?(?![0-9a-fA-F\w-])|(?<![a-zA-Z-])(?:rgba?|hsla?)\s*\()/g;
 const USE_CLIENT_DIRECTIVE = /^\s*["']use client["'];?/m;
+
+type AllowCategory = "media-overlay" | "brand-mark";
+
+function hasAllowMarker(
+  rawLines: readonly string[],
+  lineIndex: number,
+  categories: readonly AllowCategory[],
+): boolean {
+  const re = new RegExp(`\\bds-allow:\\s*(?:${categories.join("|")})\\s+—\\s+\\S`);
+  const curr = rawLines[lineIndex] ?? "";
+  const prev = lineIndex > 0 ? (rawLines[lineIndex - 1] ?? "") : "";
+  return re.test(curr) || re.test(prev);
+}
+
+function stripBlockCommentsPreserveLines(src: string): string {
+  return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+}
+
+function stripLineComment(line: string): string {
+  return line.replace(/(?:^|\s)\/\/.*$/, "");
+}
 
 function componentDirs(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -29,58 +61,105 @@ function componentDirs(dir: string): string[] {
   });
 }
 
-function componentSourceFiles(dir: string): string[] {
+function nonTestSourceFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
     const abs = path.join(dir, entry);
     if (statSync(abs).isDirectory()) {
-      out.push(...componentSourceFiles(abs));
-    } else if (/\.(ts|tsx)$/.test(entry) && !/\.test\.(ts|tsx)$/.test(entry)) {
+      if (entry === "test-utils" || entry === "__tests__") continue;
+      out.push(...nonTestSourceFiles(abs));
+    } else if (/\.(ts|tsx)$/.test(entry) && !/\.(test|spec)\.(ts|tsx)$/.test(entry)) {
       out.push(abs);
     }
   }
   return out;
 }
 
-function matchesIn(file: string, re: RegExp): string[] {
+function matchesIn(
+  file: string,
+  re: RegExp,
+  options?: {
+    readonly stripComments?: boolean;
+    readonly allowCategories?: readonly AllowCategory[];
+  },
+): string[] {
+  const raw = readFileSync(file, "utf8");
+  const rawLines = raw.split("\n");
+  const scanLines = options?.stripComments
+    ? stripBlockCommentsPreserveLines(raw).split("\n").map(stripLineComment)
+    : rawLines;
   const hits: string[] = [];
-  readFileSync(file, "utf8")
-    .split("\n")
-    .forEach((line, i) => {
-      for (const m of line.matchAll(re)) {
-        hits.push(`${path.relative(COMPONENTS_DIR, file)}:${i + 1}: ${m[0]}`);
-      }
-    });
+  scanLines.forEach((line, i) => {
+    if (
+      options?.allowCategories &&
+      hasAllowMarker(rawLines, i, options.allowCategories)
+    ) {
+      return;
+    }
+    for (const m of line.matchAll(re)) {
+      hits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
+    }
+  });
   return hits;
 }
 
 describe("@idcr/ui design-token invariants", () => {
-  it("ships all 26 primitive directories", () => {
-    expect(componentDirs(COMPONENTS_DIR).length).toBeGreaterThanOrEqual(26);
+  it("ships all 30 primitive directories", () => {
+    expect(componentDirs(COMPONENTS_DIR).length).toBeGreaterThanOrEqual(30);
   });
 
   it("never uses text-destructive as foreground text", () => {
-    const files = componentSourceFiles(COMPONENTS_DIR);
-    expect(files.length).toBeGreaterThan(0);
+    const files = nonTestSourceFiles(SRC_DIR);
+    expect(files.length).toBeGreaterThan(20);
     const hits = files.flatMap((f) => matchesIn(f, UNSAFE_TEXT_DESTRUCTIVE));
     expect(hits).toEqual([]);
   });
 
-  it("Notice and Badge use semantic feedback tokens, not raw palette classes", () => {
-    for (const rel of ["notice/Notice.tsx", "badge/Badge.tsx"]) {
-      const filePath = path.join(COMPONENTS_DIR, rel);
-      expect(existsSync(filePath), rel).toBe(true);
-      expect(matchesIn(filePath, RAW_FEEDBACK_PALETTE)).toEqual([]);
-    }
+  it("uses zero raw Tailwind palette classes anywhere in non-test source", () => {
+    const files = nonTestSourceFiles(SRC_DIR);
+    expect(files.length).toBeGreaterThan(20);
+    const hits = files.flatMap((f) => matchesIn(f, RAW_PALETTE_CLASS));
+    expect(hits).toEqual([]);
+  });
+
+  it("allows bare white/black classes only with a ds-allow: media-overlay marker", () => {
+    const files = nonTestSourceFiles(SRC_DIR);
+    const hits = files.flatMap((f) =>
+      matchesIn(f, BARE_WHITE_BLACK, { allowCategories: ["media-overlay"] }),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("allows arbitrary color classes only with a ds-allow marker", () => {
+    const files = nonTestSourceFiles(SRC_DIR);
+    const hits = files.flatMap((f) =>
+      matchesIn(f, ARBITRARY_COLOR, {
+        allowCategories: ["media-overlay", "brand-mark"],
+      }),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("contains no raw color literals outside brand.ts (unless marked ds-allow)", () => {
+    const brandFile = path.join(SRC_DIR, "brand.ts");
+    const files = nonTestSourceFiles(SRC_DIR).filter((f) => f !== brandFile);
+    expect(files.length).toBeGreaterThan(20);
+    const hits = files.flatMap((f) =>
+      matchesIn(f, COLOR_LITERAL, {
+        stripComments: true,
+        allowCategories: ["media-overlay", "brand-mark"],
+      }),
+    );
+    expect(hits).toEqual([]);
   });
 
   it("keeps root barrel and pure presentation primitives RSC-safe (no use client)", () => {
     const rscFiles = [
-      path.join(__dirname, "index.ts"),
-      path.join(__dirname, "brand.ts"),
-      path.join(__dirname, "fonts.ts"),
-      path.join(__dirname, "theme/index.ts"),
+      path.join(SRC_DIR, "index.ts"),
+      path.join(SRC_DIR, "brand.ts"),
+      path.join(SRC_DIR, "fonts.ts"),
+      path.join(SRC_DIR, "theme/index.ts"),
       path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
       path.join(COMPONENTS_DIR, "pagination/Pagination.tsx"),
       path.join(COMPONENTS_DIR, "sidebar/Sidebar.tsx"),
@@ -99,7 +178,7 @@ describe("@idcr/ui design-token invariants", () => {
   });
 
   it("declares sideEffects in package.json so consumers tree-shake unused primitives", () => {
-    const pkgPath = path.join(__dirname, "../package.json");
+    const pkgPath = path.join(SRC_DIR, "../package.json");
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
       sideEffects?: unknown;
     };
@@ -118,22 +197,26 @@ describe("@idcr/ui design-token invariants", () => {
     }
   });
 
-  it("keeps next-intl out of the package: callers pass localized text", () => {
-    const hits = componentSourceFiles(COMPONENTS_DIR).flatMap((f) =>
-      matchesIn(f, /from\s+["']next-intl[^"']*["']/g),
+  it("keeps next-intl out of the entire package source tree (including theme/ and fonts.ts)", () => {
+    const files = nonTestSourceFiles(SRC_DIR);
+    const rels = files.map((f) => path.relative(SRC_DIR, f).split(path.sep).join("/"));
+    expect(rels).toContain("theme/ThemeToggle.tsx");
+    expect(rels).toContain("fonts.ts");
+    const hits = files.flatMap((f) =>
+      matchesIn(f, NEXT_INTL_IMPORT, { stripComments: true }),
     );
     expect(hits).toEqual([]);
   });
 
   it("uses no arbitrary font size; every size is a named type-scale step", () => {
-    const files = componentSourceFiles(__dirname);
-    expect(files.length).toBeGreaterThan(0);
+    const files = nonTestSourceFiles(SRC_DIR);
+    expect(files.length).toBeGreaterThan(20);
     const hits = files.flatMap((f) => matchesIn(f, ARBITRARY_FONT_SIZE));
     expect(hits).toEqual([]);
   });
 
   it("declares @radix-ui/react-toast, the only workspace package that does", () => {
-    const pkgPath = path.join(__dirname, "../package.json");
+    const pkgPath = path.join(SRC_DIR, "../package.json");
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
       dependencies?: Record<string, string>;
     };
@@ -141,10 +224,10 @@ describe("@idcr/ui design-token invariants", () => {
   });
 
   it("keeps next/* and next-themes out of the root barrel and exposes fonts and theme as subpaths", () => {
-    const barrel = readFileSync(path.join(__dirname, "index.ts"), "utf8");
+    const barrel = readFileSync(path.join(SRC_DIR, "index.ts"), "utf8");
     expect(barrel).not.toMatch(/\.\/fonts|\.\/theme|next\/|next-themes/);
     const pkg = JSON.parse(
-      readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+      readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
     ) as {
       exports: Record<string, string>;
       peerDependencies: Record<string, string>;
@@ -157,14 +240,14 @@ describe("@idcr/ui design-token invariants", () => {
 
   it("marks the theme provider and toggle as client components", () => {
     for (const rel of ["theme/ThemeProvider.tsx", "theme/ThemeToggle.tsx"]) {
-      expect(readFileSync(path.join(__dirname, rel), "utf8"), rel).toMatch(
+      expect(readFileSync(path.join(SRC_DIR, rel), "utf8"), rel).toMatch(
         USE_CLIENT_DIRECTIVE,
       );
     }
   });
 
   it("ships the shared base layer as base.css, exported as a subpath", () => {
-    const css = readFileSync(path.join(__dirname, "base.css"), "utf8");
+    const css = readFileSync(path.join(SRC_DIR, "base.css"), "utf8");
     expect(css).toContain("@layer base");
     expect(css).toContain("@apply border-border");
     expect(css).toContain(
@@ -172,7 +255,7 @@ describe("@idcr/ui design-token invariants", () => {
     );
     expect(css).toContain("@apply font-serif font-bold tracking-tight");
     const pkg = JSON.parse(
-      readFileSync(path.join(__dirname, "../package.json"), "utf8"),
+      readFileSync(path.join(SRC_DIR, "../package.json"), "utf8"),
     ) as { exports: Record<string, string> };
     expect(pkg.exports["./base.css"]).toBe("./src/base.css");
   });
@@ -181,14 +264,14 @@ describe("@idcr/ui design-token invariants", () => {
   const stripComments = (src: string) =>
     src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const sources = () =>
-    componentSourceFiles(__dirname)
+    nonTestSourceFiles(SRC_DIR)
       // cn.ts names the shadow theme key and the z class group to tailwind-merge.
       .filter((file) => path.basename(file) !== "cn.ts");
   const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
     sources().flatMap((file) =>
       [...stripComments(readFileSync(file, "utf8")).matchAll(re)]
         .filter((m) => !accept(m))
-        .map((m) => `${path.relative(__dirname, file)}: ${m[0]}`),
+        .map((m) => `${path.relative(SRC_DIR, file)}: ${m[0]}`),
     );
 
   it("scans a non-trivial source tree", () => {
