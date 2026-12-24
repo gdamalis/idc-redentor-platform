@@ -7,7 +7,8 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "start": "turbo run start",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint && pnpm run lint:claude-scripts",
+    "lint:claude-scripts": "eslint --config .claude/scripts/eslint.config.mjs \".claude/scripts/**/*.mjs\"",
     "type-check": "turbo run type-check",
     "test": "turbo run test",
     "test:watch": "turbo run test:watch",
@@ -23,15 +24,19 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{json,md,css,yaml,yml}": "prettier --write"
+    "*.{json,md,css,yaml,yml}": "prettier --write",
+    ".claude/scripts/**/*.mjs": "eslint --config .claude/scripts/eslint.config.mjs --fix"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
     "@commitlint/cli": "^21.0.2",
     "@commitlint/config-conventional": "^21.0.2",
+    "@eslint/js": "9.39.1",
     "@idcr/config": "workspace:*",
     "@playwright/test": "1.61.0",
     "@vercel/blob": "^2.9.0",
+    "eslint": "9.39.1",
+    "globals": "16.4.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.8",
     "prettier": "^3.6.2",
