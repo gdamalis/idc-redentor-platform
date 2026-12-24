@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { broadcastInputSchema } from "./types";
+import { DEFAULT_LOCALE, LOCALES } from "@idcr/content";
+import {
+  BROADCAST_LOCALES,
+  DEFAULT_BROADCAST_LOCALE,
+  broadcastInputSchema,
+} from "./types";
 
 const valid = {
   broadcastId: "blog:hola-mundo:es-AR",
@@ -8,6 +13,13 @@ const valid = {
   text: "cuerpo",
   locale: "es-AR",
 };
+
+describe("broadcast locale constants", () => {
+  it("derives BROADCAST_LOCALES and DEFAULT_BROADCAST_LOCALE from @idcr/content", () => {
+    expect(BROADCAST_LOCALES).toBe(LOCALES);
+    expect(DEFAULT_BROADCAST_LOCALE).toBe(DEFAULT_LOCALE);
+  });
+});
 
 describe("broadcastInputSchema", () => {
   it("accepts a valid input", () => {

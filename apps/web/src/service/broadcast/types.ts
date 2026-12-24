@@ -1,8 +1,9 @@
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@idcr/content";
 import { z } from "zod";
 
-export const BROADCAST_LOCALES = ["es-AR", "en-US"] as const;
-export type BroadcastLocale = (typeof BROADCAST_LOCALES)[number];
-export const DEFAULT_BROADCAST_LOCALE: BroadcastLocale = "es-AR";
+export const BROADCAST_LOCALES = LOCALES;
+export type BroadcastLocale = Locale;
+export const DEFAULT_BROADCAST_LOCALE: BroadcastLocale = DEFAULT_LOCALE;
 
 export const broadcastInputSchema = z.object({
   /** Stable, caller-supplied id. Format: `<blog|sermon>:<entryId>:<locale>`. */

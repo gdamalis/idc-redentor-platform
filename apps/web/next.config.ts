@@ -8,7 +8,7 @@ const withNextIntl = createNextIntlPlugin();
 const nextConfig: NextConfig = {
   transpilePackages: ["@idcr/content", "@idcr/ui"],
   experimental: {
-    optimizePackageImports: ["@idcr/ui"],
+    optimizePackageImports: ["@idcr/ui", "@idcr/content"],
   },
   // Pin the tracing root to the monorepo root (outside apps/web) so Next resolves
   // workspace packages cleanly and silences the multi-lockfile inference warning.
