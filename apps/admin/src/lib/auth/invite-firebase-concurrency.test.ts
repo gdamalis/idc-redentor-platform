@@ -89,7 +89,7 @@ function cloneFenceMap(
     copy.set(k, {
       _id: v._id,
       version: v.version,
-      blockedUids: [...v.blockedUids],
+      fences: v.fences.map((entry) => ({ ...entry })),
       updatedAt: new Date(v.updatedAt.getTime()),
     });
   }
@@ -323,71 +323,105 @@ vi.mock("@src/service/invite.service", () => ({
   },
 }));
 
-vi.mock("@src/service/invite-provision-fence.service", () => ({
-  INVITE_PROVISION_FENCE_TTL_SECONDS: 7 * 24 * 60 * 60,
-  ensureInviteProvisionFenceIndexes: async () => undefined,
-  ensureInviteProvisionFenceDocument: async (email: string) => {
-    if (!committedFences.has(email)) {
-      committedFences.set(email, {
+vi.mock("@src/service/invite-provision-fence.service", () => {
+  const isUidFenced = (
+    doc: InviteProvisionFenceDocument | null | undefined,
+    firebaseUid: string,
+  ): boolean => doc?.fences?.some((entry) => entry.uid === firebaseUid) ?? false;
+
+  return {
+    INVITE_PROVISION_FENCE_TTL_SECONDS: 7 * 24 * 60 * 60,
+    ensureInviteProvisionFenceIndexes: async () => undefined,
+    ensureInviteProvisionFenceDocument: async (email: string) => {
+      if (!committedFences.has(email)) {
+        committedFences.set(email, {
+          _id: email,
+          version: 0,
+          fences: [],
+          updatedAt: new Date(),
+        });
+      }
+    },
+    isUidFenced,
+    fenceUidForEmail: async (
+      email: string,
+      firebaseUid: string,
+      token: string,
+      session: unknown,
+    ) => {
+      if (!isFakeSession(session)) {
+        throw new Error("fenceUidForEmail requires a transaction session");
+      }
+      const existing = session.tx.fences.get(email) ?? {
         _id: email,
         version: 0,
-        blockedUids: [],
+        fences: [],
+        updatedAt: new Date(),
+      };
+      const alreadyPresent = existing.fences.some(
+        (entry) => entry.uid === firebaseUid && entry.token === token,
+      );
+      const fences = alreadyPresent
+        ? existing.fences.map((entry) => ({ ...entry }))
+        : [...existing.fences.map((entry) => ({ ...entry })), { uid: firebaseUid, token }];
+      session.tx.fences.set(email, {
+        _id: email,
+        version: existing.version + 1,
+        fences,
         updatedAt: new Date(),
       });
-    }
-  },
-  fenceUidForEmail: async (
-    email: string,
-    firebaseUid: string,
-    session: unknown,
-  ) => {
-    if (!isFakeSession(session)) {
-      throw new Error("fenceUidForEmail requires a transaction session");
-    }
-    const existing = session.tx.fences.get(email) ?? {
-      _id: email,
-      version: 0,
-      blockedUids: [],
-      updatedAt: new Date(),
-    };
-    const blockedUids = existing.blockedUids.includes(firebaseUid)
-      ? [...existing.blockedUids]
-      : [...existing.blockedUids, firebaseUid];
-    session.tx.fences.set(email, {
-      _id: email,
-      version: existing.version + 1,
-      blockedUids,
-      updatedAt: new Date(),
-    });
-    session.tx.writeKeys.add(`fences:${email}`);
-    if (onAfterFenceUidInTx) await onAfterFenceUidInTx(session);
-  },
-  touchInviteProvisionFence: async (email: string, session: unknown) => {
-    if (!isFakeSession(session)) {
-      throw new Error("touchInviteProvisionFence requires a transaction session");
-    }
-    const existing = session.tx.fences.get(email) ?? {
-      _id: email,
-      version: 0,
-      blockedUids: [],
-      updatedAt: new Date(),
-    };
-    const updated: InviteProvisionFenceDocument = {
-      _id: email,
-      version: existing.version + 1,
-      blockedUids: [...existing.blockedUids],
-      updatedAt: new Date(),
-    };
-    session.tx.fences.set(email, updated);
-    session.tx.writeKeys.add(`fences:${email}`);
-    if (onAfterTouchFenceInTx) await onAfterTouchFenceInTx(session);
-    return updated;
-  },
-  isUidFencedForEmail: async (email: string, firebaseUid: string) => {
-    const doc = committedFences.get(email);
-    return doc ? doc.blockedUids.includes(firebaseUid) : false;
-  },
-}));
+      session.tx.writeKeys.add(`fences:${email}`);
+      if (onAfterFenceUidInTx) await onAfterFenceUidInTx(session);
+    },
+    unfenceUidTokenForEmail: async (
+      email: string,
+      firebaseUid: string,
+      token: string,
+    ) => {
+      const existing = committedFences.get(email);
+      if (!existing) {
+        return { stillFenced: false };
+      }
+      const nextFences = existing.fences.filter(
+        (entry) => !(entry.uid === firebaseUid && entry.token === token),
+      );
+      const updated: InviteProvisionFenceDocument = {
+        _id: email,
+        version: existing.version + 1,
+        fences: nextFences,
+        updatedAt: new Date(),
+      };
+      commitVersion++;
+      committedFences.set(email, updated);
+      keyCommitVersions.set(`fences:${email}`, commitVersion);
+      return { stillFenced: isUidFenced(updated, firebaseUid) };
+    },
+    touchInviteProvisionFence: async (email: string, session: unknown) => {
+      if (!isFakeSession(session)) {
+        throw new Error("touchInviteProvisionFence requires a transaction session");
+      }
+      const existing = session.tx.fences.get(email) ?? {
+        _id: email,
+        version: 0,
+        fences: [],
+        updatedAt: new Date(),
+      };
+      const updated: InviteProvisionFenceDocument = {
+        _id: email,
+        version: existing.version + 1,
+        fences: existing.fences.map((entry) => ({ ...entry })),
+        updatedAt: new Date(),
+      };
+      session.tx.fences.set(email, updated);
+      session.tx.writeKeys.add(`fences:${email}`);
+      if (onAfterTouchFenceInTx) await onAfterTouchFenceInTx(session);
+      return updated;
+    },
+    isUidFencedForEmail: async (email: string, firebaseUid: string) => {
+      return isUidFenced(committedFences.get(email), firebaseUid);
+    },
+  };
+});
 
 function decodedToken(uid: string, email: string): DecodedIdToken {
   return {
@@ -467,7 +501,9 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
     // Wait until reconciliation has committed the Mongo fence and is paused
     // right before deleting `uid-orphan`.
     await enteredDelete.promise;
-    expect(committedFences.get(email)?.blockedUids).toContain("uid-orphan");
+    expect(
+      committedFences.get(email)?.fences.map((entry) => entry.uid),
+    ).toContain("uid-orphan");
 
     // Advance wall-clock time by 5 minutes (10x the old 30s lease TTL).
     vi.advanceTimersByTime(5 * 60 * 1000);
@@ -507,7 +543,7 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
     }
   });
 
-  it("serialization order A: when reconciliation fences first during a concurrent resolveOrProvision transaction, WriteConflict retry sees blockedUids and refuses without creating an AdminUser", async () => {
+  it("serialization order A: when reconciliation fences first during a concurrent resolveOrProvision transaction, WriteConflict retry sees fences and refuses without creating an AdminUser", async () => {
     const email = "order-a@idcr.org";
     firebaseByUid.set("uid-orphan", {
       uid: "uid-orphan",
@@ -526,7 +562,7 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
 
     // Pause resolveOrProvision's FIRST transaction attempt after touching the
     // fence doc (before commit), let reconciliation's fence transaction commit
-    // `uid-orphan` into `blockedUids`, then resume resolveOrProvision so it
+    // `uid-orphan` into `fences`, then resume resolveOrProvision so it
     // hits a real WiredTiger WriteConflict and retries against the new snapshot.
     const provisionTouchedFence = createDeferred();
     const allowProvisionAttemptContinue = createDeferred();
@@ -561,7 +597,7 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
     });
 
     // Resume resolveOrProvision — WriteConflict forces retry, fresh snapshot
-    // observes `uid-orphan` in `blockedUids`, aborts without claiming invite.
+    // observes `uid-orphan` in `fences`, aborts without claiming invite.
     allowProvisionAttemptContinue.resolve();
     const provisionResult = await provisionPromise;
 
@@ -640,9 +676,9 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
     });
     expect(deleteUserSpy).not.toHaveBeenCalled();
     expect(firebaseByUid.has("uid-orphan")).toBe(true);
-    expect(committedFences.get(email)?.blockedUids ?? []).not.toContain(
-      "uid-orphan",
-    );
+    expect(
+      committedFences.get(email)?.fences.map((entry) => entry.uid) ?? [],
+    ).not.toContain("uid-orphan");
   });
 
   it("handles two concurrent reconcilers racing on the same unverified orphan cleanly (auth/user-not-found on delete + auth/email-already-exists re-read)", async () => {
@@ -704,7 +740,9 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
     }
     // The brand-new replacement UID is intact in Firebase and not fenced.
     expect(firebaseByUid.has("uid-created-1")).toBe(true);
-    expect(committedFences.get(email)?.blockedUids).toEqual(["uid-orphan"]);
+    expect(
+      new Set(committedFences.get(email)?.fences.map((entry) => entry.uid)),
+    ).toEqual(new Set(["uid-orphan"]));
   });
 
   it("reuses without calling deleteUser when Firebase flips emailVerified to true between initial lookup and pre-delete getUser(uid)", async () => {
@@ -733,20 +771,208 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
     });
     expect(deleteUserSpy).not.toHaveBeenCalled();
     expect(firebaseByUid.has("uid-flip")).toBe(true);
-    expect(committedFences.get(email)?.blockedUids ?? []).not.toContain(
-      "uid-flip",
-    );
+    expect(
+      committedFences.get(email)?.fences.map((entry) => entry.uid) ?? [],
+    ).not.toContain("uid-flip");
   });
 
-  it("replaces a previously fenced UID on admin retry even if emailVerified flipped to true after an earlier failed deleteUser", async () => {
-    const email = "failed-delete-retry@idcr.org";
+  it("aborts deletion, unfences caller token, and reuses existing.uid when emailVerified flips to true DURING the MongoDB fencing transaction", async () => {
+    const email = "verified-during-tx@idcr.org";
+    firebaseByUid.set("uid-flip-in-tx", {
+      uid: "uid-flip-in-tx",
+      email,
+      emailVerified: false,
+    });
+    committedInvites.push({
+      _id: { toHexString: () => "inv-flip-in-tx" },
+      email,
+      roleIds: ["role-leader"],
+      locale: "es-AR",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+    });
+
+    // Flip emailVerified to true WHILE the MongoDB fencing transaction is open
+    // (after pre-fence getUser already saw emailVerified === false).
+    onAfterFenceUidInTx = async () => {
+      firebaseByUid.get("uid-flip-in-tx")!.emailVerified = true;
+    };
+
+    const { reconcileInvitedFirebaseAccount } = await import("./invite-firebase");
+    const { resolveOrProvision } = await import("./provision");
+
+    const result = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      action: "reused",
+      firebaseUid: "uid-flip-in-tx",
+      inviteUrl: RESET_LINK,
+    });
+    expect(deleteUserSpy).not.toHaveBeenCalled();
+    expect(firebaseByUid.has("uid-flip-in-tx")).toBe(true);
+    // Caller's token was unfenced cleanly, so sign-in provisions uid-flip-in-tx.
+    expect(committedFences.get(email)?.fences).toEqual([]);
+    const provisionResult = await resolveOrProvision(
+      decodedToken("uid-flip-in-tx", email),
+    );
+    expect(provisionResult.ok).toBe(true);
+    if (provisionResult.ok) {
+      expect(provisionResult.user.firebaseUid).toBe("uid-flip-in-tx");
+    }
+  });
+
+  it("aborts deletion, unfences caller token, and returns lookup-failed when account email changes to another address DURING the MongoDB fencing transaction", async () => {
+    const email = "email-changed-during-tx@idcr.org";
+    firebaseByUid.set("uid-email-moved", {
+      uid: "uid-email-moved",
+      email,
+      emailVerified: false,
+    });
+
+    onAfterFenceUidInTx = async () => {
+      firebaseByUid.get("uid-email-moved")!.email = "different@idcr.org";
+    };
+
+    const { reconcileInvitedFirebaseAccount } = await import("./invite-firebase");
+    const result = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "lookup-failed" });
+    expect(deleteUserSpy).not.toHaveBeenCalled();
+    expect(firebaseByUid.get("uid-email-moved")?.email).toBe(
+      "different@idcr.org",
+    );
+    expect(committedFences.get(email)?.fences).toEqual([]);
+  });
+
+  it("preserves reconciler 1's fence token and fails closed when reconciler 2 aborts before deleteUser due to email verification", async () => {
+    const email = "concurrent-token-fence@idcr.org";
     firebaseByUid.set("uid-orphan", {
       uid: "uid-orphan",
       email,
       emailVerified: false,
     });
     committedInvites.push({
-      _id: { toHexString: () => "inv-retry" },
+      _id: { toHexString: () => "inv-concurrent-token" },
+      email,
+      roleIds: ["role-leader"],
+      locale: "es-AR",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+    });
+
+    // Orchestrate:
+    // 1. Both R1 and R2 pass pre-fence getUser (calls 1 & 2) while unverified.
+    // 2. Both R1 and R2 commit their distinct fence tokens in Mongo.
+    // 3. R1 executes post-fence getUser (call 3, still unverified) and pauses
+    //    right before deleteUser.
+    // 4. Account verifies its email BEFORE R2's post-fence getUser (call 4).
+    // 5. R2's post-fence getUser sees emailVerified === true, unfences ONLY its
+    //    own token, observes stillFenced === true (R1's token still held!), and
+    //    fails closed with provision-failed WITHOUT reusing uid-orphan.
+    // 6. resolveOrProvision STILL blocks uid-orphan (R1's fence is intact!).
+    // 7. R1 resumes, deletes uid-orphan, and creates the fresh replacement UID.
+    const r1PausedBeforeDelete = createDeferred();
+    const allowR1Delete = createDeferred();
+    const r2ReachedPostFence = createDeferred();
+    const r2CanRunPostFence = createDeferred();
+    const bothPassedPreFence = createDeferred();
+    let getUserCalls = 0;
+
+    onBeforeGetUser = async () => {
+      getUserCalls++;
+      if (getUserCalls === 1) {
+        await bothPassedPreFence.promise;
+      } else if (getUserCalls === 2) {
+        bothPassedPreFence.resolve();
+      } else if (getUserCalls === 3) {
+        // R1 post-fence getUser runs while unverified.
+      } else if (getUserCalls === 4) {
+        // R2 has committed its own fence token and reached post-fence getUser;
+        // pause until R1 is paused before deleteUser and emailVerified flipped.
+        r2ReachedPostFence.resolve();
+        await r2CanRunPostFence.promise;
+      }
+    };
+
+    onBeforeDeleteUser = async () => {
+      r1PausedBeforeDelete.resolve();
+      await allowR1Delete.promise;
+    };
+
+    const { reconcileInvitedFirebaseAccount } = await import("./invite-firebase");
+    const { resolveOrProvision } = await import("./provision");
+
+    const r1Promise = reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+    const r2Promise = reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+
+    // Wait for BOTH R1 (paused right before deleteUser) and R2 (committed its
+    // fence token and paused at post-fence getUser).
+    await Promise.all([
+      r1PausedBeforeDelete.promise,
+      r2ReachedPostFence.promise,
+    ]);
+    expect(committedFences.get(email)?.fences).toHaveLength(2);
+
+    // Email verifies while R1 is about to delete, then release R2's post-fence
+    // getUser check.
+    firebaseByUid.get("uid-orphan")!.emailVerified = true;
+    r2CanRunPostFence.resolve();
+
+    // R2 finishes first (aborts deletion, removes only its own token, fails closed).
+    const r2Result = await Promise.race([r1Promise, r2Promise]);
+    expect(r2Result).toEqual({ ok: false, reason: "provision-failed" });
+
+    // R1's fence token MUST still be intact!
+    expect(committedFences.get(email)?.fences).toHaveLength(1);
+    expect(committedFences.get(email)?.fences[0]?.uid).toBe("uid-orphan");
+
+    // Because R1's fence is intact, resolveOrProvision MUST still reject uid-orphan!
+    expect(await resolveOrProvision(decodedToken("uid-orphan", email))).toEqual({
+      ok: false,
+      reason: "provisioning-conflict",
+    });
+    expect(committedUsersByUid.size).toBe(0);
+
+    // Release R1 — it deletes uid-orphan and creates the fresh replacement UID.
+    allowR1Delete.resolve();
+    const [r1, r2] = await Promise.all([r1Promise, r2Promise]);
+    const results = [r1, r2];
+    expect(results).toContainEqual({ ok: false, reason: "provision-failed" });
+    expect(results).toContainEqual({
+      ok: true,
+      action: "recreated",
+      firebaseUid: "uid-created-1",
+      inviteUrl: RESET_LINK,
+    });
+    expect(deleteUserSpy).toHaveBeenCalledTimes(1);
+    expect(firebaseByUid.has("uid-orphan")).toBe(false);
+    expect(firebaseByUid.has("uid-created-1")).toBe(true);
+  });
+
+  it("fails closed without deleting an already-verified account on admin retry when its UID is still fenced from an earlier failed deleteUser", async () => {
+    const email = "failed-delete-then-verified@idcr.org";
+    firebaseByUid.set("uid-orphan", {
+      uid: "uid-orphan",
+      email,
+      emailVerified: false,
+    });
+    committedInvites.push({
+      _id: { toHexString: () => "inv-retry-verified" },
       email,
       roleIds: ["role-leader"],
       locale: "es-AR",
@@ -765,17 +991,64 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
       locale: "es-AR",
     });
     expect(firstAttempt).toEqual({ ok: false, reason: "provision-failed" });
-    expect(committedFences.get(email)?.blockedUids).toContain("uid-orphan");
+    expect(
+      committedFences.get(email)?.fences.map((entry) => entry.uid),
+    ).toContain("uid-orphan");
 
-    // In the meantime, uid-orphan verifies its email, but sign-in is still refused.
+    // In the meantime, uid-orphan verifies its email; sign-in is still refused
+    // because the fence remains active.
     firebaseByUid.get("uid-orphan")!.emailVerified = true;
     expect(await resolveOrProvision(decodedToken("uid-orphan", email))).toEqual({
       ok: false,
       reason: "provisioning-conflict",
     });
 
-    // Attempt 2: admin retries invite — reconciler sees uid-orphan is fenced
-    // (even though emailVerified is now true), deletes it, and creates a fresh UID.
+    // Attempt 2: admin retries invite — reconciler sees uid-orphan is now
+    // verified AND still fenced, so it fails closed WITHOUT deleting the
+    // verified account.
+    deleteUserSpy.mockClear();
+    const retryAttempt = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+    expect(retryAttempt).toEqual({ ok: false, reason: "provision-failed" });
+    expect(deleteUserSpy).not.toHaveBeenCalled();
+    expect(firebaseByUid.has("uid-orphan")).toBe(true);
+  });
+
+  it("retries cleanly and recreates a still-unverified fenced orphan after an earlier failed deleteUser", async () => {
+    const email = "failed-delete-retry-unverified@idcr.org";
+    firebaseByUid.set("uid-orphan", {
+      uid: "uid-orphan",
+      email,
+      emailVerified: false,
+    });
+    committedInvites.push({
+      _id: { toHexString: () => "inv-retry-unverified" },
+      email,
+      roleIds: ["role-leader"],
+      locale: "es-AR",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+    });
+
+    // Attempt 1: fences uid-orphan, then deleteUser fails transiently.
+    shouldFailNextDeleteUser = true;
+    const { reconcileInvitedFirebaseAccount } = await import("./invite-firebase");
+    const { resolveOrProvision } = await import("./provision");
+
+    const firstAttempt = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+    expect(firstAttempt).toEqual({ ok: false, reason: "provision-failed" });
+    expect(
+      committedFences.get(email)?.fences.map((entry) => entry.uid),
+    ).toContain("uid-orphan");
+
+    // Attempt 2: uid-orphan is STILL unverified, so admin retry deletes it and
+    // creates a fresh unfenced verified replacement UID cleanly.
     const retryAttempt = await reconcileInvitedFirebaseAccount({
       email,
       locale: "es-AR",

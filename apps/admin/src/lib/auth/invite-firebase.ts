@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import type { UserRecord } from "firebase-admin/auth";
 import { getAdminAuth } from "@src/lib/firebase/admin";
 import { normalizeEmail } from "@src/lib/auth/email";
@@ -13,6 +14,7 @@ import {
   ensureInviteProvisionFenceDocument,
   fenceUidForEmail,
   isUidFencedForEmail,
+  unfenceUidTokenForEmail,
 } from "@src/service/invite-provision-fence.service";
 import type { Locale } from "@src/i18n/config";
 
@@ -97,6 +99,43 @@ async function checkUidFenced(
 }
 
 /**
+ * Reuses a verified Firebase account ONLY when its UID is not currently fenced
+ * by an in-flight or failed deletion. If it IS fenced, fails closed with
+ * `provision-failed` without deleting a verified account.
+ */
+async function reuseVerifiedIfUnfenced(
+  email: string,
+  firebaseUid: string,
+): Promise<ReconcileUidOutcome> {
+  const fenced = await checkUidFenced(email, firebaseUid);
+  if (!fenced.ok) {
+    return { ok: false, reason: "lookup-failed" };
+  }
+  if (fenced.isFenced) {
+    console.error(
+      "[invite-firebase] verified account UID is still fenced; failing closed without deleting",
+    );
+    return { ok: false, reason: "provision-failed" };
+  }
+  return { ok: true, action: "reused", firebaseUid };
+}
+
+async function bestEffortUnfence(
+  email: string,
+  firebaseUid: string,
+  fenceToken: string,
+): Promise<void> {
+  try {
+    await unfenceUidTokenForEmail(email, firebaseUid, fenceToken);
+  } catch (error) {
+    console.error(
+      "[invite-firebase] best-effort unfence failed after aborting orphan deletion",
+      error,
+    );
+  }
+}
+
+/**
  * Resolves a concurrent `auth/email-already-exists` race on `createUser` by
  * re-reading `getUserByEmail(email)` once (never looping):
  * - Verified AND not fenced → reuse (`action: "reused"`).
@@ -118,17 +157,7 @@ async function resolveCreateUserRace(
   }
 
   if (raced.emailVerified === true) {
-    const fenced = await checkUidFenced(email, raced.uid);
-    if (!fenced.ok) {
-      return { ok: false, reason: "lookup-failed" };
-    }
-    if (fenced.isFenced) {
-      console.error(
-        "[invite-firebase] raced verified account UID is fenced; refusing to reuse",
-      );
-      return { ok: false, reason: "provision-failed" };
-    }
-    return { ok: true, action: "reused", firebaseUid: raced.uid };
+    return reuseVerifiedIfUnfenced(email, raced.uid);
   }
 
   if (!allowUnverifiedLinked) {
@@ -151,33 +180,10 @@ async function resolveCreateUserRace(
   return { ok: true, action: "reused", firebaseUid: raced.uid };
 }
 
-/**
- * Deletes a durably fenced Firebase UID and creates a brand-new verified
- * replacement strictly OUTSIDE any MongoDB transaction (AC 4).
- *
- * - If `deleteUser` throws `auth/user-not-found` (e.g., a concurrent
- *   reconciler already deleted `fencedUid`), proceeds cleanly to `createUser`
- *   and lets `auth/email-already-exists` re-read resolve the replacement.
- * - Any other `deleteUser` or `createUser` error fails closed with
- *   `provision-failed`.
- */
-async function deleteAndRecreateFencedAccount(
+async function createReplacementUser(
   auth: AdminAuth,
   email: string,
-  fencedUid: string,
 ): Promise<ReconcileUidOutcome> {
-  try {
-    await auth.deleteUser(fencedUid);
-  } catch (error) {
-    if (getFirebaseErrorCode(error) !== "auth/user-not-found") {
-      console.error(
-        "[invite-firebase] failed to delete fenced unverified orphan account",
-        error,
-      );
-      return { ok: false, reason: "provision-failed" };
-    }
-  }
-
   try {
     const recreated = await auth.createUser({ email, emailVerified: true });
     return { ok: true, action: "recreated", firebaseUid: recreated.uid };
@@ -194,6 +200,103 @@ async function deleteAndRecreateFencedAccount(
 }
 
 /**
+ * Re-verifies Firebase account state immediately AFTER the MongoDB fencing
+ * transaction commits and immediately BEFORE calling `auth.deleteUser(uid)`
+ * (strictly outside `withAdminTransaction` — AC 4):
+ *
+ * - `auth/user-not-found` → account was already deleted concurrently; keep the
+ *   fence intact and proceed directly to replacement creation / race handling.
+ * - Any other `getUser` error → abort deletion, best-effort unfence this
+ *   caller's token, return `lookup-failed`.
+ * - Normalized email changed during the Mongo transaction → abort deletion,
+ *   best-effort unfence this caller's token, return `lookup-failed`.
+ * - `emailVerified === true` → account became verified during the Mongo
+ *   transaction before `deleteUser` ran; abort deletion and pull ONLY this
+ *   caller's fence token:
+ *   - `stillFenced === false` → safely reuse `fencedUid` (`action: "reused"`).
+ *   - `stillFenced === true` (another reconciler holds a fence token and may
+ *     be deleting it) → fail closed (`provision-failed`) without reusing.
+ *   - Unfence error → fail closed (`lookup-failed`).
+ * - Only when `postFence.emailVerified === false && normalizeEmail(postFence.email) === email`
+ *   proceed to `deleteUser(fencedUid)` (tolerating `auth/user-not-found`) and
+ *   `createUser({ email, emailVerified: true })`, leaving `{ uid, token }` fenced.
+ */
+async function recheckAndReplaceFencedAccount(
+  auth: AdminAuth,
+  email: string,
+  fencedUid: string,
+  fenceToken: string,
+): Promise<ReconcileUidOutcome> {
+  let postFence: UserRecord;
+  try {
+    postFence = await auth.getUser(fencedUid);
+  } catch (error) {
+    if (getFirebaseErrorCode(error) === "auth/user-not-found") {
+      return createReplacementUser(auth, email);
+    }
+    console.error(
+      "[invite-firebase] post-fence getUser failed; aborting deletion",
+      error,
+    );
+    await bestEffortUnfence(email, fencedUid, fenceToken);
+    return { ok: false, reason: "lookup-failed" };
+  }
+
+  if (normalizeEmail(postFence.email) !== email) {
+    console.error(
+      "[invite-firebase] post-fence getUser email mismatch; aborting deletion",
+    );
+    await bestEffortUnfence(email, fencedUid, fenceToken);
+    return { ok: false, reason: "lookup-failed" };
+  }
+
+  if (postFence.emailVerified === true) {
+    try {
+      const { stillFenced } = await unfenceUidTokenForEmail(
+        email,
+        fencedUid,
+        fenceToken,
+      );
+      if (stillFenced) {
+        console.error(
+          "[invite-firebase] post-fence account became verified while another reconciler still holds a fence; failing closed",
+        );
+        return { ok: false, reason: "provision-failed" };
+      }
+      return { ok: true, action: "reused", firebaseUid: fencedUid };
+    } catch (error) {
+      console.error(
+        "[invite-firebase] failed to unfence token after post-fence verification",
+        error,
+      );
+      return { ok: false, reason: "lookup-failed" };
+    }
+  }
+
+  if (postFence.emailVerified !== false) {
+    console.error(
+      "[invite-firebase] post-fence getUser returned non-boolean emailVerified; aborting deletion",
+    );
+    await bestEffortUnfence(email, fencedUid, fenceToken);
+    return { ok: false, reason: "lookup-failed" };
+  }
+
+  try {
+    await auth.deleteUser(fencedUid);
+  } catch (error) {
+    if (getFirebaseErrorCode(error) !== "auth/user-not-found") {
+      console.error(
+        "[invite-firebase] failed to delete fenced unverified orphan account",
+        error,
+      );
+      return { ok: false, reason: "provision-failed" };
+    }
+  }
+
+  return createReplacementUser(auth, email);
+}
+
+/**
  * Reconciles the invitee's Firebase Auth account server-side at invite
  * creation time (ICR-182) and mints a password-set link pointing back at
  * `${NEXT_PUBLIC_ADMIN_BASE_URL}/${locale}/login`:
@@ -205,21 +308,22 @@ async function deleteAndRecreateFencedAccount(
  *    emailVerified: true })` → `action: "created"`.
  * 2. Pre-existing verified Firebase account (`emailVerified === true`) →
  *    check `isUidFencedForEmail(email, uid)`: if not fenced (the normal
- *    case), reuse without deleting (`action: "reused"`); if already fenced
- *    by a prior failed/in-flight orphan deletion, replace it so the user
- *    gets a brand-new unfenced UID (`action: "recreated"`).
+ *    case), reuse without deleting (`action: "reused"`); if still fenced by a
+ *    prior failed/in-flight orphan deletion, fail closed (`provision-failed`)
+ *    without deleting a verified account.
  * 3. Pre-existing unverified Firebase account (`emailVerified !== true`) →
  *    - First (strictly outside Mongo transactions) re-read fresh Firebase
  *      state via `auth.getUser(uid)`: if `emailVerified` flipped to `true`,
- *      reuse if not fenced (or replace if already fenced); if vanished
- *      (`auth/user-not-found`), fail closed (`provision-failed`); if lookup
- *      errors or normalized email no longer matches, fail closed
- *      (`lookup-failed`).
+ *      reuse if not fenced (or fail closed `provision-failed` if still
+ *      fenced); if vanished (`auth/user-not-found`), fail closed
+ *      (`provision-failed`); if lookup errors or normalized email no longer
+ *      matches, fail closed (`lookup-failed`).
  *    - Next run a **pure-MongoDB** `withAdminTransaction` (zero Firebase
- *      calls inside the transaction — AC 4) that:
+ *      calls inside the transaction — AC 4) with a per-call `randomUUID()`
+ *      fence token that:
  *      a. Writes/increments the shared per-email fence doc
  *         `{ _id: normalizedEmail }` via `fenceUidForEmail` (`$inc: { version: 1 }`,
- *         `$addToSet: { blockedUids: uid }`), forcing WiredTiger
+ *         `$addToSet: { fences: { uid, token } }`), forcing WiredTiger
  *         WriteConflict serialization with `resolveOrProvision`'s transaction
  *         for the same email.
  *      b. Checks BOTH `findUserByFirebaseUid(uid, session)` and
@@ -228,13 +332,21 @@ async function deleteAndRecreateFencedAccount(
  *      c. If EITHER `AdminUser` exists → aborts the transaction (rolling
  *         back the fence so `uid` is NOT blocked) and reuses
  *         (`action: "reused"`, never calling `deleteUser`).
- *      d. If NEITHER exists → commits the transaction. Now `uid` is durably
- *         fenced in MongoDB (7-day TTL) and can NEVER be bound to an
- *         `AdminUser` by `resolveOrProvision`, regardless of how long
- *         `deleteUser(uid)` pauses afterward.
- *    - Strictly AFTER the fence transaction commits, runs `deleteUser(uid)`
- *      (tolerating `auth/user-not-found`) + `createUser({ email,
- *      emailVerified: true })` → `action: "recreated"`.
+ *      d. If NEITHER exists → commits the transaction. Now `{ uid, token }`
+ *         is durably fenced in MongoDB (7-day TTL) and `uid` can NEVER be
+ *         bound to an `AdminUser` by `resolveOrProvision`, regardless of how
+ *         long `deleteUser(uid)` pauses afterward.
+ *    - Strictly AFTER the fence transaction commits and IMMEDIATELY BEFORE
+ *      `auth.deleteUser(uid)`, runs a fresh post-fence `auth.getUser(uid)`
+ *      re-check:
+ *      - If `emailVerified` flipped to `true` or the email changed during the
+ *        Mongo transaction, aborts `deleteUser` and removes ONLY this caller's
+ *        `{ uid, token }` fence entry (reusing only when `stillFenced ===
+ *        false`, else failing closed).
+ *      - Only when `postFence.emailVerified === false &&
+ *        normalizeEmail(postFence.email) === email` deletes `uid` (tolerating
+ *        `auth/user-not-found`) and calls `createUser({ email, emailVerified:
+ *        true })` → `action: "recreated"` (leaving `{ uid, token }` fenced).
  * 4. Concurrent `createUser` race (`auth/email-already-exists`) → re-read
  *    once: reuse if verified (and not fenced) or Mongo-linked, else return
  *    `provision-failed` without entering an unbounded delete/create loop.
@@ -289,13 +401,7 @@ export async function reconcileInvitedFirebaseAccount(
       outcome = await resolveCreateUserRace(auth, email, true);
     }
   } else if (existing.emailVerified === true) {
-    const fenced = await checkUidFenced(email, existing.uid);
-    if (!fenced.ok) {
-      return { ok: false, reason: "lookup-failed" };
-    }
-    outcome = fenced.isFenced
-      ? await deleteAndRecreateFencedAccount(auth, email, existing.uid)
-      : { ok: true, action: "reused", firebaseUid: existing.uid };
+    outcome = await reuseVerifiedIfUnfenced(email, existing.uid);
   } else {
     // Re-read fresh Firebase state strictly OUTSIDE `withAdminTransaction`.
     let fresh: UserRecord;
@@ -320,25 +426,21 @@ export async function reconcileInvitedFirebaseAccount(
     }
 
     if (fresh.emailVerified === true) {
-      const fenced = await checkUidFenced(email, fresh.uid);
-      if (!fenced.ok) {
-        return { ok: false, reason: "lookup-failed" };
-      }
-      outcome = fenced.isFenced
-        ? await deleteAndRecreateFencedAccount(auth, email, fresh.uid)
-        : { ok: true, action: "reused", firebaseUid: fresh.uid };
+      outcome = await reuseVerifiedIfUnfenced(email, fresh.uid);
     } else {
       // Pure-MongoDB transaction (zero Firebase calls inside): atomically
-      // fence `existing.uid` on `{ _id: email }` AND verify neither
-      // `findUserByFirebaseUid` nor `findUserByEmail` finds an AdminUser.
+      // record a per-call token-scoped fence for `existing.uid` on
+      // `{ _id: email }` AND verify neither `findUserByFirebaseUid` nor
+      // `findUserByEmail` finds an AdminUser.
       type FenceDecision = "fenced" | "linked";
+      const fenceToken = randomUUID();
       let decision: FenceDecision;
       try {
         await ensureAuthIndexes();
         await ensureInviteProvisionFenceDocument(email);
         decision = await withAdminTransaction(
           async (session): Promise<FenceDecision> => {
-            await fenceUidForEmail(email, existing.uid, session);
+            await fenceUidForEmail(email, existing.uid, fenceToken, session);
 
             const byUid = await findUserByFirebaseUid(existing.uid, session);
             if (byUid) {
@@ -366,7 +468,12 @@ export async function reconcileInvitedFirebaseAccount(
       outcome =
         decision === "linked"
           ? { ok: true, action: "reused", firebaseUid: existing.uid }
-          : await deleteAndRecreateFencedAccount(auth, email, existing.uid);
+          : await recheckAndReplaceFencedAccount(
+              auth,
+              email,
+              existing.uid,
+              fenceToken,
+            );
     }
   }
 

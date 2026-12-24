@@ -12,11 +12,33 @@ const FENCE_COLLECTION = "invite_provision_fences";
  */
 export const INVITE_PROVISION_FENCE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
+export interface InviteProvisionFenceEntry {
+  readonly uid: string;
+  readonly token: string;
+}
+
 export interface InviteProvisionFenceDocument {
   readonly _id: string;
   readonly version: number;
-  readonly blockedUids: string[];
+  readonly fences: InviteProvisionFenceEntry[];
   readonly updatedAt: Date;
+}
+
+export interface UnfenceUidTokenResult {
+  readonly stillFenced: boolean;
+}
+
+/**
+ * Pure helper evaluating whether `doc` currently holds any active fence entry
+ * for `firebaseUid`. Used by both `resolveOrProvision` inside its serialized
+ * MongoDB transaction and `unfenceUidTokenForEmail` after pulling a single
+ * caller's token.
+ */
+export function isUidFenced(
+  doc: InviteProvisionFenceDocument | null | undefined,
+  firebaseUid: string,
+): boolean {
+  return doc?.fences?.some((entry) => entry.uid === firebaseUid) ?? false;
 }
 
 let indexesPromise: Promise<void> | null = null;
@@ -67,7 +89,7 @@ export async function ensureInviteProvisionFenceDocument(
         {
           $setOnInsert: {
             version: 0,
-            blockedUids: [],
+            fences: [],
             updatedAt: new Date(),
           },
         },
@@ -81,23 +103,29 @@ export async function ensureInviteProvisionFenceDocument(
 }
 
 /**
- * Writes/increments the per-email fence document and adds `firebaseUid` to
- * `blockedUids` inside the caller's MongoDB transaction (`session`).
+ * Writes/increments the per-email fence document and adds a token-scoped
+ * `{ uid, token }` entry to `fences` inside the caller's MongoDB transaction
+ * (`session`).
  *
  * Called FIRST inside `reconcileInvitedFirebaseAccount`'s pure-MongoDB fence
  * transaction before checking `findUserByFirebaseUid` / `findUserByEmail`.
  * Touching `{ _id: normalizedEmail }` forces WiredTiger WriteConflict
  * serialization against `resolveOrProvision`'s transaction for the same email:
  * - If an `AdminUser` already exists (or commits first), reconciliation aborts
- *   the transaction, rolling back this write so `firebaseUid` is NOT blocked.
- * - If no `AdminUser` exists and the transaction commits, `firebaseUid` is
- *   durably tombstoned in `blockedUids` and can never be bound to an
+ *   the transaction, rolling back this write so `firebaseUid` is NOT fenced.
+ * - If no `AdminUser` exists and the transaction commits, `{ uid, token }` is
+ *   durably recorded in `fences` and `firebaseUid` can never be bound to an
  *   `AdminUser` by `resolveOrProvision`, regardless of how long `deleteUser`
  *   pauses afterward.
+ * - Because each reconciler attaches its own per-call `token`, a caller that
+ *   aborts deletion during its post-fence `auth.getUser(uid)` re-check can
+ *   safely pull only its own token via `unfenceUidTokenForEmail` without ever
+ *   unfencing another concurrent reconciler's active deletion.
  */
 export async function fenceUidForEmail(
   email: string,
   firebaseUid: string,
+  token: string,
   session: ClientSession,
 ): Promise<void> {
   const normalizedEmail = normalizeEmail(email);
@@ -107,7 +135,7 @@ export async function fenceUidForEmail(
       { _id: normalizedEmail },
       {
         $inc: { version: 1 },
-        $addToSet: { blockedUids: firebaseUid },
+        $addToSet: { fences: { uid: firebaseUid, token } },
         $set: { updatedAt: new Date() },
       },
       { upsert: true, session },
@@ -115,10 +143,43 @@ export async function fenceUidForEmail(
 }
 
 /**
+ * Removes ONLY this caller's `{ uid, token }` entry from `fences` after a
+ * post-fence `auth.getUser(uid)` re-check decides to abort deletion (e.g.,
+ * `emailVerified` flipped to `true` or the account's email changed during the
+ * MongoDB transaction).
+ *
+ * Returns `{ stillFenced }` reflecting whether any OTHER caller still holds a
+ * fence token for `firebaseUid` on `email`. A caller must NOT reuse
+ * `firebaseUid` when `stillFenced === true`, because another reconciler may be
+ * actively deleting it.
+ */
+export async function unfenceUidTokenForEmail(
+  email: string,
+  firebaseUid: string,
+  token: string,
+): Promise<UnfenceUidTokenResult> {
+  await ensureInviteProvisionFenceIndexes();
+  const normalizedEmail = normalizeEmail(email);
+  const doc = await getAdminDb()
+    .collection<InviteProvisionFenceDocument>(FENCE_COLLECTION)
+    .findOneAndUpdate(
+      { _id: normalizedEmail },
+      {
+        $pull: { fences: { uid: firebaseUid, token } },
+        $inc: { version: 1 },
+        $set: { updatedAt: new Date() },
+      },
+      { returnDocument: "after" },
+    );
+
+  return { stillFenced: isUidFenced(doc, firebaseUid) };
+}
+
+/**
  * Touches/increments the shared per-email fence document inside
  * `resolveOrProvision`'s MongoDB transaction (`session`) and returns the
  * post-update document so the caller can reject any `firebaseUid` present in
- * `blockedUids` before claiming an invite or inserting an `AdminUser`.
+ * `fences` before claiming an invite or inserting an `AdminUser`.
  *
  * Touching `{ _id: normalizedEmail }` inside `session` strictly serializes
  * `resolveOrProvision` with any concurrent `fenceUidForEmail` transaction on
@@ -136,7 +197,7 @@ export async function touchInviteProvisionFence(
       {
         $inc: { version: 1 },
         $set: { updatedAt: new Date() },
-        $setOnInsert: { blockedUids: [] },
+        $setOnInsert: { fences: [] },
       },
       { upsert: true, returnDocument: "after", session },
     );
@@ -148,10 +209,10 @@ export async function touchInviteProvisionFence(
 }
 
 /**
- * Checks whether a specific Firebase UID has already been fenced (tombstoned
- * for deletion) for `email`. Used by `reconcileInvitedFirebaseAccount` before
- * reusing a verified Firebase account so a previously fenced UID whose earlier
- * `deleteUser` failed or is still in flight is replaced rather than reused.
+ * Checks whether a specific Firebase UID currently holds any active fence
+ * entry for `email`. Used by `reconcileInvitedFirebaseAccount` before reusing
+ * a verified Firebase account so a previously fenced UID whose earlier
+ * `deleteUser` failed or is still in flight is never reused while fenced.
  */
 export async function isUidFencedForEmail(
   email: string,
@@ -161,7 +222,7 @@ export async function isUidFencedForEmail(
   const normalizedEmail = normalizeEmail(email);
   const doc = await getAdminDb()
     .collection<InviteProvisionFenceDocument>(FENCE_COLLECTION)
-    .findOne({ _id: normalizedEmail, blockedUids: firebaseUid });
+    .findOne({ _id: normalizedEmail, "fences.uid": firebaseUid });
 
   return doc !== null;
 }

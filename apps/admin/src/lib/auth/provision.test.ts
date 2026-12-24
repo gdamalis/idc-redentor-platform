@@ -41,6 +41,10 @@ vi.mock("@src/service/invite.service", () => ({
 vi.mock("@src/service/invite-provision-fence.service", () => ({
   ensureInviteProvisionFenceDocument,
   touchInviteProvisionFence,
+  isUidFenced: (
+    doc: { fences?: Array<{ uid: string; token: string }> } | null | undefined,
+    uid: string,
+  ) => doc?.fences?.some((entry) => entry.uid === uid) ?? false,
 }));
 
 let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
@@ -54,7 +58,7 @@ beforeEach(() => {
   touchInviteProvisionFence.mockImplementation(async (email: string) => ({
     _id: email,
     version: 1,
-    blockedUids: [],
+    fences: [],
     updatedAt: new Date(),
   }));
   consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -114,7 +118,7 @@ describe("resolveOrProvision", () => {
       });
     touchInviteProvisionFence.mockImplementationOnce(async (email: string) => {
       callOrder.push("touchFence");
-      return { _id: email, version: 1, blockedUids: [], updatedAt: new Date() };
+      return { _id: email, version: 1, fences: [], updatedAt: new Date() };
     });
     const invite = { _id: "invite1", roleIds: ["r1"], locale: "en-US" };
     claimPendingInvite.mockImplementationOnce(async () => {
@@ -158,13 +162,13 @@ describe("resolveOrProvision", () => {
     expect(result).toEqual({ ok: true, user: createdUser });
   });
 
-  it("aborts the transaction and returns provisioning-conflict without claiming any invite when decoded.uid is in fence.blockedUids", async () => {
+  it("aborts the transaction and returns provisioning-conflict without claiming any invite when decoded.uid is fenced in fence.fences", async () => {
     const { resolveOrProvision } = await import("./provision");
     findUserByFirebaseUid.mockResolvedValueOnce(null);
     touchInviteProvisionFence.mockResolvedValueOnce({
       _id: "foo@bar.com",
       version: 2,
-      blockedUids: ["uid1"],
+      fences: [{ uid: "uid1", token: "tok-1" }],
       updatedAt: new Date(),
     });
 

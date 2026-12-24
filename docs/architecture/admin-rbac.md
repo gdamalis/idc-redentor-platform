@@ -561,13 +561,17 @@ now-committed winner, so the retried upsert takes the update branch and correctl
    **outside** `withAdminTransaction` — never inside Mongo's retryable transaction callback — so an
    `insert-race` transaction retry never repeats Firebase work. It validates
    `NEXT_PUBLIC_ADMIN_BASE_URL` up front before touching Firebase Auth, and guards unverified-orphan
-   deletion/recreation with a fresh pre-fence `auth.getUser(uid)` check followed by a pure-MongoDB
-   serializable UID-fencing transaction (`invite_provision_fences`,
-   `src/service/invite-provision-fence.service.ts`) shared with `resolveOrProvision` (zero Firebase
-   calls inside `withAdminTransaction`, and no expiring lease window — see
-   `docs/architecture/admin-auth.md`). If reconciliation or `generatePasswordResetLink` fails,
-   `inviteUserAction` logs the internal reason and returns `{ ok: false, reason: "provision-failed" }`
-   with **zero** Mongo `Invite` writes, zero `rbacAudit` entries, and zero emails sent.
+   deletion/recreation with a fresh pre-fence `auth.getUser(uid)` check, a pure-MongoDB serializable
+   token-scoped UID-fencing transaction (`invite_provision_fences` storing `{ uid, token }` entries
+   in `src/service/invite-provision-fence.service.ts`, shared with `resolveOrProvision` with zero
+   Firebase calls inside `withAdminTransaction` and no expiring lease window), and a fresh
+   post-fence `auth.getUser(uid)` re-check immediately before `auth.deleteUser(uid)` (aborting
+   deletion and safely unfencing only this caller's token if `emailVerified` flipped to `true` or
+   the email changed during the Mongo transaction; see `docs/architecture/admin-auth.md` for the
+   full protocol and Firebase Admin SDK non-CAS `deleteUser` boundary). If reconciliation or
+   `generatePasswordResetLink` fails, `inviteUserAction` logs the internal reason and returns
+   `{ ok: false, reason: "provision-failed" }` with **zero** Mongo `Invite` writes, zero `rbacAudit`
+   entries, and zero emails sent.
 3. Inside `withAdminTransaction` (retried once on `insert-race`), `attemptInviteTransaction` still
    re-verifies role existence against the transaction snapshot (`listRoles(session)`), upserts the
    `Invite` via `createInvite`, and writes a single atomic `user.invite` `rbacAudit` record whose

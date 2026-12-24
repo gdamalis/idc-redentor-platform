@@ -83,7 +83,7 @@ describe("invite-provision-fence.service", () => {
     expect(filter).toEqual({ _id: "ana@idcr.org" });
     expect(update.$setOnInsert).toEqual({
       version: 0,
-      blockedUids: [],
+      fences: [],
       updatedAt: expect.any(Date),
     });
     expect(options).toEqual({ upsert: true });
@@ -101,7 +101,7 @@ describe("invite-provision-fence.service", () => {
     ).rejects.toThrow("Mongo unavailable");
   });
 
-  it("fences a UID for an email inside the caller's session with monotonic version + $addToSet", async () => {
+  it("fences a token-scoped UID entry for an email inside the caller's session with monotonic version + $addToSet", async () => {
     vi.resetModules();
     updateOne.mockResolvedValueOnce({ modifiedCount: 1 });
     const session = { id: "tx-session" } as unknown as ClientSession;
@@ -109,7 +109,12 @@ describe("invite-provision-fence.service", () => {
       "./invite-provision-fence.service"
     );
 
-    await fenceUidForEmail("  Orphan@IDCR.org  ", "uid-orphan-1", session);
+    await fenceUidForEmail(
+      "  Orphan@IDCR.org  ",
+      "uid-orphan-1",
+      "token-abc",
+      session,
+    );
 
     expect(collection).toHaveBeenCalledWith("invite_provision_fences");
     expect(updateOne).toHaveBeenCalledTimes(1);
@@ -117,10 +122,69 @@ describe("invite-provision-fence.service", () => {
     expect(filter).toEqual({ _id: "orphan@idcr.org" });
     expect(update).toEqual({
       $inc: { version: 1 },
-      $addToSet: { blockedUids: "uid-orphan-1" },
+      $addToSet: { fences: { uid: "uid-orphan-1", token: "token-abc" } },
       $set: { updatedAt: expect.any(Date) },
     });
     expect(options).toEqual({ upsert: true, session });
+  });
+
+  it("unfences only the caller's (uid, token) entry and reports whether another fence for that UID remains", async () => {
+    vi.resetModules();
+    findOneAndUpdate
+      .mockResolvedValueOnce({
+        _id: "orphan@idcr.org",
+        version: 4,
+        fences: [],
+        updatedAt: new Date(),
+      })
+      .mockResolvedValueOnce({
+        _id: "orphan@idcr.org",
+        version: 5,
+        fences: [{ uid: "uid-orphan-1", token: "token-other" }],
+        updatedAt: new Date(),
+      });
+    const { unfenceUidTokenForEmail } = await import(
+      "./invite-provision-fence.service"
+    );
+
+    const soleResult = await unfenceUidTokenForEmail(
+      "  Orphan@IDCR.org  ",
+      "uid-orphan-1",
+      "token-1",
+    );
+    expect(soleResult).toEqual({ stillFenced: false });
+
+    const sharedResult = await unfenceUidTokenForEmail(
+      "orphan@idcr.org",
+      "uid-orphan-1",
+      "token-2",
+    );
+    expect(sharedResult).toEqual({ stillFenced: true });
+
+    const [filter, update, options] = findOneAndUpdate.mock.calls[0] ?? [];
+    expect(filter).toEqual({ _id: "orphan@idcr.org" });
+    expect(update).toEqual({
+      $pull: { fences: { uid: "uid-orphan-1", token: "token-1" } },
+      $inc: { version: 1 },
+      $set: { updatedAt: expect.any(Date) },
+    });
+    expect(options).toEqual({ returnDocument: "after" });
+  });
+
+  it("evaluates isUidFenced against token-scoped fence entries", async () => {
+    vi.resetModules();
+    const { isUidFenced } = await import("./invite-provision-fence.service");
+    const doc = {
+      _id: "user@idcr.org",
+      version: 2,
+      fences: [{ uid: "uid-fenced", token: "token-1" }],
+      updatedAt: new Date(),
+    };
+
+    expect(isUidFenced(doc, "uid-fenced")).toBe(true);
+    expect(isUidFenced(doc, "uid-other")).toBe(false);
+    expect(isUidFenced(null, "uid-fenced")).toBe(false);
+    expect(isUidFenced(undefined, "uid-fenced")).toBe(false);
   });
 
   it("touches the per-email fence document inside the caller's session and returns the post-update document", async () => {
@@ -129,7 +193,7 @@ describe("invite-provision-fence.service", () => {
     const fenceDoc = {
       _id: "user@idcr.org",
       version: 3,
-      blockedUids: ["uid-old-orphan"],
+      fences: [{ uid: "uid-old-orphan", token: "token-1" }],
       updatedAt: now,
     };
     findOneAndUpdate.mockResolvedValueOnce(fenceDoc);
@@ -147,7 +211,7 @@ describe("invite-provision-fence.service", () => {
     expect(update).toEqual({
       $inc: { version: 1 },
       $set: { updatedAt: expect.any(Date) },
-      $setOnInsert: { blockedUids: [] },
+      $setOnInsert: { fences: [] },
     });
     expect(options).toEqual({
       upsert: true,
@@ -162,7 +226,7 @@ describe("invite-provision-fence.service", () => {
       .mockResolvedValueOnce({
         _id: "user@idcr.org",
         version: 2,
-        blockedUids: ["uid-fenced"],
+        fences: [{ uid: "uid-fenced", token: "token-1" }],
         updatedAt: new Date(),
       })
       .mockResolvedValueOnce(null);
@@ -176,11 +240,11 @@ describe("invite-provision-fence.service", () => {
     expect(await isUidFencedForEmail("user@idcr.org", "uid-fresh")).toBe(false);
     expect(findOne).toHaveBeenNthCalledWith(1, {
       _id: "user@idcr.org",
-      blockedUids: "uid-fenced",
+      "fences.uid": "uid-fenced",
     });
     expect(findOne).toHaveBeenNthCalledWith(2, {
       _id: "user@idcr.org",
-      blockedUids: "uid-fresh",
+      "fences.uid": "uid-fresh",
     });
   });
 });

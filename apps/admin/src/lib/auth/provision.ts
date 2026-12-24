@@ -13,6 +13,7 @@ import {
 } from "@src/service/invite.service";
 import {
   ensureInviteProvisionFenceDocument,
+  isUidFenced,
   touchInviteProvisionFence,
 } from "@src/service/invite-provision-fence.service";
 import type { AdminUser, SessionResult } from "@src/service/types";
@@ -41,7 +42,7 @@ import { normalizeEmail } from "./email";
  *       MongoDB WiredTiger WriteConflict serialization against any concurrent
  *       `reconcileInvitedFirebaseAccount` orphan-fencing transaction (and any
  *       concurrent sign-in) for the same email.
- *    b. If `fence.blockedUids` contains `decoded.uid` ⇒ abort the transaction
+ *    b. If `isUidFenced(fence, decoded.uid)` is true ⇒ abort the transaction
  *       (leaving any pending invite untouched and creating zero `AdminUser`)
  *       and return `{ ok: false, reason: "provisioning-conflict" }` (409
  *       retryable). This holds regardless of how long a delayed reconciliation
@@ -102,7 +103,7 @@ export async function resolveOrProvision(
       // WiredTiger WriteConflict strictly serializes this transaction with
       // `reconcileInvitedFirebaseAccount`'s orphan-fencing transaction.
       const fence = await touchInviteProvisionFence(email, session);
-      if (fence.blockedUids.includes(decoded.uid)) {
+      if (isUidFenced(fence, decoded.uid)) {
         await session.abortTransaction();
         return { ok: false, reason: "provisioning-conflict" };
       }

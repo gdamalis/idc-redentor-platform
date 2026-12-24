@@ -149,7 +149,8 @@ Given a verified `DecodedIdToken`:
      outside the transaction via `$setOnInsert`, with a 7-day cleanup TTL on `updatedAt` matching
      `INVITE_EXPIRY_MS`). Touching this shared single document inside `session` forces MongoDB
      WiredTiger `WriteConflict` serialization against `reconcileInvitedFirebaseAccount`'s
-     orphan-fencing transaction for the same email. If `fence.blockedUids` contains `decoded.uid`,
+     orphan-fencing transaction for the same email. If `isUidFenced(fence, decoded.uid)` is true
+     (`fence.fences` holds any token-scoped `{ uid, token }` entry for `decoded.uid`),
      `resolveOrProvision` aborts the transaction immediately (leaving any pending invite untouched
      and creating zero `AdminUser`) and returns `{ ok: false, reason: "provisioning-conflict" }`
      (409, retryable) — regardless of how long a delayed reconciliation pauses before calling
@@ -163,11 +164,9 @@ Given a verified `DecodedIdToken`:
      normalized email; update: `status: "accepted"`, stamps `acceptedAt`; `returnDocument:
 "after"`). If no pending invite matched, `resolveOrProvision` queries
      `findAcceptedInviteByEmail(email, session)` (filtering `status: "accepted"` directly so an
-     older revoked doc can never shadow a newer accepted one) before aborting:
-     - an accepted invite exists ⇒ cannot prove "never invited" (Codex round-4/5 P1
-       provable-negative distinction) ⇒ `{ ok: false, reason: "provisioning-conflict" }`;
-     - no accepted invite exists ⇒ provably `{ ok: false, reason: "no-invite" }`, and nothing is
-       written.
+     older revoked doc can never shadow a newer accepted one) before aborting: - an accepted invite exists ⇒ cannot prove "never invited" (Codex round-4/5 P1
+     provable-negative distinction) ⇒ `{ ok: false, reason: "provisioning-conflict" }`; - no accepted invite exists ⇒ provably `{ ok: false, reason: "no-invite" }`, and nothing is
+     written.
    - **Atomic `AdminUser` insert and rollback**: `createUserFromInvite(..., session)` inserts the
      `AdminUser` (seeding `roleIds` and `preferredLocale` from the invite) in the same transaction.
      If the insert throws for any reason (e.g. an `E11000` on the `email` unique index or a
@@ -238,40 +237,64 @@ role-existence checks, and strictly **before** `withAdminTransaction`:
    `action: "created"`.
 2. **Existing verified account (`emailVerified === true`)** (e.g. a prior refused Google sign-in or
    a refreshed pending invite) → checks `isUidFencedForEmail(email, uid)`: if not fenced (the normal
-   case), reuse without calling `deleteUser` → `action: "reused"`; if already fenced by a prior
-   failed/in-flight orphan deletion, replaces it (`deleteUser` + `createUser` → `action:
-"recreated"`) so the invitee gets a fresh unfenced UID.
+   case), reuse without calling `deleteUser` → `action: "reused"`; if still fenced by a prior
+   failed/in-flight orphan deletion, fails closed (`{ ok: false, reason: "provision-failed" }`)
+   without calling `deleteUser` so a verified account is never blindly deleted.
 3. **Existing unverified account (`emailVerified !== true`)** → uses a **serializable per-email
-   UID-fencing protocol** in MongoDB (`invite_provision_fences`,
+   token-scoped UID-fencing protocol** in MongoDB (`invite_provision_fences`,
    `src/service/invite-provision-fence.service.ts`, 7-day cleanup TTL on `updatedAt`), keeping ALL
    Firebase Admin SDK calls strictly **outside** `withAdminTransaction`:
    - **Pre-fence fresh Firebase read (`auth.getUser(uid)`)** (outside Mongo transactions): confirms
      the account still exists, still matches the normalized email, and still has `emailVerified !==
-true`. If `emailVerified` flipped to `true`, reuses if not fenced (or replaces if already
-     fenced); if vanished (`auth/user-not-found`), fails closed (`provision-failed`); if lookup
-     errors or email no longer matches, fails closed (`lookup-failed`).
-   - **Pure-MongoDB fence + linkage transaction (`withAdminTransaction`, zero Firebase calls)**:
-     1. Calls `fenceUidForEmail(email, existing.uid, session)` (`$inc: { version: 1 }`,
-        `$addToSet: { blockedUids: existing.uid }`, `$set: { updatedAt: now }`) on
-        `{ _id: normalizedEmail }`, forcing WiredTiger `WriteConflict` serialization against
-        `resolveOrProvision`'s transaction for the same email.
-     2. Checks BOTH `findUserByFirebaseUid(existing.uid, session)` and
-        `findUserByEmail(email, session)` inside the same serialized snapshot (covering both
-        `active` and `disabled` accounts so a disabled user's `firebaseUid` join key is never
-        broken).
-     3. If EITHER `AdminUser` exists → calls `await session.abortTransaction()` (rolling back the
-        fence so `existing.uid` is NOT blocked) and reuses (`action: "reused"`, never calling
-        `deleteUser`). Any Mongo error fails closed (`lookup-failed`) without calling `deleteUser`.
-     4. If NEITHER exists → commits. `existing.uid` is now durably tombstoned in `blockedUids` and
-        can NEVER be bound to an `AdminUser` by `resolveOrProvision`, even if reconciliation pauses
-        arbitrarily long before calling `deleteUser`.
-   - **Post-fence orphan replacement (strictly outside `withAdminTransaction`)**: calls
-     `auth.deleteUser(existing.uid)` (tolerating `auth/user-not-found` if a concurrent reconciler
-     already deleted it; failing closed with `provision-failed` on unexpected errors) followed by
-     `auth.createUser({ email, emailVerified: true })` (producing a brand-new unfenced UID, or
-     resolving `auth/email-already-exists` via one re-read if a concurrent reconciler already
-     created the replacement) → `action: "recreated"`, never blindly verifying an untrusted
-     self-registered account whose password an attacker may hold.
+true`. If `emailVerified` flipped to `true`, reuses if not fenced (or fails closed with
+     `provision-failed` if still fenced, never deleting a verified account); if vanished
+     (`auth/user-not-found`), fails closed (`provision-failed`); if lookup errors or email no longer
+     matches, fails closed (`lookup-failed`).
+   - **Pure-MongoDB fence + linkage transaction (`withAdminTransaction`, zero Firebase calls)**: 1. Generates a per-call `randomUUID()` fence token and calls `fenceUidForEmail(email,
+existing.uid, fenceToken, session)` (`$inc: { version: 1 }`, `$addToSet: { fences: { uid:
+existing.uid, token: fenceToken } }`, `$set: { updatedAt: now }`) on `{ _id: normalizedEmail }`,
+     forcing WiredTiger `WriteConflict` serialization against `resolveOrProvision`'s transaction
+     for the same email. 2. Checks BOTH `findUserByFirebaseUid(existing.uid, session)` and
+     `findUserByEmail(email, session)` inside the same serialized snapshot (covering both
+     `active` and `disabled` accounts so a disabled user's `firebaseUid` join key is never
+     broken). 3. If EITHER `AdminUser` exists → calls `await session.abortTransaction()` (rolling back the
+     fence so `existing.uid` is NOT blocked) and reuses (`action: "reused"`, never calling
+     `deleteUser`). Any Mongo error fails closed (`lookup-failed`) without calling `deleteUser`. 4. If NEITHER exists → commits. `{ uid: existing.uid, token: fenceToken }` is now durably
+     recorded in `fences` and `existing.uid` can NEVER be bound to an `AdminUser` by
+     `resolveOrProvision`, even if reconciliation pauses arbitrarily long before calling
+     `deleteUser`.
+   - **Post-fence `auth.getUser(uid)` re-check + orphan replacement (strictly outside
+     `withAdminTransaction`)**: immediately after the fence transaction commits and immediately
+     before `auth.deleteUser(existing.uid)`, re-reads `auth.getUser(existing.uid)`:
+     - If `auth/user-not-found` → account was already deleted concurrently; keeps the fence intact
+       and proceeds directly to replacement creation / `auth/email-already-exists` race handling.
+     - If any other error or `normalizeEmail(postFence.email) !== email` → aborts deletion,
+       best-effort pulls ONLY this caller's `{ uid, token }` via `unfenceUidTokenForEmail`, and
+       returns `{ ok: false, reason: "lookup-failed" }`.
+     - If `postFence.emailVerified === true` → the account verified its email during the MongoDB
+       transaction (including any `WriteConflict` retries) before `deleteUser` ran; aborts deletion
+       and pulls ONLY this caller's `{ uid, token }` via `unfenceUidTokenForEmail`:
+       - `stillFenced === false` (no other reconciler holds a fence on this UID) → reuses
+         `existing.uid` (`action: "reused"`).
+       - `stillFenced === true` (another concurrent reconciler still holds its own fence token and
+         may be actively deleting `existing.uid`) → keeps the other caller's fence intact and fails
+         closed (`{ ok: false, reason: "provision-failed" }`) without reusing or deleting.
+       - Unfence error → fails closed (`{ ok: false, reason: "lookup-failed" }`).
+     - Only when `postFence.emailVerified === false && normalizeEmail(postFence.email) === email`
+       calls `auth.deleteUser(existing.uid)` (tolerating `auth/user-not-found` if a concurrent
+       reconciler already deleted it; failing closed with `provision-failed` on unexpected errors)
+       followed by `auth.createUser({ email, emailVerified: true })` (producing a brand-new unfenced
+       UID, or resolving `auth/email-already-exists` via one re-read if a concurrent reconciler
+       already created the replacement) → `action: "recreated"`, leaving `{ uid, token }` fenced and
+       never blindly verifying an untrusted self-registered account whose password an attacker may
+       hold.
+   - **Firebase Admin SDK boundary**: `firebase-admin/auth`'s `deleteUser(uid)` offers no
+     conditional or compare-and-swap (CAS) precondition parameter. The residual sub-millisecond RPC
+     gap between the post-fence `auth.getUser(uid)` check and `auth.deleteUser(uid)` is bounded by
+     the durable MongoDB UID fence (which prevents any concurrent `resolveOrProvision` from binding
+     the fenced UID to an `AdminUser` or consuming an invite) and `apps/admin`'s invite-only,
+     no-email-change, Mongo-authoritative architecture (uninvited Firebase accounts are inert with
+     no `AdminUser` row, and `apps/admin` exposes no self-service email-change flow).
 4. **Concurrent `createUser` race (`auth/email-already-exists`)** → re-read `getUserByEmail(email)`
    once: reuse if verified (and not fenced) or Mongo-linked, otherwise return `{ ok: false, reason:
 "provision-failed" }` without entering an unbounded delete/create loop.

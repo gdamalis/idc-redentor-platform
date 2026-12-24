@@ -42,12 +42,15 @@ vi.mock("@src/service/database.service", () => ({
 
 const ensureInviteProvisionFenceDocument = vi.fn();
 const fenceUidForEmail = vi.fn();
+const unfenceUidTokenForEmail = vi.fn();
 const isUidFencedForEmail = vi.fn();
 
 vi.mock("@src/service/invite-provision-fence.service", () => ({
   ensureInviteProvisionFenceDocument: (...args: unknown[]) =>
     ensureInviteProvisionFenceDocument(...args),
   fenceUidForEmail: (...args: unknown[]) => fenceUidForEmail(...args),
+  unfenceUidTokenForEmail: (...args: unknown[]) =>
+    unfenceUidTokenForEmail(...args),
   isUidFencedForEmail: (...args: unknown[]) => isUidFencedForEmail(...args),
 }));
 
@@ -97,6 +100,7 @@ beforeEach(() => {
   withAdminTransaction.mockImplementation(async (fn) => fn(fakeSession));
   ensureInviteProvisionFenceDocument.mockResolvedValue(undefined);
   fenceUidForEmail.mockResolvedValue(undefined);
+  unfenceUidTokenForEmail.mockResolvedValue({ stillFenced: false });
   isUidFencedForEmail.mockResolvedValue(false);
   generatePasswordResetLink.mockResolvedValue(RESET_LINK);
   consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -188,15 +192,13 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
     });
   });
 
-  it("replaces an existing verified Firebase user if its UID was already fenced for deletion", async () => {
+  it("fails closed with provision-failed without calling deleteUser when an already-verified Firebase user's UID is still fenced", async () => {
     getUserByEmail.mockResolvedValueOnce({
       uid: "uid-previously-fenced",
       email: "fenced@idcr.org",
       emailVerified: true,
     });
     isUidFencedForEmail.mockResolvedValueOnce(true);
-    deleteUser.mockResolvedValueOnce(undefined);
-    createUser.mockResolvedValueOnce({ uid: "uid-fresh" });
 
     const { reconcileInvitedFirebaseAccount } = await loadModule();
     const result = await reconcileInvitedFirebaseAccount({
@@ -204,17 +206,35 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
       locale: "es-AR",
     });
 
-    expect(result).toEqual({
-      ok: true,
-      action: "recreated",
-      firebaseUid: "uid-fresh",
-      inviteUrl: RESET_LINK,
+    expect(result).toEqual({ ok: false, reason: "provision-failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(generatePasswordResetLink).not.toHaveBeenCalled();
+  });
+
+  it("fails closed with provision-failed without calling deleteUser when pre-fence getUser sees emailVerified === true and UID is still fenced", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-flipped-fenced",
+      email: "flipped-fenced@idcr.org",
+      emailVerified: false,
     });
-    expect(deleteUser).toHaveBeenCalledWith("uid-previously-fenced");
-    expect(createUser).toHaveBeenCalledWith({
-      email: "fenced@idcr.org",
+    getUser.mockResolvedValueOnce({
+      uid: "uid-flipped-fenced",
+      email: "flipped-fenced@idcr.org",
       emailVerified: true,
     });
+    isUidFencedForEmail.mockResolvedValueOnce(true);
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "flipped-fenced@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "provision-failed" });
+    expect(withAdminTransaction).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it("reuses an unverified Firebase user linked to an active Mongo AdminUser by firebaseUid, aborting the fence transaction so the UID is not blocked", async () => {
@@ -251,6 +271,7 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
     expect(fenceUidForEmail).toHaveBeenCalledWith(
       "linked@idcr.org",
       "uid-linked",
+      expect.any(String),
       fakeSession,
     );
     expect(findUserByFirebaseUid).toHaveBeenCalledWith("uid-linked", fakeSession);
@@ -301,7 +322,7 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
     expect(createUser).not.toHaveBeenCalled();
   });
 
-  it("fences an unverified orphan in a pure-MongoDB transaction (zero Firebase calls inside tx), then deletes and recreates outside the transaction", async () => {
+  it("fences an unverified orphan in a pure-MongoDB transaction (zero Firebase calls inside tx), runs a fresh post-fence getUser(uid), then deletes and recreates outside the transaction", async () => {
     const callOrder: string[] = [];
     getUserByEmail.mockImplementationOnce(async () => {
       callOrder.push("getUserByEmail");
@@ -311,14 +332,23 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
         emailVerified: false,
       };
     });
-    getUser.mockImplementationOnce(async () => {
-      callOrder.push("getUser");
-      return {
-        uid: "uid-orphan",
-        email: "orphan@idcr.org",
-        emailVerified: false,
-      };
-    });
+    getUser
+      .mockImplementationOnce(async () => {
+        callOrder.push("getUser:preFence");
+        return {
+          uid: "uid-orphan",
+          email: "orphan@idcr.org",
+          emailVerified: false,
+        };
+      })
+      .mockImplementationOnce(async () => {
+        callOrder.push("getUser:postFence");
+        return {
+          uid: "uid-orphan",
+          email: "orphan@idcr.org",
+          emailVerified: false,
+        };
+      });
     ensureInviteProvisionFenceDocument.mockImplementationOnce(async () => {
       callOrder.push("ensureFenceDoc");
     });
@@ -365,19 +395,23 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
     });
     expect(callOrder).toEqual([
       "getUserByEmail",
-      "getUser",
+      "getUser:preFence",
       "ensureFenceDoc",
       "txStart",
       "fenceUid",
       "findUserByFirebaseUid",
       "findUserByEmail",
       "txCommit",
+      "getUser:postFence",
       "deleteUser",
       "createUser",
       "generatePasswordResetLink",
     ]);
     expect(abortTransaction).not.toHaveBeenCalled();
-    expect(getUser).toHaveBeenCalledWith("uid-orphan");
+    expect(unfenceUidTokenForEmail).not.toHaveBeenCalled();
+    expect(getUser).toHaveBeenCalledTimes(2);
+    expect(getUser).toHaveBeenNthCalledWith(1, "uid-orphan");
+    expect(getUser).toHaveBeenNthCalledWith(2, "uid-orphan");
     expect(deleteUser).toHaveBeenCalledWith("uid-orphan");
     expect(createUser).toHaveBeenCalledWith({
       email: "orphan@idcr.org",
@@ -386,6 +420,218 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
     expect(generatePasswordResetLink).toHaveBeenCalledWith("orphan@idcr.org", {
       url: `${BASE_URL}/es-AR/login`,
     });
+  });
+
+  it("aborts deletion, unfences this caller's token, and reuses existing.uid when post-fence getUser(uid) observes emailVerified flipped to true during the Mongo transaction", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-verified-in-tx",
+      email: "verified-in-tx@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-verified-in-tx",
+        email: "verified-in-tx@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-verified-in-tx",
+        email: "verified-in-tx@idcr.org",
+        emailVerified: true,
+      });
+    unfenceUidTokenForEmail.mockResolvedValueOnce({ stillFenced: false });
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "verified-in-tx@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      action: "reused",
+      firebaseUid: "uid-verified-in-tx",
+      inviteUrl: RESET_LINK,
+    });
+    const fenceToken = fenceUidForEmail.mock.calls[0]?.[2];
+    expect(typeof fenceToken).toBe("string");
+    expect(unfenceUidTokenForEmail).toHaveBeenCalledWith(
+      "verified-in-tx@idcr.org",
+      "uid-verified-in-tx",
+      fenceToken,
+    );
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it("aborts deletion and fails closed (provision-failed) when post-fence getUser(uid) observes emailVerified === true but another reconciler still holds a fence token", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-shared-fence",
+      email: "shared@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-shared-fence",
+        email: "shared@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-shared-fence",
+        email: "shared@idcr.org",
+        emailVerified: true,
+      });
+    unfenceUidTokenForEmail.mockResolvedValueOnce({ stillFenced: true });
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "shared@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "provision-failed" });
+    expect(unfenceUidTokenForEmail).toHaveBeenCalledTimes(1);
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(generatePasswordResetLink).not.toHaveBeenCalled();
+  });
+
+  it("aborts deletion and fails closed (lookup-failed) when post-fence getUser(uid) observes emailVerified === true and unfenceUidTokenForEmail throws", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-unfence-err",
+      email: "unfence-err@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-unfence-err",
+        email: "unfence-err@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-unfence-err",
+        email: "unfence-err@idcr.org",
+        emailVerified: true,
+      });
+    unfenceUidTokenForEmail.mockRejectedValueOnce(new Error("Mongo write failed"));
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "unfence-err@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "lookup-failed" });
+    const fenceToken = fenceUidForEmail.mock.calls[0]?.[2];
+    expect(unfenceUidTokenForEmail).toHaveBeenCalledWith(
+      "unfence-err@idcr.org",
+      "uid-unfence-err",
+      fenceToken,
+    );
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(generatePasswordResetLink).not.toHaveBeenCalled();
+  });
+
+  it("aborts deletion, unfences this caller's token, and returns lookup-failed when post-fence getUser(uid) observes the account's email changed during the Mongo transaction", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-email-changed",
+      email: "target@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-email-changed",
+        email: "target@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-email-changed",
+        email: "other-address@idcr.org",
+        emailVerified: false,
+      });
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "target@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "lookup-failed" });
+    const fenceToken = fenceUidForEmail.mock.calls[0]?.[2];
+    expect(unfenceUidTokenForEmail).toHaveBeenCalledWith(
+      "target@idcr.org",
+      "uid-email-changed",
+      fenceToken,
+    );
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps the fence and proceeds directly to createUser when post-fence getUser(uid) throws auth/user-not-found (concurrent deletion)", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-already-deleted",
+      email: "orphan@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-already-deleted",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      })
+      .mockRejectedValueOnce(firebaseError("auth/user-not-found"));
+    createUser.mockResolvedValueOnce({ uid: "uid-recreated" });
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "orphan@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      action: "recreated",
+      firebaseUid: "uid-recreated",
+      inviteUrl: RESET_LINK,
+    });
+    expect(unfenceUidTokenForEmail).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).toHaveBeenCalledWith({
+      email: "orphan@idcr.org",
+      emailVerified: true,
+    });
+  });
+
+  it("aborts deletion, best-effort unfences, and returns lookup-failed when post-fence getUser(uid) throws an unexpected Firebase error", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-post-err",
+      email: "orphan@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-post-err",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      })
+      .mockRejectedValueOnce(firebaseError("auth/internal-error"));
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "orphan@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "lookup-failed" });
+    const fenceToken = fenceUidForEmail.mock.calls[0]?.[2];
+    expect(unfenceUidTokenForEmail).toHaveBeenCalledWith(
+      "orphan@idcr.org",
+      "uid-post-err",
+      fenceToken,
+    );
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it("tolerates auth/user-not-found from deleteUser (concurrent reconciler already deleted it) and proceeds to createUser / auth/email-already-exists re-read", async () => {
@@ -400,11 +646,17 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
         email: "orphan@idcr.org",
         emailVerified: true,
       });
-    getUser.mockResolvedValueOnce({
-      uid: "uid-orphan",
-      email: "orphan@idcr.org",
-      emailVerified: false,
-    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      });
     deleteUser.mockRejectedValueOnce(firebaseError("auth/user-not-found"));
     createUser.mockRejectedValueOnce(firebaseError("auth/email-already-exists"));
     isUidFencedForEmail.mockResolvedValueOnce(false);
@@ -705,11 +957,17 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
       email: "orphan@idcr.org",
       emailVerified: false,
     });
-    getUser.mockResolvedValueOnce({
-      uid: "uid-orphan",
-      email: "orphan@idcr.org",
-      emailVerified: false,
-    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      });
     deleteUser.mockRejectedValueOnce(firebaseError("auth/internal-error"));
 
     const { reconcileInvitedFirebaseAccount } = await loadModule();
@@ -729,11 +987,17 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
       email: "orphan@idcr.org",
       emailVerified: false,
     });
-    getUser.mockResolvedValueOnce({
-      uid: "uid-orphan",
-      email: "orphan@idcr.org",
-      emailVerified: false,
-    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      })
+      .mockResolvedValueOnce({
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      });
     deleteUser.mockResolvedValueOnce(undefined);
     createUser.mockRejectedValueOnce(firebaseError("auth/internal-error"));
 
