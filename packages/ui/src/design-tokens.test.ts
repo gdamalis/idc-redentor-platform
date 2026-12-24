@@ -435,6 +435,11 @@ describe("design-guardrails scanner regressions", () => {
   it("detects arbitrary font sizes across all CSS units, math functions, text-[length:...], and [font-size:...]", () => {
     const badSizes = [
       tw("text", "[14px]"),
+      tw("text", "[1e2px]"),
+      tw("text", "[1.5e+1px]"),
+      tw("text", "[1e-1rem]"),
+      tw("text", "[.75rem]"),
+      tw("text", "[+14px]"),
       tw("text", "[.875rem]"),
       tw("text", "[1.2em]"),
       tw("text", "[12pt]"),
@@ -473,9 +478,19 @@ describe("design-guardrails scanner regressions", () => {
       tw("text", "[calc(1rem+2px)]"),
       tw("text", "[min(2rem,4vw)]"),
       tw("text", "[max(1rem,2vw)]"),
+      tw("text", "[round(1.2rem,2px)]"),
+      tw("text", "[abs(-14px)]"),
+      tw("text", "[sign(1rem)]"),
+      tw("text", "[mod(3rem,2rem)]"),
+      tw("text", "[rem(3rem,2rem)]"),
+      tw("text", "[larger]"),
+      tw("text", "[smaller]"),
+      tw("text", "[xx-large]"),
       tw("text", "[length:14px]"),
       tw("text", "[length:var(--custom)]"),
       `[${["font-size", "14px"].join(":")}]`,
+      `[${["font-size", "1e2px"].join(":")}]`,
+      `[${["font-size", "larger"].join(":")}]`,
       `md:[${["font-size", "1.25rem"].join(":")}]`,
     ];
     for (const cls of badSizes) {
@@ -540,6 +555,46 @@ describe("design-guardrails scanner regressions", () => {
       'const style2 = { color: "inherit", borderColor: "initial", outlineColor: "unset", accentColor: "revert" };',
       '// color: red; themeColor: "navy";',
       '/* background: white; fill="black" */',
+    ];
+    for (const snippet of allowedSnippets) {
+      expect(
+        colorLiteralsInText(snippet, "fixture.ts", { stripComments: true }),
+        snippet,
+      ).toEqual([]);
+    }
+  });
+
+  it("detects named CSS colors in CSS custom-property declarations and JS/TS custom-property assignments while allowing tokens and non-color values", () => {
+    const badSnippets = [
+      ":root { --accent: red; color: var(--accent); }",
+      ".card { --border: 1px solid navy; }",
+      'const html = `<div style="--accent: red; color: var(--accent);">Hi</div>`;',
+      'const style = { "--accent": "crimson" };',
+      "const style = { '--border': '1px solid navy' };",
+      'el.style.setProperty("--accent", "red");',
+      'setProperty("--accent", "red");',
+      'el.style.setProperty("--border", "1px solid navy", "important");',
+      'const style = { "--accent": `1px solid ${BRAND_COLORS.border} red` };',
+    ];
+    for (const snippet of badSnippets) {
+      expect(
+        colorLiteralsInText(snippet, "fixture.ts", { stripComments: true }),
+        snippet,
+      ).not.toEqual([]);
+    }
+
+    const allowedSnippets = [
+      "const css = `:root { --bg: ${BRAND_COLORS.background}; }`;",
+      ":root { --accent: var(--primary); }",
+      ":root { --radius: 0.5rem; --gap: 1rem; --font-sans: Outfit, sans-serif; }",
+      ":root { --a: transparent; --b: inherit; --c: currentColor; --d: none; --e: initial; --f: unset; --g: revert; }",
+      'const style = { "--accent": "var(--primary)", "--radius": "0.5rem", "--bg": "transparent" };',
+      'const flags = { "--force": "force", "--email": "email", "--locale": "locale" };',
+      'el.style.setProperty("--accent", "var(--primary)");',
+      'el.style.setProperty("--gap", "1rem");',
+      'root.style.setProperty("--preview-banner-height", `${banner.offsetHeight}px`);',
+      '// --accent: red; setProperty("--accent", "red");',
+      '/* --border: 1px solid navy; "--accent": "crimson" */',
     ];
     for (const snippet of allowedSnippets) {
       expect(

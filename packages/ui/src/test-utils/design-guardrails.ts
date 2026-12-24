@@ -211,7 +211,7 @@ export const BARE_WHITE_BLACK = new RegExp(
 );
 
 export const ARBITRARY_FONT_SIZE =
-  /(?<![\w-])(?:[\w-]+:)*(?:text-\[(?:(?:length|percentage):[^[\]]+|(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|pt|pc|in|cm|mm|q|ch|ex|cap|ic|lh|rlh|svw|svh|lvw|lvh|dvw|dvh|vmin|vmax|vw|vh|vi|vb|cqw|cqh|cqi|cqb|cqmin|cqmax|%)|(?:clamp|calc|min|max)\([^[\]]+\))\]|\[font-size:[^[\]]+\])/gi;
+  /(?<![\w-])(?:[\w-]+:)*(?:text-\[(?:(?:length|percentage):[^[\]]+|[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?:px|rem|em|pt|pc|in|cm|mm|q|ch|ex|cap|ic|lh|rlh|svw|svh|lvw|lvh|dvw|dvh|vmin|vmax|vw|vh|vi|vb|cqw|cqh|cqi|cqb|cqmin|cqmax|%)|(?:xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)|(?:clamp|calc|min|max|round|abs|sign|mod|rem)\([^[\]]+\))\]|\[font-size:[^[\]]+\])/gi;
 
 export const COLOR_LITERAL =
   /(?:(?<![\w&])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![0-9a-fA-F\w-])|(?<![a-zA-Z0-9_$.-])(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color|color-mix|light-dark)\()/gi;
@@ -224,6 +224,9 @@ const CSS_COLOR_DECLARATION = new RegExp(
   "gi",
 );
 
+const CSS_CUSTOM_PROP_DECLARATION =
+  /(?<![\w-])--[a-zA-Z0-9_-]+\s*:\s*((?:\$\{[^}]*\}|[^;}"'`\]\n])+)/g;
+
 const HTML_COLOR_ATTR =
   /(?<![\w-])(?:fill|stroke|bgcolor|color|stop-color|stopColor)\s*=\s*(["'])([^"']+)\1/gi;
 
@@ -232,6 +235,12 @@ const JS_COLOR_OBJECT_PROP =
 
 const JS_COLOR_SHORTHAND_PROP =
   /(?<![\w-$])(?:background|border|borderTop|borderRight|borderBottom|borderLeft|outline|boxShadow|textShadow)["']?\s*:\s*(["'`])([^"'`$]+)\1/g;
+
+const JS_CUSTOM_PROP_ASSIGNMENT =
+  /(["'])--[a-zA-Z0-9_-]+\1\s*:\s*(["'`])((?:\$\{[^}]*\}|[^"'`$])+)\2/g;
+
+const CSS_SET_PROPERTY_CALL =
+  /\bsetProperty\s*\(\s*(["'`])--[a-zA-Z0-9_-]+\1\s*,\s*(["'`])((?:\$\{[^}]*\}|[^"'`$])+)\2/g;
 
 const ARBITRARY_COLOR_UTILITY = new RegExp(
   `(?<![\\w-])(?:[\\w-]+:)*${TW_COLOR_UTILITY_PREFIX}-\\[([^\\[\\]]+)\\]`,
@@ -431,6 +440,11 @@ export function findColorLiteralMatches(line: string): string[] {
       hits.push(m[0].trim());
     }
   }
+  for (const m of line.matchAll(CSS_CUSTOM_PROP_DECLARATION)) {
+    if (containsNamedCssColor(m[1] ?? "")) {
+      hits.push(m[0].trim());
+    }
+  }
   for (const m of line.matchAll(HTML_COLOR_ATTR)) {
     const value = (m[2] ?? "").trim();
     if (
@@ -451,6 +465,16 @@ export function findColorLiteralMatches(line: string): string[] {
   }
   for (const m of line.matchAll(JS_COLOR_SHORTHAND_PROP)) {
     if (containsNamedCssColor(m[2] ?? "")) {
+      hits.push(m[0]);
+    }
+  }
+  for (const m of line.matchAll(JS_CUSTOM_PROP_ASSIGNMENT)) {
+    if (containsNamedCssColor(m[3] ?? "")) {
+      hits.push(m[0]);
+    }
+  }
+  for (const m of line.matchAll(CSS_SET_PROPERTY_CALL)) {
+    if (containsNamedCssColor(m[3] ?? "")) {
       hits.push(m[0]);
     }
   }
