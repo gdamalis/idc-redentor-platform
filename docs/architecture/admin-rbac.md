@@ -361,29 +361,35 @@ result gets its own in-page panel instead.
 The same three-way split holds for a mutating Server Action, just reached one call deeper — see
 "`requireActionPermission` — the Server Action variant" above.
 
-### The `rbac.errors.*` / `users.errors.*` split (P2 fix)
+### The `rbac.errors.*` / `users.errors.*` split (P2 fix, extended by ICR-182)
 
-`(app)/roles/rbac-error-message.ts`'s `rbacErrorMessageKey()` maps the six `ActionFailureReason`s a
-Server Action can still return inline (`last-admin`/`system-role`/`forbidden`/`invalid`/`not-found`/
-`conflict`) to their `rbac.errors.*` message key — deliberately **not** the three session-level
-reasons (`unauthenticated`/`no-account`/`disabled`), which never reach it: `requireActionPermission`
-redirects on those before the action returns at all (see above).
+`(app)/roles/rbac-error-message.ts`'s `rbacErrorMessageKey()` maps the six shared
+`ActionFailureReason`s a Server Action can return inline (`last-admin`/`system-role`/`forbidden`/
+`invalid`/`not-found`/`conflict`) to their `rbac.errors.*` message key — deliberately **not** the
+three session-level reasons (`unauthenticated`/`no-account`/`disabled`), which never reach it
+(`requireActionPermission` redirects on those before the action returns at all), and deliberately
+**not** `"provision-failed"` (which is `/users`-only; see below).
 
-Two of those six keys are context-specific. `rbac.errors.notFound`/`.conflict` read as role-flavored
-copy — "We couldn't find that role. It may have already been deleted." / "A role with that name
-already exists." — which is misleading on `/users`: a concurrently-deleted user also maps to
-`not-found`, and a duplicate pending invite also maps to `conflict`, but neither is a _role_.
+Two of those six shared keys are context-specific. `rbac.errors.notFound`/`.conflict` read as
+role-flavored copy — "We couldn't find that role. It may have already been deleted." / "A role with
+that name already exists." — which is misleading on `/users`: a concurrently-deleted user also maps
+to `not-found`, and a duplicate pending invite also maps to `conflict`, but neither is a _role_.
 `lastAdmin`/`systemRole`/`forbidden`/`invalid` are generic enough to read correctly on either screen,
 so those four stay shared.
 
-The fix keeps **one** key→reason mapping (`RBAC_ERROR_MESSAGE_KEYS`, unchanged) and parameterizes
-only the _namespace_ a caller resolves from: `rbac-error-message.ts` also exports
-`useUsersRbacErrorMessage(state)`, a small hook that resolves `notFound`/`conflict` from the new
-`users.errors.*` catalog entries (`users.errors.notFound`/`.conflict`, both message files) and every
-other reason from the shared `rbac.errors.*` catalog. `users/user-table.tsx` and
-`users/invite-dialog.tsx` call this hook; `roles/role-list.tsx` and `roles/permission-matrix.tsx`
-are untouched — they keep calling `rbacErrorMessageKey()` plus their own `rbac.errors` translator
-directly, since every reason they can surface is one of the four shared, generic ones.
+Additionally, **ICR-182** added `"provision-failed"` to `ActionFailureReason` for server-side
+Firebase reconciliation and password-set link-generation failures during `inviteUserAction`. That
+failure is strictly `/users`-scoped, so it maps to `users.errors.provisionFailed` (in both
+`es-AR.json` and `en-US.json`) without adding a Firebase-only key to the shared `rbac.errors.*`
+catalog.
+
+`rbac-error-message.ts` keeps **one** shared key→reason table (`RBAC_ERROR_MESSAGE_KEYS`, unchanged)
+plus a `/users`-only table (`USERS_ONLY_ERROR_MESSAGE_KEYS`) and exposes
+`useUsersRbacErrorMessage(state)` and `useRbacErrorResolver("roles" | "users")`: under the `"users"`
+scope (`users/user-table.tsx`, `users/invite-dialog.tsx`), `notFound`/`conflict`/`provisionFailed`
+resolve from `users.errors.*` while the four shared reasons resolve from `rbac.errors.*`. Under the
+`"roles"` scope (`roles/role-list.tsx`, `roles/permission-matrix.tsx`), every reason resolves from
+`rbac.errors.*` directly and `"provision-failed"` returns `null`.
 
 ### System-role display naming
 
@@ -467,10 +473,12 @@ these judgment calls:
    invite is still live or has quietly passed its `expiresAt` — rather than being refused. This is the
    fix for a compounding P1 pair a Codex review found on the CP6/CP7 design (below) and is what an
    administrator actually expects from "invite again."
-3. **`createInvite` does not check whether the email already belongs to an active `AdminUser`** — no
-   such lookup exists in `user.service.ts`, adding one is out of scope, and re-inviting an existing
-   user is harmless (`inviteUserAction` has no `retainsAdministrability` check to run here either —
-   inviting can only ever **add** a prospective grantee, never reduce administrability).
+3. **`createInvite` itself does not block re-inviting an email that already belongs to an active
+   `AdminUser`** — re-inviting an existing user is harmless (`inviteUserAction` has no
+   `retainsAdministrability` check to run here either — inviting can only ever **add** a prospective
+   grantee, never reduce administrability), and `reconcileInvitedFirebaseAccount` (ICR-182) uses
+   `findUserByFirebaseUid` + `findUserByEmail` (`user.service.ts`) strictly to protect linked
+   Firebase accounts (active or disabled) from deletion.
 
 **The compounding bug this replaced.** The CP6/CP7 design (insert-then-catch-E11000, documented in the
 first release of this doc) had a known, deliberately-deferred limitation: the partial unique index keys
@@ -543,19 +551,37 @@ now-committed winner, so the retried upsert takes the update branch and correctl
 `rbac.errors.conflict` stay in the message catalogs regardless, since `createRole` still produces
 `conflict` for duplicate role names.
 
-**`inviteUserAction` (`(app)/users/actions.ts`) surfaces delivery failure instead of swallowing it.**
-It now inspects `sendInviteEmail()`'s `boolean` return (and treats a thrown error the same way) and
-reports `{ ok: true, data: { emailSent, refreshed } }` — the action still SUCCEEDS when delivery fails
-(the `Invite` document, committed inside the transaction before the send is even attempted, is the
-source of truth, and a person can be provisioned once told out of band; a Resend outage must not block
-provisioning), but the admin is told. `invite-dialog.tsx` renders three distinct outcomes instead of
-silently closing on any `ok: true`: a fresh invite delivered ("Invitation sent"), a refreshed invite
-re-delivered ("Invitation re-sent"), or a saved-but-undelivered invite (an assertive warning, not a
-quiet success) — and, since a retry now refreshes instead of conflicting, "try again" from that warning
-always works.
+**Server-side Firebase reconciliation ordering, audit, and failure boundary (ICR-182).**
+`inviteUserAction` (`(app)/users/actions.ts`) runs the full invite pipeline in strict order:
 
-This resolves **ICR-185** (the expired-pending-invite follow-up filed against the CP6/CP7 design) — that
-ticket can be closed.
+1. `requireActionPermission("users:manage")` → `inviteCreateSchema.safeParse(...)` → pre-transaction
+   `listRoles()` check. Unauthorized, invalid, or nonexistent-role requests exit here with **zero**
+   Firebase Admin SDK calls.
+2. `reconcileInvitedFirebaseAccount({ email, locale })` (`src/lib/auth/invite-firebase.ts`) runs
+   **outside** `withAdminTransaction` — never inside Mongo's retryable transaction callback — so an
+   `insert-race` transaction retry never repeats Firebase work. If reconciliation or
+   `generatePasswordResetLink` fails, `inviteUserAction` logs the internal reason and returns
+   `{ ok: false, reason: "provision-failed" }` with **zero** Mongo `Invite` writes, zero `rbacAudit`
+   entries, and zero emails sent.
+3. Inside `withAdminTransaction` (retried once on `insert-race`), `attemptInviteTransaction` still
+   re-verifies role existence against the transaction snapshot (`listRoles(session)`), upserts the
+   `Invite` via `createInvite`, and writes a single atomic `user.invite` `rbacAudit` record whose
+   `after` payload records `{ email, roleIds, firebaseAction }` (`"created" | "reused" |
+"recreated"`).
+4. After commit (outside the transaction), `inviteUserAction` passes the generated password-set
+   `inviteUrl` to `sendInviteEmail` and reports `{ ok: true, data: { emailSent, refreshed } }`.
+
+**`InviteDialog` (`invite-dialog.tsx`) distinguishes Firebase reconciliation failure from Resend
+delivery failure.** A `{ ok: false, reason: "provision-failed" }` result raises a destructive toast
+(`users.errors.provisionFailed`) via `useRbacErrorResolver("users")` while keeping the dialog open
+for retry — nothing was persisted to Mongo. By contrast, when the transaction committed and only
+Resend delivery failed (`{ ok: true, data: { emailSent: false, refreshed } }`), the invite is
+already saved in Mongo (the source of truth; a person can be provisioned out of band) and the dialog
+surfaces the distinct `users.invite.deliveryFailed` destructive toast — and since a retry refreshes
+the pending invite and reuses the verified Firebase account, retrying always works.
+
+This resolves **ICR-185** (the expired-pending-invite follow-up filed against the CP6/CP7 design) —
+that ticket can be closed.
 
 ## Known limitations
 

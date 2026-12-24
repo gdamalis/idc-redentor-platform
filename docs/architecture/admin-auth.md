@@ -233,11 +233,37 @@ cleanup was removed** after an expert review, deliberately, and must not be re-a
    leaving the credential in place creates no path to inherit an invite that wasn't earned.
 
 **The one legitimate concern the cleanup was trying to address — a pre-existing Firebase account
-for an address that's about to be invited — belongs to invite CREATION, not sign-in.** A later
-ticket must handle it server-side, at the point an admin creates an `Invite`: look the email up
-with the Admin SDK (`getUserByEmail`) and either reuse the existing credential (set
-`emailVerified`, send a password-set link) or deliberately delete-and-recreate it — never as a side
-effect of a refused sign-in. See `tasks/specs/ICR-127-admin-firebase-auth.md` § 11 Open Questions.
+for an address that's about to be invited — is handled server-side at invite CREATION, never at
+sign-in (ICR-182).** `src/lib/auth/invite-firebase.ts`'s `reconcileInvitedFirebaseAccount` runs
+inside `inviteUserAction` (`(app)/users/actions.ts`) after permission, Zod, and pre-transaction
+role-existence checks, and strictly **before** `withAdminTransaction`:
+
+1. **No Firebase account (`auth/user-not-found`)** → `createUser({ email, emailVerified: true })`
+   (satisfying `resolveOrProvision`'s `decoded.email_verified === true` gate by construction) →
+   `action: "created"`.
+2. **Existing verified account (`emailVerified === true`)** (e.g. a prior refused Google sign-in or
+   a refreshed pending invite) → reuse without calling `deleteUser` → `action: "reused"`.
+3. **Existing unverified account (`emailVerified === false`) linked to a Mongo `AdminUser`**
+   (checked across both `findUserByFirebaseUid(uid)` and `findUserByEmail(email)`, covering both
+   `active` and `disabled` accounts so a disabled user's `firebaseUid` join key is never broken) →
+   reuse without calling `deleteUser` → `action: "reused"`. Any Mongo lookup failure fails closed
+   (`lookup-failed`) and never falls through to `deleteUser`.
+4. **Existing unverified orphan (`emailVerified === false` and no linked Mongo `AdminUser`)** →
+   explicitly `deleteUser(uid)` followed by `createUser({ email, emailVerified: true })` →
+   `action: "recreated"`, never blindly verifying an untrusted self-registered account whose
+   password an attacker may hold.
+5. **Concurrent `createUser` race (`auth/email-already-exists`)** → re-read `getUserByEmail(email)`
+   once: reuse if verified or Mongo-linked, otherwise return `{ ok: false, reason:
+"provision-failed" }` without entering an unbounded delete/create loop.
+
+Every reconciled account then calls `generatePasswordResetLink(email, { url:
+"${NEXT_PUBLIC_ADMIN_BASE_URL}/${locale}/login" })` (trailing slashes stripped from the base URL),
+so the invite email carries a working password-set link. `getAdminAuth()` is invoked lazily inside
+`reconcileInvitedFirebaseAccount` (never at import time) so offline builds with blank `FIREBASE_*`
+env vars remain unaffected. Any Firebase reconciliation or link-generation failure fails closed
+(`{ ok: false, reason: "provision-failed" }` from `inviteUserAction`) with zero Mongo `Invite`
+writes, zero audit records, and zero emails sent. `login-form.tsx` remains untouched with zero
+client-side `deleteUser` calls.
 
 **`disabled` and `provisioning-conflict` were never destructive either way.** A `disabled` user's
 account is a real, provisioned `AdminUser` an admin deliberately disabled (e.g. offboarding) — its
@@ -310,7 +336,12 @@ build `{ subject, html, text }` from `getTranslations({ locale, namespace: "auth
 rendering in **both** `es-AR` and `en-US`.
 
 - **Invite email** locale is **`invite.locale`** (not the sender's UI locale) — an English-first
-  invitee gets an English email that links to `/en-US/login`.
+  invitee gets an English email whose `inviteUrl` is a Firebase password-set link generated via
+  `getAdminAuth().generatePasswordResetLink(...)` (inside `reconcileInvitedFirebaseAccount`,
+  ICR-182) with `actionCodeSettings.url` pointing back at
+  `${NEXT_PUBLIC_ADMIN_BASE_URL}/{locale}/login`. Firebase's own email is never triggered, and if
+  link generation fails (or `NEXT_PUBLIC_ADMIN_BASE_URL` is blank), `inviteUserAction` fails closed
+  with `provision-failed` rather than falling back to a bare `/{locale}/login` URL.
 - **Password-reset email** locale is the requester's current UI locale (the person on
   `/reset-password` right now).
 - The reset link itself comes from `getAdminAuth().generatePasswordResetLink(...)`
@@ -331,6 +362,9 @@ Every auth outcome in this flow is a return value:
 
 - `SessionResult` (`src/service/types.ts`) — the discriminated union threaded through
   `resolveOrProvision`, `getCurrentUser`, and the session route.
+- `ReconcileInvitedFirebaseResult` (`src/lib/auth/invite-firebase.ts`) — the discriminated union
+  returned by server-side invite reconciliation (`created` / `reused` / `recreated` vs.
+  `lookup-failed` / `provision-failed` / `link-generation-failed`).
 - `verifySession(cookie, checkRevoked)` returns `DecodedIdToken | null` — never throws past its own
   try/catch.
 - `requestPasswordReset` / `setPreferredLocale` return `{ ok: boolean }` (or `{ ok: true }` always,
