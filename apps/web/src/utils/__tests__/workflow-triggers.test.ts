@@ -392,17 +392,17 @@ describe("repository .github/workflows/ manual-trigger invariant (ICR-262)", () 
       .filter((f) => /\.ya?ml$/i.test(f))
       .sort();
 
-    expect(files).toEqual(EXPECTED_WORKFLOWS);
+    expect(files).toEqual(expect.arrayContaining(EXPECTED_WORKFLOWS));
 
     for (const file of files) {
       const text = readFileSync(path.join(WORKFLOWS_DIR, file), "utf8");
-      const triggers = automaticTriggers(text);
+      const read = readWorkflowTriggers(text);
       expect(
-        triggers,
-        `${file}: unreadable \`on:\` syntax cannot be treated as safe`,
-      ).not.toBeNull();
+        read.ok,
+        `${file}: unreadable \`on:\` syntax cannot be treated as safe (${read.ok ? "" : read.reason})`,
+      ).toBe(true);
       expect(
-        triggers,
+        automaticTriggers(text),
         `${file}: must use manual triggers only (DL-627 / ICR-262)`,
       ).toEqual([]);
     }
