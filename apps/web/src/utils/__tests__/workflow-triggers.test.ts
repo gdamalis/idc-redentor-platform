@@ -386,6 +386,18 @@ describe("workflow-triggers parser (DL-627 / ICR-262)", () => {
   });
 });
 
+function assertManualOnlyWorkflow(file: string, text: string): void {
+  const read = readWorkflowTriggers(text);
+  expect(
+    read.ok,
+    `${file}: unreadable \`on:\` syntax cannot be treated as safe (${read.ok ? "" : read.reason})`,
+  ).toBe(true);
+  expect(
+    automaticTriggers(text),
+    `${file}: must use manual triggers only (DL-627 / ICR-262)`,
+  ).toEqual([]);
+}
+
 describe("repository .github/workflows/ manual-trigger invariant (ICR-262)", () => {
   it("contains all expected workflows and none starts on its own", () => {
     const files = readdirSync(WORKFLOWS_DIR)
@@ -396,24 +408,74 @@ describe("repository .github/workflows/ manual-trigger invariant (ICR-262)", () 
 
     for (const file of files) {
       const text = readFileSync(path.join(WORKFLOWS_DIR, file), "utf8");
-      const read = readWorkflowTriggers(text);
-      expect(
-        read.ok,
-        `${file}: unreadable \`on:\` syntax cannot be treated as safe (${read.ok ? "" : read.reason})`,
-      ).toBe(true);
-      expect(
-        automaticTriggers(text),
-        `${file}: must use manual triggers only (DL-627 / ICR-262)`,
-      ).toEqual([]);
+      assertManualOnlyWorkflow(file, text);
     }
   });
 
-  it("catches an automatic `pull_request` trigger injected into a copy of pr.yml", () => {
-    const text = readFileSync(path.join(WORKFLOWS_DIR, "pr.yml"), "utf8");
-    expect(automaticTriggers(text)).toEqual([]);
+  it("rejects an automatic trigger mutated into scalar or block-form manual workflow fixtures", () => {
+    const scalarFixture = [
+      "name: Manual Scalar Workflow",
+      "",
+      "on: workflow_dispatch",
+      "",
+      "jobs:",
+      "  check:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: echo ok",
+      "",
+    ].join("\n");
 
-    const mutated = text.replace(/^on:\n/m, "on:\n  pull_request:\n");
-    expect(mutated).not.toBe(text);
-    expect(automaticTriggers(mutated)).toEqual(["pull_request"]);
+    const blockFixture = [
+      "name: Manual Block Workflow",
+      "",
+      "on:",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      pr_number:",
+      '        description: "Optional PR number"',
+      "        required: false",
+      '        default: ""',
+      "        type: string",
+      "",
+      "jobs:",
+      "  check:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: echo ok",
+      "",
+    ].join("\n");
+
+    assertManualOnlyWorkflow("scalar-fixture.yml", scalarFixture);
+    assertManualOnlyWorkflow("block-fixture.yml", blockFixture);
+
+    const mutatedScalar = scalarFixture.replace(
+      /^on: workflow_dispatch$/m,
+      "on: [workflow_dispatch, pull_request]",
+    );
+    expect(mutatedScalar).not.toBe(scalarFixture);
+    expect(automaticTriggers(mutatedScalar)).toEqual(["pull_request"]);
+    expect(() =>
+      assertManualOnlyWorkflow("scalar-fixture.yml", mutatedScalar),
+    ).toThrow(/must use manual triggers only/);
+
+    const mutatedBlock = blockFixture.replace(
+      /^on:\n/m,
+      "on:\n  pull_request:\n",
+    );
+    expect(mutatedBlock).not.toBe(blockFixture);
+    expect(automaticTriggers(mutatedBlock)).toEqual(["pull_request"]);
+    expect(() =>
+      assertManualOnlyWorkflow("block-fixture.yml", mutatedBlock),
+    ).toThrow(/must use manual triggers only/);
+
+    const mutatedUnreadable = scalarFixture.replace(
+      /^on: workflow_dispatch$/m,
+      "on: { pull_request: {} }",
+    );
+    expect(mutatedUnreadable).not.toBe(scalarFixture);
+    expect(() =>
+      assertManualOnlyWorkflow("scalar-fixture.yml", mutatedUnreadable),
+    ).toThrow(/unreadable `on:` syntax/);
   });
 });
