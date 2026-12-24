@@ -25,6 +25,9 @@ overrides:
   lodash-es: ^4.18.1
   '@manypkg/get-packages>read-yaml-file': ^2.1.0
   jwks-rsa>jose: ^5.10.0
+  '@playwright/test': 1.61.0
+  playwright: 1.61.0
+  playwright-core: 1.61.0
 
 importers:
 
@@ -122,7 +125,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
       '@playwright/test':
-        specifier: ^1.61.0
+        specifier: 1.61.0
         version: 1.61.0
       '@tailwindcss/postcss':
         specifier: ^4.1.16
@@ -483,7 +486,7 @@ packages:
     resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
-      playwright-core: '>= 1.0.0'
+      playwright-core: 1.61.0
 
   '@babel/code-frame@7.29.20':
     resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
@@ -5498,7 +5501,7 @@ packages:
     hasBin: true
     peerDependencies:
       '@opentelemetry/api': ^1.1.0
-      '@playwright/test': ^1.51.1
+      '@playwright/test': 1.61.0
       babel-plugin-react-compiler: '*'
       react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
       react-dom: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0

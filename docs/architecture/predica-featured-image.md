@@ -43,7 +43,7 @@ Baked into `composeImageBrief()` (and asserted by tests):
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `apps/web/src/utils/predica/featuredCard.ts`         | Pure, Vitest-tested helpers (`composeImageBrief`, `buildFeaturedCardHtml`, `deriveScripture`, `titleFontSize`) |
 | `.claude/scripts/predica/build-predica-featured.mjs` | Runtime generator + Gemini REST call + Playwright screenshot + graceful fallback                               |
-| `yoke.config.json` → `predica.featured`           | Script path, provider/model, `apiKeyEnv`, dimensions                                                           |
+| `yoke.config.json` → `predica.featured`              | Script path, provider/model, `apiKeyEnv`, dimensions                                                           |
 
 ## CLI
 
@@ -74,3 +74,37 @@ node .claude/scripts/predica/build-predica-featured.mjs <sermon.json> [options]
 
 Same Chromium dependency as the PDF generator: `@playwright/test` is pinned as a root `devDependency` (`ICR-145`).
 Provision the browser from the repo root with `pnpm exec playwright install chromium`.
+
+### Workspace Playwright version lockstep (`ICR-162`)
+
+`@playwright/test`, `playwright`, and `playwright-core` must resolve to a **single exact version** across the entire
+workspace (root `package.json`, `apps/web/package.json`, and `apps/admin/package.json`):
+
+- **One Chromium revision:** `pnpm exec playwright install chromium` runs from the repo root and provisions the
+  browser revision for root's `@playwright/test`; any drifted app copy would look for a different Chromium build.
+- **Matching Docker image tag:** `apps/web/scripts/design-system-check.mjs` derives the
+  `mcr.microsoft.com/playwright:v<version>-noble` image tag from root `package.json`, which must match `@idcr/web`'s
+  resolved `@playwright/test`.
+- **Single `playwright-core` store entry:** duplicate `playwright-core@*` entries in `pnpm-lock.yaml` risk breaking
+  `apps/admin`'s `outputFileTracingIncludes` glob (`verify:trace`) and splitting `@axe-core/playwright`'s
+  `playwright-core` peer dependency.
+
+**Enforcement:**
+
+- Root `package.json` locks `@playwright/test`, `playwright`, and `playwright-core` via `pnpm.overrides` using
+  `"$@playwright/test"`, keeping root `devDependencies["@playwright/test"]` as the single version literal while
+  constraining all workspace packages and transitive dependencies.
+- Every workspace manifest declaring `@playwright/test`, `playwright`, or `playwright-core` uses an exact `X.Y.Z` pin
+  (no `^`/`~` ranges).
+- `apps/web/src/utils/__tests__/playwright-version.test.ts` (executed in `pnpm test:local`, with root/workspace
+  `package.json` files and `pnpm-lock.yaml` declared in `turbo.json` `tasks.test.inputs`) verifies manifest pins,
+  `pnpm.overrides`, single-version `pnpm-lock.yaml` resolution, and installed `node_modules`.
+
+**Bumping Playwright safely:**
+
+1. Update the exact `X.Y.Z` pin together in root `package.json` (`@playwright/test`), `apps/web/package.json`
+   (`@playwright/test`), and `apps/admin/package.json` (`@playwright/test` and `playwright-core`).
+2. Run `pnpm install` from the repo root (keeping one Playwright version in `pnpm-lock.yaml`), then
+   `pnpm exec playwright install chromium`.
+3. Run `pnpm test:local` and `pnpm build:local` (if the newer Chromium changes rendering, regenerate the design-system
+   catalog baselines inside the updated Docker image with `pnpm design-system:update`).
