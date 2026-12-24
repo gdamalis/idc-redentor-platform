@@ -25,6 +25,7 @@ import {
 import {
   backfillLegacyLikeTimestamps,
   pruneExpiredLikeVisitors,
+  VISITOR_RETENTION_MS,
 } from "../src/service/retention/likes-retention";
 
 const COMMANDS = [
@@ -295,12 +296,23 @@ async function prove(db: Db, flags: Flags, deps: CliDeps): Promise<number> {
   const probeEmail = `retention-probe+${runId}@example.invalid`;
   const contact = db.collection("contact");
   const likes = db.collection("likes");
-  const [oldVisitor, freshVisitor, legacyOldVisitor, legacyFreshVisitor] = [
+  const [
+    oldVisitor,
+    freshVisitor,
+    legacyOldVisitor,
+    legacyFreshVisitor,
+    orphanId,
+    keptVisitor,
+  ] = [
+    randomUUID(),
+    randomUUID(),
     randomUUID(),
     randomUUID(),
     randomUUID(),
     randomUUID(),
   ];
+  const cutoff = new Date(now.getTime() - VISITOR_RETENTION_MS);
+  const probeSlugRegex = `^${slugPrefix.replace(/\*/g, "\\*")}`;
   const countOf = async (suffix: string) =>
     (await likes.findOne({ slug: `${slugPrefix}${suffix}` }))?.count;
 
@@ -347,8 +359,24 @@ async function prove(db: Db, flags: Flags, deps: CliDeps): Promise<number> {
         updatedAt: new Date(now.getTime() - 10 * DAY),
         visitors: [legacyFreshVisitor],
       },
+      {
+        slug: `${slugPrefix}d`,
+        count: 4,
+        updatedAt: now,
+        visitors: [keptVisitor],
+        visitorLikedAt: [
+          { id: orphanId, at: new Date(now.getTime() - 400 * DAY) },
+          { id: keptVisitor, at: new Date(now.getTime() - 400 * DAY) },
+          { id: keptVisitor, at: new Date(now.getTime() - DAY) },
+        ],
+      },
     ]);
-    const before = [await countOf("a"), await countOf("b"), await countOf("c")];
+    const before = [
+      await countOf("a"),
+      await countOf("b"),
+      await countOf("c"),
+      await countOf("d"),
+    ];
 
     const prune1 = await pruneExpiredLikeVisitors(db, {
       now,
@@ -360,6 +388,21 @@ async function prove(db: Db, flags: Flags, deps: CliDeps): Promise<number> {
       "prune: stale id removed, legacy ids kept before backfill",
       prune1.visitorsRemoved === 1 && docB?.visitors?.length === 1,
       `removed ${prune1.visitorsRemoved}`,
+    );
+    const docD = await likes.findOne({ slug: `${slugPrefix}d` });
+    const docDEntries = Array.isArray(docD?.visitorLikedAt)
+      ? docD.visitorLikedAt
+      : [];
+    record(
+      "prune: orphaned and superseded old timestamps removed, kept visitor and count unchanged",
+      docD?.count === 4 &&
+        docD?.visitors?.length === 1 &&
+        docD.visitors[0] === keptVisitor &&
+        docDEntries.length === 1 &&
+        docDEntries[0]?.id === keptVisitor &&
+        docDEntries[0]?.at instanceof Date &&
+        docDEntries[0].at >= cutoff,
+      `visitors ${docD?.visitors?.length ?? 0}, entries ${docDEntries.length}, count ${docD?.count ?? "missing"}`,
     );
 
     const backfill1 = await backfillLegacyLikeTimestamps(db, {
@@ -395,8 +438,22 @@ async function prove(db: Db, flags: Flags, deps: CliDeps): Promise<number> {
         docC?.visitors?.[0] === legacyFreshVisitor,
       `removed ${prune2.visitorsRemoved}`,
     );
+    const staleLeft = await likes.countDocuments({
+      slug: { $regex: probeSlugRegex },
+      "visitorLikedAt.at": { $lt: cutoff },
+    });
+    record(
+      "prune: no probe document keeps an entry older than the cutoff",
+      staleLeft === 0,
+      `stale docs remaining ${staleLeft}`,
+    );
 
-    const after = [await countOf("a"), await countOf("b"), await countOf("c")];
+    const after = [
+      await countOf("a"),
+      await countOf("b"),
+      await countOf("c"),
+      await countOf("d"),
+    ];
     record(
       "counts unchanged by backfill and prune",
       JSON.stringify(before) === JSON.stringify(after),
@@ -442,7 +499,7 @@ async function prove(db: Db, flags: Flags, deps: CliDeps): Promise<number> {
   } finally {
     const leftoverContacts = await contact.deleteMany({ email: probeEmail });
     const leftoverLikes = await likes.deleteMany({
-      slug: { $regex: `^${slugPrefix.replace(/\*/g, "\\*")}` },
+      slug: { $regex: probeSlugRegex },
     });
     record(
       "probes cleaned up",

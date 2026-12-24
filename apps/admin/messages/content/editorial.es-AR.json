@@ -78,6 +78,7 @@
   "errors": {
     "invalidCategory": "Elegí una categoría válida (Eventos, Crecimiento Espiritual o Comunidad) o dejala vacía.",
     "reservedRouteSlug": "Esa dirección está reservada para una página del sitio. Elegí otra.",
+    "unfilledMonthPlaceholder": "Este texto todavía tiene un marcador de mes sin completar. Reemplazá \"[MES Y AÑO DE ESTE CAMBIO]\" (español) y \"[MONTH AND YEAR OF THIS CHANGE]\" (inglés) por el mes y el año del cambio, por ejemplo \"enero de 2027\" / \"January 2027\", antes de publicar.",
     "protectedMissingEnName": "Falta el nombre en inglés (obligatorio para contenido protegido).",
     "protectedMissingEnSlug": "Falta la dirección en inglés (obligatoria para contenido protegido).",
     "protectedMissingEnBody": "Falta el contenido en inglés (obligatorio para contenido protegido).",

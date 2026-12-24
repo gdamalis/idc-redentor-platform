@@ -78,6 +78,7 @@
   "errors": {
     "invalidCategory": "Choose a valid category (Events, Spiritual Growth, or Community) or leave it blank.",
     "reservedRouteSlug": "That address is reserved for a site page. Choose a different one.",
+    "unfilledMonthPlaceholder": "This text still has an unfilled month placeholder. Replace \"[MES Y AÑO DE ESTE CAMBIO]\" (Spanish) and \"[MONTH AND YEAR OF THIS CHANGE]\" (English) with the month and year of the change, for example \"enero de 2027\" / \"January 2027\", before publishing.",
     "protectedMissingEnName": "The English name is missing (required for protected content).",
     "protectedMissingEnSlug": "The English address is missing (required for protected content).",
     "protectedMissingEnBody": "The English content is missing (required for protected content).",

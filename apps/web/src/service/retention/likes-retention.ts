@@ -77,8 +77,10 @@ export function legacyVisitorEntries(
 }
 
 /**
- * Removes expired visitor ids and their entries. The only update operator is `$pull`: `count`
- * and `updatedAt` are never written.
+ * Removes expired visitor ids and every `visitorLikedAt` entry older than the cutoff — including
+ * orphaned entries (id no longer in `visitors`) and superseded entries (id also has a fresher
+ * entry). The only update operator is `$pull`: `visitors` is included only when at least one
+ * visitor id expired, and `count` and `updatedAt` are never written.
  */
 export async function pruneExpiredLikeVisitors(
   db: Db,
@@ -96,19 +98,23 @@ export async function pruneExpiredLikeVisitors(
   let docsModified = 0;
   let visitorsRemoved = 0;
   for (const doc of docs) {
+    const hasStaleEntry = (doc.visitorLikedAt ?? []).some(
+      (entry) => entry.at < cutoff,
+    );
+    if (!hasStaleEntry) continue;
     const ids = expiredVisitorIds(doc, cutoff);
-    if (ids.length === 0) continue;
     visitorsRemoved += ids.length;
     if (!apply) continue;
-    await collection.updateOne(
-      { _id: doc._id },
-      {
-        $pull: {
-          visitors: { $in: ids },
-          visitorLikedAt: { at: { $lt: cutoff } },
-        },
-      },
-    );
+    const pull: {
+      visitorLikedAt: { at: { $lt: Date } };
+      visitors?: { $in: string[] };
+    } = {
+      visitorLikedAt: { at: { $lt: cutoff } },
+    };
+    if (ids.length > 0) {
+      pull.visitors = { $in: ids };
+    }
+    await collection.updateOne({ _id: doc._id }, { $pull: pull });
     docsModified += 1;
   }
   return { docsScanned: docs.length, docsModified, visitorsRemoved };
@@ -117,6 +123,9 @@ export async function pruneExpiredLikeVisitors(
 /**
  * Gives every legacy visitor an entry. Idempotent: the write is guarded by
  * `"visitorLikedAt.id": { $nin: ids }`, so a second run (or a concurrent like) adds nothing twice.
+ * When `apply` is true, `docsUpdated` and `entriesAdded` count only documents whose guarded write
+ * actually modified the document (`modifiedCount > 0`); a dry run reports `docsUpdated: 0` and
+ * the entries that would be added.
  */
 export async function backfillLegacyLikeTimestamps(
   db: Db,
@@ -132,13 +141,18 @@ export async function backfillLegacyLikeTimestamps(
   for (const doc of docs) {
     const entries = legacyVisitorEntries(doc, now);
     if (entries.length === 0) continue;
-    entriesAdded += entries.length;
-    if (!apply) continue;
-    await collection.updateOne(
+    if (!apply) {
+      entriesAdded += entries.length;
+      continue;
+    }
+    const result = await collection.updateOne(
       { _id: doc._id, "visitorLikedAt.id": { $nin: entries.map((e) => e.id) } },
       { $push: { visitorLikedAt: { $each: entries } } },
     );
-    docsUpdated += 1;
+    if (result.modifiedCount > 0) {
+      docsUpdated += 1;
+      entriesAdded += entries.length;
+    }
   }
   return { docsScanned: docs.length, docsUpdated, entriesAdded };
 }

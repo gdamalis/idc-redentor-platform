@@ -274,4 +274,43 @@ describe("TopicEditor", () => {
       screen.queryByText(/Falta la dirección en inglés/),
     ).not.toBeInTheDocument();
   });
+
+  it("shows a clear message when publish is refused for an unfilled month placeholder (ICR-246)", async () => {
+    const user = userEvent.setup();
+    const changedDoc: SerializedContentDoc<TopicFields> = {
+      ...PRIVACY_DOC,
+      revision: 3,
+    };
+
+    mockPrepareTopicPublishAction.mockResolvedValueOnce({
+      ok: false,
+      reason: "invalid",
+      fieldErrors: { "body.es-AR": ["unfilled-month-placeholder"] },
+    });
+
+    renderWithIntl(
+      <TopicEditor
+        docId={changedDoc._id}
+        initialDoc={changedDoc}
+        initialStatus="changed"
+        initialValues={changedDoc.draft}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
+        isTrialMode={false}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Publicar cambios" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(
+          'Este texto todavía tiene un marcador de mes sin completar. Reemplazá "[MES Y AÑO DE ESTE CAMBIO]" (español) y "[MONTH AND YEAR OF THIS CHANGE]" (inglés) por el mes y el año del cambio, por ejemplo "enero de 2027" / "January 2027", antes de publicar.',
+        ).length,
+      ).toBeGreaterThan(0);
+    });
+  });
 });

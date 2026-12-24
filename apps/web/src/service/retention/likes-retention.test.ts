@@ -16,9 +16,18 @@ const now = new Date("2026-12-10T12:00:00Z");
 const ago = (days: number) => new Date(now.getTime() - days * DAY);
 const cutoff = new Date(now.getTime() - VISITOR_RETENTION_MS);
 
-function fakeDb(docs: unknown[]) {
+function fakeDb(
+  docs: unknown[],
+  modifiedCount: number | readonly number[] = 1,
+) {
+  let callIndex = 0;
   const find = vi.fn(() => ({ toArray: async () => docs }));
-  const updateOne = vi.fn(async () => ({ modifiedCount: 1 }));
+  const updateOne = vi.fn(async () => {
+    const count = Array.isArray(modifiedCount)
+      ? (modifiedCount[callIndex++] ?? 1)
+      : modifiedCount;
+    return { modifiedCount: count };
+  });
   const collection = vi.fn(() => ({ find, updateOne }));
   return { db: { collection } as unknown as Db, find, updateOne, collection };
 }
@@ -156,6 +165,115 @@ describe("pruneExpiredLikeVisitors", () => {
     expect(updateOne).not.toHaveBeenCalled();
     expect(result.visitorsRemoved).toBe(0);
   });
+
+  it("removes orphaned old timestamps with a single $pull and no visitors key", async () => {
+    const orphanDoc = {
+      _id: "d-orphan",
+      visitors: ["a"],
+      visitorLikedAt: [
+        { id: "a", at: ago(1) },
+        { id: "zzz", at: ago(500) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([orphanDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    const [filter, update] = updateOne.mock.calls[0] as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(filter).toEqual({ _id: "d-orphan" });
+    expect(Object.keys(update)).toEqual(["$pull"]);
+    expect(update.$pull).toEqual({
+      visitorLikedAt: { at: { $lt: cutoff } },
+    });
+    expect("visitors" in (update.$pull as Record<string, unknown>)).toBe(false);
+    expect(JSON.stringify(update)).not.toMatch(/count|updatedAt|\$inc|\$set/);
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 1,
+      visitorsRemoved: 0,
+    });
+  });
+
+  it("removes superseded old timestamps with a single $pull and no visitors key", async () => {
+    const supersededDoc = {
+      _id: "d-superseded",
+      visitors: ["a"],
+      visitorLikedAt: [
+        { id: "a", at: ago(400) },
+        { id: "a", at: ago(2) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([supersededDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    const [filter, update] = updateOne.mock.calls[0] as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(filter).toEqual({ _id: "d-superseded" });
+    expect(Object.keys(update)).toEqual(["$pull"]);
+    expect(update.$pull).toEqual({
+      visitorLikedAt: { at: { $lt: cutoff } },
+    });
+    expect("visitors" in (update.$pull as Record<string, unknown>)).toBe(false);
+    expect(JSON.stringify(update)).not.toMatch(/count|updatedAt|\$inc|\$set/);
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 1,
+      visitorsRemoved: 0,
+    });
+  });
+
+  it("pulls only expired visitor ids alongside old timestamps in a mixed document", async () => {
+    const mixedDoc = {
+      _id: "d-mixed",
+      visitors: ["expired", "fresh"],
+      visitorLikedAt: [
+        { id: "expired", at: ago(400) },
+        { id: "fresh", at: ago(2) },
+        { id: "orphan", at: ago(500) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([mixedDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    const [filter, update] = updateOne.mock.calls[0] as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(filter).toEqual({ _id: "d-mixed" });
+    expect(Object.keys(update)).toEqual(["$pull"]);
+    expect(update.$pull).toEqual({
+      visitors: { $in: ["expired"] },
+      visitorLikedAt: { at: { $lt: cutoff } },
+    });
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 1,
+      visitorsRemoved: 1,
+    });
+  });
+
+  it("writes nothing in a dry run for an orphan-only document", async () => {
+    const orphanDoc = {
+      _id: "d-orphan-dry",
+      visitors: ["a"],
+      visitorLikedAt: [
+        { id: "a", at: ago(1) },
+        { id: "zzz", at: ago(500) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([orphanDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: false });
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 0,
+      visitorsRemoved: 0,
+    });
+  });
 });
 
 describe("legacyVisitorEntries", () => {
@@ -241,5 +359,18 @@ describe("backfillLegacyLikeTimestamps", () => {
     });
     expect(updateOne).not.toHaveBeenCalled();
     expect(result).toEqual({ docsScanned: 1, docsUpdated: 0, entriesAdded: 2 });
+  });
+  it("counts nothing when a guarded write is skipped (modifiedCount === 0)", async () => {
+    const { db, updateOne } = fakeDb([legacy], 0);
+    const result = await backfillLegacyLikeTimestamps(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ docsScanned: 1, docsUpdated: 0, entriesAdded: 0 });
+  });
+  it("counts only modified documents and their entries across a mixed batch", async () => {
+    const second = { _id: "d2", visitors: ["c"], updatedAt: ago(15) };
+    const { db, updateOne } = fakeDb([legacy, second], [1, 0]);
+    const result = await backfillLegacyLikeTimestamps(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ docsScanned: 2, docsUpdated: 1, entriesAdded: 2 });
   });
 });

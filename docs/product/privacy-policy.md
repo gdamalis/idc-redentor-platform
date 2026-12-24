@@ -18,9 +18,14 @@
    require both locales before publishing.
 4. **Set the effective date** in both locales to the publication date (Buenos Aires local date).
    **ICR-139 only:** replace every `[MES Y AÑO DE ESTE CAMBIO]` (es-AR, §§1, 4, 6, 7) and `[MONTH AND YEAR OF THIS CHANGE]`
-   (en-US, same sections) with the month the production likes backfill ran (release step 3 in
-   `tasks/specs/ICR-139-define-retention-a-deletion-path.md`), for example `enero de 2027` /
-   `January 2027`. Then update this file to match in a follow-up commit. No bracket may be published.
+   (en-US, same sections) with the month determined from the Buenos Aires date of the last
+   `backfill-likes --production --apply` run that added entries (release step 3 in
+   `tasks/specs/ICR-139-define-retention-a-deletion-path.md`). **Month-end rule (ICR-246):** if that
+   run fell on one of the **last two days** of its month, write the **next** month and year (for
+   example, a 31 January 2027 run → `febrero de 2027` / `February 2027`); otherwise use that run's
+   month (for example `enero de 2027` / `January 2027`). The admin panel now refuses to publish any
+   topic while either placeholder remains. Then update this file to match in a follow-up commit. No
+   bracket may be published.
 5. **Preview** both `/es-AR/privacidad` and `/en-US/privacy` via the admin Preview button and confirm
    headings, bold emphasis, and links render cleanly (no literal markdown characters).
 6. **Publish** using an account holding the `content:publish-protected` permission (anyone without it can
