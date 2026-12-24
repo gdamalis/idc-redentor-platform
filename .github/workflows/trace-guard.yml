@@ -1,24 +1,12 @@
 name: trace-guard
 
-# Extracted from pr.yml so it can be path-scoped. It runs a full production build of
-# @idcr/admin and verifies @vercel/nft traces Playwright/Chromium assets into the
-# scheduled sermon-PDF worker function (`/api/content/pdf-worker`, moved from @idcr/web
-# in ICR-205).
+# Runs a full production build of @idcr/admin and verifies @vercel/nft traces
+# Playwright/Chromium assets into the scheduled sermon-PDF worker function
+# (`/api/content/pdf-worker`, moved from @idcr/web in ICR-205).
 #
-# Scope = anything that can change what @vercel/nft traces into the sermon-PDF cron
-# function: the admin app itself (incl. next.config.ts and the route), workspace
-# packages, and the dependency graph (playwright-core's version decides where
-# browsers.json lives).
-on:
-  pull_request:
-    paths:
-      - "apps/admin/**"
-      - "packages/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "turbo.json"
-      - ".github/workflows/trace-guard.yml"
+# Manual-only (`workflow_dispatch`, ICR-262 / Yoke Spec DL-627): `pnpm build:local`
+# runs this build and trace check locally as the merge record (docs/architecture/local-checks.md).
+on: workflow_dispatch
 
 permissions:
   contents: read

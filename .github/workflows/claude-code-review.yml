@@ -1,15 +1,15 @@
 name: Claude Code Review
 
 on:
-  pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to review"
+        required: true
+        type: string
 
 jobs:
   claude-review:
-    # The review command declines to review drafts, so running on one can only produce a green
-    # check that reviewed nothing. A skipped job is the honest signal. See AOS-13.
-    if: github.event.pull_request.draft == false
-
     runs-on: ubuntu-latest
     permissions:
       # `contents: read` also covers the guard step, which reads its own script back out of the
@@ -22,19 +22,79 @@ jobs:
       id-token: write
 
     steps:
+      - name: Resolve PR metadata
+        id: pr-meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            printf '::error::Invalid pr_number input (expected digits only): %s\n' "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if ! pr_json="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")"; then
+            printf '::error::Could not load pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          head_repo_id="$(jq -r '.head.repo.id // empty' <<< "$pr_json")"
+          base_repo_id="$(jq -r '.base.repo.id // empty' <<< "$pr_json")"
+          state="$(jq -r '.state // ""' <<< "$pr_json")"
+          draft="$(jq -r '.draft' <<< "$pr_json")"
+          base_sha="$(jq -r '.base.sha // ""' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha // ""' <<< "$pr_json")"
+
+          if [ -z "$head_repo_id" ] || [ -z "$base_repo_id" ] || [ "$head_repo_id" != "$base_repo_id" ]; then
+            printf '::error::Refusing to review fork or deleted-fork pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if [ "$state" != "open" ]; then
+            printf '::error::Pull request %s#%s is %s; only open pull requests can be reviewed.\n' \
+              "$REPO" "$PR_NUMBER" "${state:-unknown}" >&2
+            exit 1
+          fi
+
+          if [[ ! "$base_sha" =~ ^[0-9a-f]{40,64}$ ]] || [[ ! "$head_sha" =~ ^[0-9a-f]{40,64}$ ]]; then
+            printf '::error::Could not resolve valid base/head SHA for %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          {
+            echo "pr_number=${PR_NUMBER}"
+            echo "base_sha=${base_sha}"
+            echo "head_sha=${head_sha}"
+          } >> "$GITHUB_OUTPUT"
+
+          # The review command declines to review drafts, so skip cleanly instead of running a
+          # check that reviewed nothing. See AOS-13.
+          if [ "$draft" = "true" ]; then
+            printf '::notice::Skipping Claude Code Review for draft PR %s#%s.\n' "$REPO" "$PR_NUMBER"
+            echo "should_review=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_review=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: steps.pr-meta.outputs.should_review == 'true'
         uses: actions/checkout@v4
         with:
-          # Full history, NOT the default shallow clone. On a `pull_request` trigger the checkout is
-          # the PR's merge ref, so with `fetch-depth: 1` the base commit is not present locally and
-          # every `git diff <base>...HEAD` / `git log <base>..HEAD` the review reaches for fails.
-          # The review's only recourse is `git fetch`, which the allowlist below does not grant and
-          # must not — a review has no business mutating the repo state it is reviewing. Paying for
-          # the history up front is what makes the read-only allowlist sufficient.
+          # Full history, NOT the default shallow clone. With `fetch-depth: 1` the base commit is
+          # not present locally and every `git diff <base>...HEAD` / `git log <base>..HEAD` the
+          # review reaches for fails. The review's only recourse is `git fetch`, which the
+          # allowlist below does not grant and must not — a review has no business mutating the
+          # repo state it is reviewing. Paying for the history up front is what makes the
+          # read-only allowlist sufficient.
+          ref: ${{ steps.pr-meta.outputs.head_sha }}
           fetch-depth: 0
 
       - name: Run Claude Code Review
         id: claude-review
+        if: steps.pr-meta.outputs.should_review == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -72,7 +132,7 @@ jobs:
           # the check; posting again would add one comment per push for the life of the PR, and the
           # anti-abandonment rule above would otherwise oblige exactly that.
           prompt: |
-            /code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }} --comment
+            /code-review:code-review ${{ github.repository }}/pull/${{ steps.pr-meta.outputs.pr_number }} --comment
 
             Completion contract for this run. Where these conflict with a step above, these win:
 
@@ -135,12 +195,12 @@ jobs:
       # path that never auto-merges — plus branch protection requiring this check, which stops the
       # whole job from being dropped.
       - name: Assert a review was actually posted
-        if: always()
+        if: always() && steps.pr-meta.outputs.should_review == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR: ${{ steps.pr-meta.outputs.pr_number }}
+          BASE_SHA: ${{ steps.pr-meta.outputs.base_sha }}
           GUARD_PATH: .github/scripts/assert-review-posted.sh
           # The action's own transcript. An abandoned run reports subtype "success" with is_error
           # false, so the job log cannot tell it from a review that found nothing to say; the
@@ -205,7 +265,7 @@ jobs:
       # carries the full review transcript, so retaining it by default is both wasteful and a wider
       # disclosure surface than the job summary already is.
       - name: Preserve the execution transcript for diagnosis
-        if: failure()
+        if: failure() && steps.pr-meta.outputs.should_review == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: claude-review-execution-log

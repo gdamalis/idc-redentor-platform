@@ -5,19 +5,10 @@ name: design-system
 # The browser runs in the pinned Playwright Docker image (the same one `pnpm design-system:check`
 # uses on a workstation), so baselines are identical everywhere. No sign-in, no secrets.
 #
-# Path-scoped like trace-guard.yml: a production build plus an image pull does not belong on
-# doc-only PRs. Scope = the web app, the shared UI package, and the dependency graph.
+# Manual-only (`workflow_dispatch`, ICR-262 / Yoke Spec DL-627): `pnpm build:local` runs this
+# check locally as the merge record (docs/architecture/local-checks.md).
 # Failure reading and baseline updates: docs/architecture/design-system.md (live catalog).
-on:
-  pull_request:
-    paths:
-      - "apps/web/**"
-      - "packages/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "turbo.json"
-      - ".github/workflows/design-system.yml"
+on: workflow_dispatch
 
 permissions:
   contents: read

@@ -1,27 +1,124 @@
 name: Pull Request Validation
 
-on: [pull_request]
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Optional PR number to check out and validate (head commit and title)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
-  validate-pr-title:
+  resolve-ref:
     runs-on: ubuntu-latest
+    outputs:
+      checkout_ref: ${{ steps.resolve.outputs.checkout_ref }}
+      pr_title: ${{ steps.resolve.outputs.pr_title }}
 
     steps:
-      - name: Validate PR title
-        uses: amannn/action-semantic-pull-request@v5
+      - name: Resolve checkout ref and PR metadata
+        id: resolve
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
 
-  eslint-tsc:
+          if [ -z "$PR_NUMBER" ]; then
+            {
+              echo "checkout_ref="
+              echo "pr_title="
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            printf '::error::Invalid pr_number input (expected digits only): %s\n' "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if ! pr_json="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")"; then
+            printf '::error::Could not load pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          head_repo_id="$(jq -r '.head.repo.id // empty' <<< "$pr_json")"
+          base_repo_id="$(jq -r '.base.repo.id // empty' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha // ""' <<< "$pr_json")"
+          pr_title="$(jq -r '.title // ""' <<< "$pr_json")"
+
+          if [ -z "$head_repo_id" ] || [ -z "$base_repo_id" ] || [ "$head_repo_id" != "$base_repo_id" ]; then
+            printf '::error::Refusing to validate fork or deleted-fork pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if [[ ! "$head_sha" =~ ^[0-9a-f]{40,64}$ ]]; then
+            printf '::error::Could not resolve valid head SHA for %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if [ -z "$pr_title" ]; then
+            printf '::error::Pull request %s#%s has an empty title.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          delimiter="ghoutput_$(openssl rand -hex 16)"
+          {
+            printf 'checkout_ref=%s\n' "$head_sha"
+            printf 'pr_title<<%s\n%s\n%s\n' "$delimiter" "$pr_title" "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  validate-pr-title:
+    needs: [resolve-ref]
+    if: inputs.pr_number != ''
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-ref.outputs.checkout_ref }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate PR title
+        env:
+          PR_TITLE: ${{ needs.resolve-ref.outputs.pr_title }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$PR_TITLE" ]; then
+            printf '::error::Resolved pull request title is empty.\n' >&2
+            exit 1
+          fi
+
+          printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+
+  eslint-tsc:
+    needs: [resolve-ref]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-ref.outputs.checkout_ref }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -48,21 +145,27 @@ jobs:
   # run whenever a PR edits claude-code-review.yml, so its own check reports inconclusive there.
   # These fixtures are where its filter is actually exercised. bash, jq and awk only, so no setup.
   review-guard:
+    needs: [resolve-ref]
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-ref.outputs.checkout_ref }}
 
       - name: Review-guard fixtures
         run: ./.github/scripts/assert-review-posted.test.sh
 
   predica-scripts:
+    needs: [resolve-ref]
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-ref.outputs.checkout_ref }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
