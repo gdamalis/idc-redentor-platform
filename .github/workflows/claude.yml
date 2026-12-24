@@ -53,8 +53,17 @@ jobs:
             exit 1
           fi
 
-          if ! head_sha="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq '.head.sha // ""')"; then
+          if ! pr_json="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")"; then
             printf '::error::Could not load pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          head_repo_id="$(jq -r '.head.repo.id // empty' <<< "$pr_json")"
+          base_repo_id="$(jq -r '.base.repo.id // empty' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha // ""' <<< "$pr_json")"
+
+          if [ -z "$head_repo_id" ] || [ -z "$base_repo_id" ] || [ "$head_repo_id" != "$base_repo_id" ]; then
+            printf '::error::Refusing to run on fork or deleted-fork pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
             exit 1
           fi
 

@@ -41,10 +41,17 @@ jobs:
             exit 1
           fi
 
+          head_repo_id="$(jq -r '.head.repo.id // empty' <<< "$pr_json")"
+          base_repo_id="$(jq -r '.base.repo.id // empty' <<< "$pr_json")"
           state="$(jq -r '.state // ""' <<< "$pr_json")"
           draft="$(jq -r '.draft' <<< "$pr_json")"
           base_sha="$(jq -r '.base.sha // ""' <<< "$pr_json")"
           head_sha="$(jq -r '.head.sha // ""' <<< "$pr_json")"
+
+          if [ -z "$head_repo_id" ] || [ -z "$base_repo_id" ] || [ "$head_repo_id" != "$base_repo_id" ]; then
+            printf '::error::Refusing to review fork or deleted-fork pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
 
           if [ "$state" != "open" ]; then
             printf '::error::Pull request %s#%s is %s; only open pull requests can be reviewed.\n' \

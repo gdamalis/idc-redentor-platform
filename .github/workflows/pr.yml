@@ -48,10 +48,17 @@ jobs:
             exit 1
           fi
 
+          head_repo_id="$(jq -r '.head.repo.id // empty' <<< "$pr_json")"
+          base_repo_id="$(jq -r '.base.repo.id // empty' <<< "$pr_json")"
           head_sha="$(jq -r '.head.sha // ""' <<< "$pr_json")"
           pr_title="$(jq -r '.title // ""' <<< "$pr_json")"
 
-          if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
+          if [ -z "$head_repo_id" ] || [ -z "$base_repo_id" ] || [ "$head_repo_id" != "$base_repo_id" ]; then
+            printf '::error::Refusing to validate fork or deleted-fork pull request %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
+            exit 1
+          fi
+
+          if [[ ! "$head_sha" =~ ^[0-9a-f]{40,64}$ ]]; then
             printf '::error::Could not resolve valid head SHA for %s#%s.\n' "$REPO" "$PR_NUMBER" >&2
             exit 1
           fi
