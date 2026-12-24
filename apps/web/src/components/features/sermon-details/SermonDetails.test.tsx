@@ -34,7 +34,7 @@ vi.mock("@src/components/features/blog-post-details/PostActions", () => ({
   PostActions: () => <div data-testid="post-actions" />,
 }));
 
-import SermonDetails from "./SermonDetails";
+import { SermonDetails } from "./SermonDetails";
 import type { SermonView } from "@lib/content/types";
 
 const baseSermon: SermonView = {

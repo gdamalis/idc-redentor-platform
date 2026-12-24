@@ -1,1 +1,1 @@
-export * from "./BibleVerse";
+export { BibleVerse } from "./BibleVerse";

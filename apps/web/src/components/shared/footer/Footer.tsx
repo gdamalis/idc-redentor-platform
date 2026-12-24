@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { Mail, MapPin } from "lucide-react";
 
-import SocialLinks from "../social-links/SocialLinks";
+import { SocialLinks } from "@src/components/shared/social-links";
 
 interface FooterProps {
   readonly content: FooterView;

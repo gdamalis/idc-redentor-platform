@@ -1,1 +1,1 @@
-export * from "./InfoCommunity";
+export { InfoCommunity } from "./InfoCommunity";

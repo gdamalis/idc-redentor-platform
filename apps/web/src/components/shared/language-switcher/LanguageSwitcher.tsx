@@ -16,7 +16,7 @@ export interface LanguageSwitcherProps {
   readonly isScrolled?: boolean;
 }
 
-export default function LanguageSwitcher({
+export function LanguageSwitcher({
   isScrolled = false,
 }: LanguageSwitcherProps) {
   const pathname = usePathname();
@@ -38,7 +38,10 @@ export default function LanguageSwitcher({
         >
           <Globe aria-hidden="true" className="size-4 transition-colors" />
           <span>{currentCode}</span>
-          <ChevronDown aria-hidden="true" className="size-4 transition-colors" />
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 transition-colors"
+          />
         </button>
       </DropdownMenuTrigger>
 

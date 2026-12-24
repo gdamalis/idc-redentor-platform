@@ -13,7 +13,7 @@ type BlogPostDetailsProps = Readonly<{
   likes?: Likes;
 }>;
 
-export default function BlogPostDetails({
+export function BlogPostDetails({
   post,
   relatedPosts,
   locale,

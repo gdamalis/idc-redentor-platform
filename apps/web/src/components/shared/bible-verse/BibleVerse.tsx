@@ -9,7 +9,7 @@ interface BibleVerseProps {
   readonly className?: string;
 }
 
-export default function BibleVerse({
+export function BibleVerse({
   book,
   chapter,
   fromVerse,

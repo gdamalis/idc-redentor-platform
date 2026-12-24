@@ -1,1 +1,1 @@
-export * from "./ConsentGatedVercelInsights";
+export { ConsentGatedVercelInsights } from "./ConsentGatedVercelInsights";

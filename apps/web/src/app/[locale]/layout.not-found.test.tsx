@@ -68,7 +68,7 @@ vi.mock("@lib/metadata", () => ({
   buildOrganizationJsonLd: () => ({}),
   DEFAULT_OG_IMAGE: "/og.png",
 }));
-vi.mock("@src/components/shared/consent-banner/ConsentBanner", () => ({
+vi.mock("@src/components/shared/consent-banner", () => ({
   ConsentBanner: () => null,
 }));
 vi.mock("@src/components/shared/vercel-insights", () => ({

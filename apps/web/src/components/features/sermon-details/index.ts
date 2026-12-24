@@ -1,4 +1,4 @@
-export { default as SermonDetails } from "./SermonDetails";
+export { SermonDetails } from "./SermonDetails";
 export { SermonHeader } from "./SermonHeader";
 export { SermonInterpreter } from "./SermonInterpreter";
 export { SermonAudioPlayer, formatTime } from "./SermonAudioPlayer";

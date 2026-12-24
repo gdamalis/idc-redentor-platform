@@ -4,7 +4,7 @@ import {
   contactFormAgreementPreset,
   renderRichText,
 } from "@lib/content/rich-text";
-import BibleVerse from "@src/components/shared/bible-verse/BibleVerse";
+import { BibleVerse } from "@src/components/shared/bible-verse";
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
 import { Button, Card, Notice, Container, Spinner, Typography } from "@idcr/ui";

@@ -1,1 +1,1 @@
-export * from './CommunityEvent';
+export { CommunityEvent } from "./CommunityEvent";

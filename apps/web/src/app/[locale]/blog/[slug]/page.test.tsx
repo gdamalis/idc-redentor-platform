@@ -45,8 +45,8 @@ vi.mock("@lib/metadata", () => ({
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
 }));
-vi.mock("@src/components/features/blog-post-details/BlogPostDetails", () => ({
-  default: () => null,
+vi.mock("@src/components/features/blog-post-details", () => ({
+  BlogPostDetails: () => null,
 }));
 vi.mock("@src/components/features/component-cta", () => ({
   ComponentCta: () => null,
