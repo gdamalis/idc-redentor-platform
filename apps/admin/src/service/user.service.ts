@@ -64,11 +64,13 @@ export function ensureAuthIndexes(): Promise<void> {
 
 export async function findUserByFirebaseUid(
   firebaseUid: string,
+  session?: ClientSession,
 ): Promise<AdminUser | null> {
   await ensureAuthIndexes();
-  const doc = await getAdminDb()
-    .collection(USERS_COLLECTION)
-    .findOne({ firebaseUid });
+  const users = getAdminDb().collection(USERS_COLLECTION);
+  const doc = session
+    ? await users.findOne({ firebaseUid }, { session })
+    : await users.findOne({ firebaseUid });
 
   return doc ? adminUserSchema.parse(doc) : null;
 }
@@ -80,11 +82,14 @@ export async function findUserByFirebaseUid(
  */
 export async function findUserByEmail(
   email: string,
+  session?: ClientSession,
 ): Promise<AdminUser | null> {
   await ensureAuthIndexes();
-  const doc = await getAdminDb()
-    .collection(USERS_COLLECTION)
-    .findOne({ email: normalizeEmail(email) });
+  const users = getAdminDb().collection(USERS_COLLECTION);
+  const query = { email: normalizeEmail(email) };
+  const doc = session
+    ? await users.findOne(query, { session })
+    : await users.findOne(query);
 
   return doc ? adminUserSchema.parse(doc) : null;
 }
@@ -98,6 +103,7 @@ export interface CreateUserFromInviteParams {
 
 export async function createUserFromInvite(
   params: CreateUserFromInviteParams,
+  session?: ClientSession,
 ): Promise<AdminUser> {
   await ensureAuthIndexes();
   const now = new Date();
@@ -112,14 +118,18 @@ export async function createUserFromInvite(
   };
 
   try {
-    const result = await getAdminDb()
-      .collection(USERS_COLLECTION)
-      .insertOne(doc);
+    const users = getAdminDb().collection(USERS_COLLECTION);
+    const result = session
+      ? await users.insertOne(doc, { session })
+      : await users.insertOne(doc);
     return { ...doc, _id: result.insertedId } as AdminUser;
   } catch (error) {
-    // Concurrent first sign-in: another request already created this user
-    // (unique index on firebaseUid). Re-read and return it — idempotent.
-    if (isDuplicateKeyError(error)) {
+    // Concurrent first sign-in outside a transaction: another request already
+    // created this user (unique index on firebaseUid). Re-read and return it
+    // — idempotent. Inside a transaction, E11000 aborts the transaction
+    // server-side, so let the error propagate to abort cleanly and let the
+    // caller recover outside the aborted session.
+    if (!session && isDuplicateKeyError(error)) {
       const existing = await findUserByFirebaseUid(params.firebaseUid);
       if (existing) return existing;
     }

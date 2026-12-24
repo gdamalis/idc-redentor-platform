@@ -59,6 +59,15 @@ describe("findUserByFirebaseUid", () => {
     const user = await findUserByFirebaseUid("uid1");
     expect(user?.firebaseUid).toBe("uid1");
   });
+
+  it("forwards an optional ClientSession when provided", async () => {
+    const { findUserByFirebaseUid } = await loadService();
+    findOne.mockResolvedValueOnce(null);
+    const session = { id: "tx" } as unknown as import("mongodb").ClientSession;
+
+    expect(await findUserByFirebaseUid("uid1", session)).toBeNull();
+    expect(findOne).toHaveBeenCalledWith({ firebaseUid: "uid1" }, { session });
+  });
 });
 
 describe("findUserByEmail", () => {
@@ -118,6 +127,15 @@ describe("findUserByEmail", () => {
       }),
     );
   });
+
+  it("forwards an optional ClientSession when provided", async () => {
+    const { findUserByEmail } = await loadService();
+    findOne.mockResolvedValueOnce(null);
+    const session = { id: "tx" } as unknown as import("mongodb").ClientSession;
+
+    expect(await findUserByEmail("User@IDCR.org", session)).toBeNull();
+    expect(findOne).toHaveBeenCalledWith({ email: "user@idcr.org" }, { session });
+  });
 });
 
 describe("createUserFromInvite", () => {
@@ -170,6 +188,43 @@ describe("createUserFromInvite", () => {
 
     expect(user.firebaseUid).toBe("uid1");
     expect(findOne).toHaveBeenCalledWith({ firebaseUid: "uid1" });
+  });
+
+  it("forwards an optional ClientSession to insertOne and re-throws E11000 without in-session re-read", async () => {
+    const { createUserFromInvite } = await loadService();
+    const session = { id: "tx" } as unknown as import("mongodb").ClientSession;
+    insertOne.mockResolvedValueOnce({ insertedId: "x-tx" });
+
+    const user = await createUserFromInvite(
+      {
+        firebaseUid: "uid-tx",
+        email: "tx@b.com",
+        roleIds: ["r1"],
+        preferredLocale: "es-AR",
+      },
+      session,
+    );
+
+    expect(user.firebaseUid).toBe("uid-tx");
+    expect(insertOne).toHaveBeenCalledWith(
+      expect.objectContaining({ firebaseUid: "uid-tx", email: "tx@b.com" }),
+      { session },
+    );
+
+    const duplicateKeyError = Object.assign(new Error("duplicate"), { code: 11000 });
+    insertOne.mockRejectedValueOnce(duplicateKeyError);
+    await expect(
+      createUserFromInvite(
+        {
+          firebaseUid: "uid-tx",
+          email: "tx@b.com",
+          roleIds: ["r1"],
+          preferredLocale: "es-AR",
+        },
+        session,
+      ),
+    ).rejects.toThrow("duplicate");
+    expect(findOne).not.toHaveBeenCalled();
   });
 });
 
