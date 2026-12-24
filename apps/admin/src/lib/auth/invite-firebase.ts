@@ -18,6 +18,15 @@ import {
 } from "@src/service/invite-provision-fence.service";
 import type { Locale } from "@src/i18n/config";
 
+/**
+ * Wall-clock safety margin (1 minute) required before issuing
+ * `auth.deleteUser(fencedUid)` against a fence entry's fixed 15-minute
+ * `expiresAt` (`FENCE_ENTRY_TTL_MS`). If the process stalled for ≥14 minutes
+ * before reaching `deleteUser`, deletion aborts cleanly instead of racing near
+ * fence expiry.
+ */
+export const DELETE_SAFETY_MARGIN_MS = 60_000;
+
 export type FirebaseInviteAction = "created" | "reused" | "recreated";
 
 export type FirebaseInviteFailureReason =
@@ -218,14 +227,19 @@ async function createReplacementUser(
  *     be deleting it) → fail closed (`provision-failed`) without reusing.
  *   - Unfence error → fail closed (`lookup-failed`).
  * - Only when `postFence.emailVerified === false && normalizeEmail(postFence.email) === email`
+ *   AND `Date.now() + DELETE_SAFETY_MARGIN_MS < fenceExpiresAt.getTime()`
  *   proceed to `deleteUser(fencedUid)` (tolerating `auth/user-not-found`) and
- *   `createUser({ email, emailVerified: true })`, leaving `{ uid, token }` fenced.
+ *   `createUser({ email, emailVerified: true })`, leaving `{ uid, token,
+ *   fencedAt, expiresAt }` fenced until its fixed 15-minute expiry. If the
+ *   process stalled into the pre-delete safety margin, abort cleanly,
+ *   best-effort unfence this caller's token, and return `provision-failed`.
  */
 async function recheckAndReplaceFencedAccount(
   auth: AdminAuth,
   email: string,
   fencedUid: string,
   fenceToken: string,
+  fenceExpiresAt: Date,
 ): Promise<ReconcileUidOutcome> {
   let postFence: UserRecord;
   try {
@@ -281,6 +295,14 @@ async function recheckAndReplaceFencedAccount(
     return { ok: false, reason: "lookup-failed" };
   }
 
+  if (Date.now() + DELETE_SAFETY_MARGIN_MS >= fenceExpiresAt.getTime()) {
+    console.error(
+      "[invite-firebase] fence entry too close to expiry before deleteUser; aborting deletion",
+    );
+    await bestEffortUnfence(email, fencedUid, fenceToken);
+    return { ok: false, reason: "provision-failed" };
+  }
+
   try {
     await auth.deleteUser(fencedUid);
   } catch (error) {
@@ -323,30 +345,38 @@ async function recheckAndReplaceFencedAccount(
  *      fence token that:
  *      a. Writes/increments the shared per-email fence doc
  *         `{ _id: normalizedEmail }` via `fenceUidForEmail` (`$inc: { version: 1 }`,
- *         `$addToSet: { fences: { uid, token } }`), forcing WiredTiger
- *         WriteConflict serialization with `resolveOrProvision`'s transaction
- *         for the same email.
+ *         `$addToSet: { fences: { uid, token, fencedAt, expiresAt } }`),
+ *         forcing WiredTiger WriteConflict serialization with
+ *         `resolveOrProvision`'s transaction for the same email. Each entry
+ *         carries a fixed, non-renewable 15-minute `expiresAt` (3x Vercel's
+ *         5-minute serverless function ceiling; never extended by sign-in
+ *         retries).
  *      b. Checks BOTH `findUserByFirebaseUid(uid, session)` and
  *         `findUserByEmail(email, session)` inside the same serialized
  *         snapshot (covering active and disabled `AdminUser` rows).
  *      c. If EITHER `AdminUser` exists → aborts the transaction (rolling
  *         back the fence so `uid` is NOT blocked) and reuses
  *         (`action: "reused"`, never calling `deleteUser`).
- *      d. If NEITHER exists → commits the transaction. Now `{ uid, token }`
- *         is durably fenced in MongoDB (7-day TTL) and `uid` can NEVER be
- *         bound to an `AdminUser` by `resolveOrProvision`, regardless of how
- *         long `deleteUser(uid)` pauses afterward.
+ *      d. If NEITHER exists → commits the transaction. Now `{ uid, token,
+ *         fencedAt, expiresAt }` is durably fenced in MongoDB for 15 minutes
+ *         (auto-recovering after 15 minutes on a failed/ambiguous delete,
+ *         never extended by sign-in retries).
  *    - Strictly AFTER the fence transaction commits and IMMEDIATELY BEFORE
  *      `auth.deleteUser(uid)`, runs a fresh post-fence `auth.getUser(uid)`
- *      re-check:
+ *      re-check AND a wall-clock safety-margin check
+ *      (`Date.now() + DELETE_SAFETY_MARGIN_MS < fenceExpiresAt.getTime()`):
  *      - If `emailVerified` flipped to `true` or the email changed during the
  *        Mongo transaction, aborts `deleteUser` and removes ONLY this caller's
  *        `{ uid, token }` fence entry (reusing only when `stillFenced ===
  *        false`, else failing closed).
+ *      - If the process stalled into the pre-delete safety margin (within 1
+ *        minute of `fenceExpiresAt`), aborts `deleteUser`, best-effort pulls
+ *        its token, and returns `provision-failed`.
  *      - Only when `postFence.emailVerified === false &&
- *        normalizeEmail(postFence.email) === email` deletes `uid` (tolerating
- *        `auth/user-not-found`) and calls `createUser({ email, emailVerified:
- *        true })` → `action: "recreated"` (leaving `{ uid, token }` fenced).
+ *        normalizeEmail(postFence.email) === email` and inside the safety
+ *        margin deletes `uid` (tolerating `auth/user-not-found`) and calls
+ *        `createUser({ email, emailVerified: true })` → `action: "recreated"`
+ *        (leaving the entry fenced until its fixed 15-minute `expiresAt`).
  * 4. Concurrent `createUser` race (`auth/email-already-exists`) → re-read
  *    once: reuse if verified (and not fenced) or Mongo-linked, else return
  *    `provision-failed` without entering an unbounded delete/create loop.
@@ -432,7 +462,9 @@ export async function reconcileInvitedFirebaseAccount(
       // record a per-call token-scoped fence for `existing.uid` on
       // `{ _id: email }` AND verify neither `findUserByFirebaseUid` nor
       // `findUserByEmail` finds an AdminUser.
-      type FenceDecision = "fenced" | "linked";
+      type FenceDecision =
+        | { readonly status: "linked" }
+        | { readonly status: "fenced"; readonly fenceExpiresAt: Date };
       const fenceToken = randomUUID();
       let decision: FenceDecision;
       try {
@@ -440,21 +472,26 @@ export async function reconcileInvitedFirebaseAccount(
         await ensureInviteProvisionFenceDocument(email);
         decision = await withAdminTransaction(
           async (session): Promise<FenceDecision> => {
-            await fenceUidForEmail(email, existing.uid, fenceToken, session);
+            const fencedEntry = await fenceUidForEmail(
+              email,
+              existing.uid,
+              fenceToken,
+              session,
+            );
 
             const byUid = await findUserByFirebaseUid(existing.uid, session);
             if (byUid) {
               await session.abortTransaction();
-              return "linked";
+              return { status: "linked" };
             }
 
             const byEmail = await findUserByEmail(email, session);
             if (byEmail) {
               await session.abortTransaction();
-              return "linked";
+              return { status: "linked" };
             }
 
-            return "fenced";
+            return { status: "fenced", fenceExpiresAt: fencedEntry.expiresAt };
           },
         );
       } catch (error) {
@@ -466,13 +503,14 @@ export async function reconcileInvitedFirebaseAccount(
       }
 
       outcome =
-        decision === "linked"
+        decision.status === "linked"
           ? { ok: true, action: "reused", firebaseUid: existing.uid }
           : await recheckAndReplaceFencedAccount(
               auth,
               email,
               existing.uid,
               fenceToken,
+              decision.fenceExpiresAt,
             );
     }
   }

@@ -562,13 +562,16 @@ now-committed winner, so the retried upsert takes the update branch and correctl
    `insert-race` transaction retry never repeats Firebase work. It validates
    `NEXT_PUBLIC_ADMIN_BASE_URL` up front before touching Firebase Auth, and guards unverified-orphan
    deletion/recreation with a fresh pre-fence `auth.getUser(uid)` check, a pure-MongoDB serializable
-   token-scoped UID-fencing transaction (`invite_provision_fences` storing `{ uid, token }` entries
-   in `src/service/invite-provision-fence.service.ts`, shared with `resolveOrProvision` with zero
-   Firebase calls inside `withAdminTransaction` and no expiring lease window), and a fresh
-   post-fence `auth.getUser(uid)` re-check immediately before `auth.deleteUser(uid)` (aborting
-   deletion and safely unfencing only this caller's token if `emailVerified` flipped to `true` or
-   the email changed during the Mongo transaction; see `docs/architecture/admin-auth.md` for the
-   full protocol and Firebase Admin SDK non-CAS `deleteUser` boundary). If reconciliation or
+   token-scoped UID-fencing transaction (`invite_provision_fences` storing
+   `{ uid, token, fencedAt, expiresAt }` entries with a fixed, non-renewable 15-minute `expiresAt`
+   — `FENCE_ENTRY_TTL_MS`, 3× Vercel's 5-minute serverless ceiling, never extended by sign-in
+   retries — in `src/service/invite-provision-fence.service.ts`, shared with `resolveOrProvision`
+   with zero Firebase calls inside `withAdminTransaction`), a fresh post-fence `auth.getUser(uid)`
+   re-check, and a 1-minute pre-delete wall-clock safety margin (`DELETE_SAFETY_MARGIN_MS`)
+   immediately before `auth.deleteUser(uid)` (aborting deletion and safely unfencing only this
+   caller's token if `emailVerified` flipped to `true`, the email changed during the Mongo
+   transaction, or the process stalled into the safety margin; see `docs/architecture/admin-auth.md`
+   for the full protocol and Firebase Admin SDK non-CAS `deleteUser` boundary). If reconciliation or
    `generatePasswordResetLink` fails, `inviteUserAction` logs the internal reason and returns
    `{ ok: false, reason: "provision-failed" }` with **zero** Mongo `Invite` writes, zero `rbacAudit`
    entries, and zero emails sent.

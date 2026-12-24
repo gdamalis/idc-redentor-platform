@@ -42,12 +42,16 @@ import { normalizeEmail } from "./email";
  *       MongoDB WiredTiger WriteConflict serialization against any concurrent
  *       `reconcileInvitedFirebaseAccount` orphan-fencing transaction (and any
  *       concurrent sign-in) for the same email.
- *    b. If `isUidFenced(fence, decoded.uid)` is true ⇒ abort the transaction
- *       (leaving any pending invite untouched and creating zero `AdminUser`)
- *       and return `{ ok: false, reason: "provisioning-conflict" }` (409
- *       retryable). This holds regardless of how long a delayed reconciliation
- *       pauses before calling `deleteUser(decoded.uid)` — there is no expiring
- *       lease window to race past.
+ *    b. If `isUidFenced(fence, decoded.uid)` is true (any non-expired fence
+ *       entry with `expiresAt > now`) ⇒ abort the transaction (leaving any
+ *       pending invite untouched and creating zero `AdminUser`) and return
+ *       `{ ok: false, reason: "provisioning-conflict" }` (409 retryable). Each
+ *       fence entry has a fixed, non-renewable 15-minute `expiresAt` (3x
+ *       Vercel's 5-minute serverless function ceiling; never extended by
+ *       `touchInviteProvisionFence` retries) paired with a 1-minute pre-delete
+ *       safety margin in `invite-firebase.ts`, preventing in-flight delete
+ *       races while guaranteeing automatic recovery after 15 minutes on a
+ *       failed or ambiguous `deleteUser`.
  *    c. Re-read `findUserByFirebaseUid(decoded.uid, session)` inside the
  *       serialized transaction snapshot: if a concurrent same-uid sign-in won
  *       the race ahead of us, abort and return `resultForExistingUser(...)`.

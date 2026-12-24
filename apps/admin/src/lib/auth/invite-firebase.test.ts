@@ -99,7 +99,17 @@ beforeEach(() => {
   abortTransaction.mockResolvedValue(undefined);
   withAdminTransaction.mockImplementation(async (fn) => fn(fakeSession));
   ensureInviteProvisionFenceDocument.mockResolvedValue(undefined);
-  fenceUidForEmail.mockResolvedValue(undefined);
+  fenceUidForEmail.mockImplementation(
+    async (_email: string, uid: string, token: string) => {
+      const fencedAt = new Date();
+      return {
+        uid,
+        token,
+        fencedAt,
+        expiresAt: new Date(fencedAt.getTime() + 15 * 60 * 1000),
+      };
+    },
+  );
   unfenceUidTokenForEmail.mockResolvedValue({ stillFenced: false });
   isUidFencedForEmail.mockResolvedValue(false);
   generatePasswordResetLink.mockResolvedValue(RESET_LINK);
@@ -107,6 +117,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   consoleErrorSpy.mockRestore();
   vi.unstubAllEnvs();
   vi.resetModules();
@@ -358,9 +369,18 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
       callOrder.push("txCommit");
       return res;
     });
-    fenceUidForEmail.mockImplementationOnce(async () => {
-      callOrder.push("fenceUid");
-    });
+    fenceUidForEmail.mockImplementationOnce(
+      async (_email: string, uid: string, token: string) => {
+        callOrder.push("fenceUid");
+        const fencedAt = new Date();
+        return {
+          uid,
+          token,
+          fencedAt,
+          expiresAt: new Date(fencedAt.getTime() + 15 * 60 * 1000),
+        };
+      },
+    );
     findUserByFirebaseUid.mockImplementationOnce(async () => {
       callOrder.push("findUserByFirebaseUid");
       return null;
@@ -1120,5 +1140,96 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     });
 
     expect(result).toEqual({ ok: false, reason: "link-generation-failed" });
+  });
+
+  it("aborts without calling deleteUser, best-effort unfences, and returns provision-failed when stalled to or past the pre-delete safety margin (now + DELETE_SAFETY_MARGIN_MS >= fenceExpiresAt)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-24T12:00:00.000Z"));
+
+    const { DELETE_SAFETY_MARGIN_MS, reconcileInvitedFirebaseAccount } =
+      await loadModule();
+    expect(DELETE_SAFETY_MARGIN_MS).toBe(60_000);
+
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-stalled",
+      email: "stalled@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-stalled",
+        email: "stalled@idcr.org",
+        emailVerified: false,
+      })
+      .mockImplementationOnce(async () => {
+        // Stall exactly to the 14-minute boundary (15m TTL - 1m safety margin).
+        vi.advanceTimersByTime(15 * 60 * 1000 - DELETE_SAFETY_MARGIN_MS);
+        return {
+          uid: "uid-stalled",
+          email: "stalled@idcr.org",
+          emailVerified: false,
+        };
+      });
+
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "stalled@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "provision-failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(generatePasswordResetLink).not.toHaveBeenCalled();
+    const fenceToken = fenceUidForEmail.mock.calls[0]?.[2];
+    expect(unfenceUidTokenForEmail).toHaveBeenCalledWith(
+      "stalled@idcr.org",
+      "uid-stalled",
+      fenceToken,
+    );
+  });
+
+  it("proceeds with deleteUser when still strictly inside the pre-delete safety margin (now + DELETE_SAFETY_MARGIN_MS < fenceExpiresAt)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-24T12:00:00.000Z"));
+
+    const { DELETE_SAFETY_MARGIN_MS, reconcileInvitedFirebaseAccount } =
+      await loadModule();
+
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-in-time",
+      email: "in-time@idcr.org",
+      emailVerified: false,
+    });
+    getUser
+      .mockResolvedValueOnce({
+        uid: "uid-in-time",
+        email: "in-time@idcr.org",
+        emailVerified: false,
+      })
+      .mockImplementationOnce(async () => {
+        // Advance to 1ms before the safety margin boundary.
+        vi.advanceTimersByTime(15 * 60 * 1000 - DELETE_SAFETY_MARGIN_MS - 1);
+        return {
+          uid: "uid-in-time",
+          email: "in-time@idcr.org",
+          emailVerified: false,
+        };
+      });
+    deleteUser.mockResolvedValueOnce(undefined);
+    createUser.mockResolvedValueOnce({ uid: "uid-recreated" });
+
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "in-time@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      action: "recreated",
+      firebaseUid: "uid-recreated",
+      inviteUrl: RESET_LINK,
+    });
+    expect(deleteUser).toHaveBeenCalledWith("uid-in-time");
+    expect(unfenceUidTokenForEmail).not.toHaveBeenCalled();
   });
 });

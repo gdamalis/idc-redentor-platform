@@ -38,14 +38,16 @@ vi.mock("@src/service/invite.service", () => ({
   findAcceptedInviteByEmail,
 }));
 
-vi.mock("@src/service/invite-provision-fence.service", () => ({
-  ensureInviteProvisionFenceDocument,
-  touchInviteProvisionFence,
-  isUidFenced: (
-    doc: { fences?: Array<{ uid: string; token: string }> } | null | undefined,
-    uid: string,
-  ) => doc?.fences?.some((entry) => entry.uid === uid) ?? false,
-}));
+vi.mock("@src/service/invite-provision-fence.service", async () => {
+  const actual = await vi.importActual<
+    typeof import("@src/service/invite-provision-fence.service")
+  >("@src/service/invite-provision-fence.service");
+  return {
+    ensureInviteProvisionFenceDocument,
+    touchInviteProvisionFence,
+    isUidFenced: actual.isUidFenced,
+  };
+});
 
 let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
@@ -162,14 +164,22 @@ describe("resolveOrProvision", () => {
     expect(result).toEqual({ ok: true, user: createdUser });
   });
 
-  it("aborts the transaction and returns provisioning-conflict without claiming any invite when decoded.uid is fenced in fence.fences", async () => {
+  it("aborts the transaction and returns provisioning-conflict without claiming any invite when decoded.uid has a non-expired fence entry", async () => {
     const { resolveOrProvision } = await import("./provision");
+    const now = new Date();
     findUserByFirebaseUid.mockResolvedValueOnce(null);
     touchInviteProvisionFence.mockResolvedValueOnce({
       _id: "foo@bar.com",
       version: 2,
-      fences: [{ uid: "uid1", token: "tok-1" }],
-      updatedAt: new Date(),
+      fences: [
+        {
+          uid: "uid1",
+          token: "tok-1",
+          fencedAt: now,
+          expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+        },
+      ],
+      updatedAt: now,
     });
 
     const result = await resolveOrProvision(decodedToken());
@@ -178,6 +188,41 @@ describe("resolveOrProvision", () => {
     expect(abortTransaction).toHaveBeenCalledTimes(1);
     expect(claimPendingInvite).not.toHaveBeenCalled();
     expect(createUserFromInvite).not.toHaveBeenCalled();
+  });
+
+  it("provisions cleanly when a stale fence entry for decoded.uid has already expired (expiresAt <= now)", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    const now = new Date();
+    const expiredAt = new Date(now.getTime() - 1_000);
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    touchInviteProvisionFence.mockResolvedValueOnce({
+      _id: "foo@bar.com",
+      version: 2,
+      fences: [
+        {
+          uid: "uid1",
+          token: "tok-expired",
+          fencedAt: new Date(expiredAt.getTime() - 15 * 60 * 1000),
+          expiresAt: expiredAt,
+        },
+      ],
+      updatedAt: new Date(expiredAt.getTime() - 15 * 60 * 1000),
+    });
+    const invite = { _id: "invite1", roleIds: ["r1"], locale: "es-AR" };
+    claimPendingInvite.mockResolvedValueOnce(invite);
+    const createdUser = {
+      firebaseUid: "uid1",
+      roleIds: ["r1"],
+      preferredLocale: "es-AR",
+    };
+    createUserFromInvite.mockResolvedValueOnce(createdUser);
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(result).toEqual({ ok: true, user: createdUser });
+    expect(abortTransaction).not.toHaveBeenCalled();
   });
 
   it("seeds the default locale (es-AR) when the invite carries none", async () => {

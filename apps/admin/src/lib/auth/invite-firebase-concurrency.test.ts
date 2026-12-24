@@ -89,7 +89,11 @@ function cloneFenceMap(
     copy.set(k, {
       _id: v._id,
       version: v.version,
-      fences: v.fences.map((entry) => ({ ...entry })),
+      fences: v.fences.map((entry) => ({
+        ...entry,
+        fencedAt: new Date(entry.fencedAt.getTime()),
+        expiresAt: new Date(entry.expiresAt.getTime()),
+      })),
       updatedAt: new Date(v.updatedAt.getTime()),
     });
   }
@@ -323,14 +327,14 @@ vi.mock("@src/service/invite.service", () => ({
   },
 }));
 
-vi.mock("@src/service/invite-provision-fence.service", () => {
-  const isUidFenced = (
-    doc: InviteProvisionFenceDocument | null | undefined,
-    firebaseUid: string,
-  ): boolean => doc?.fences?.some((entry) => entry.uid === firebaseUid) ?? false;
+vi.mock("@src/service/invite-provision-fence.service", async () => {
+  const actual = await vi.importActual<
+    typeof import("@src/service/invite-provision-fence.service")
+  >("@src/service/invite-provision-fence.service");
 
   return {
-    INVITE_PROVISION_FENCE_TTL_SECONDS: 7 * 24 * 60 * 60,
+    INVITE_PROVISION_FENCE_TTL_SECONDS: actual.INVITE_PROVISION_FENCE_TTL_SECONDS,
+    FENCE_ENTRY_TTL_MS: actual.FENCE_ENTRY_TTL_MS,
     ensureInviteProvisionFenceIndexes: async () => undefined,
     ensureInviteProvisionFenceDocument: async (email: string) => {
       if (!committedFences.has(email)) {
@@ -342,41 +346,62 @@ vi.mock("@src/service/invite-provision-fence.service", () => {
         });
       }
     },
-    isUidFenced,
+    isUidFenced: actual.isUidFenced,
     fenceUidForEmail: async (
       email: string,
       firebaseUid: string,
       token: string,
       session: unknown,
+      now: Date = new Date(),
     ) => {
       if (!isFakeSession(session)) {
         throw new Error("fenceUidForEmail requires a transaction session");
       }
+      const entry = {
+        uid: firebaseUid,
+        token,
+        fencedAt: now,
+        expiresAt: new Date(now.getTime() + actual.FENCE_ENTRY_TTL_MS),
+      };
       const existing = session.tx.fences.get(email) ?? {
         _id: email,
         version: 0,
         fences: [],
-        updatedAt: new Date(),
+        updatedAt: now,
       };
       const alreadyPresent = existing.fences.some(
-        (entry) => entry.uid === firebaseUid && entry.token === token,
+        (existingEntry) =>
+          existingEntry.uid === firebaseUid && existingEntry.token === token,
       );
       const fences = alreadyPresent
-        ? existing.fences.map((entry) => ({ ...entry }))
-        : [...existing.fences.map((entry) => ({ ...entry })), { uid: firebaseUid, token }];
+        ? existing.fences.map((existingEntry) => ({
+            ...existingEntry,
+            fencedAt: new Date(existingEntry.fencedAt.getTime()),
+            expiresAt: new Date(existingEntry.expiresAt.getTime()),
+          }))
+        : [
+            ...existing.fences.map((existingEntry) => ({
+              ...existingEntry,
+              fencedAt: new Date(existingEntry.fencedAt.getTime()),
+              expiresAt: new Date(existingEntry.expiresAt.getTime()),
+            })),
+            entry,
+          ];
       session.tx.fences.set(email, {
         _id: email,
         version: existing.version + 1,
         fences,
-        updatedAt: new Date(),
+        updatedAt: now,
       });
       session.tx.writeKeys.add(`fences:${email}`);
       if (onAfterFenceUidInTx) await onAfterFenceUidInTx(session);
+      return entry;
     },
     unfenceUidTokenForEmail: async (
       email: string,
       firebaseUid: string,
       token: string,
+      now: Date = new Date(),
     ) => {
       const existing = committedFences.get(email);
       if (!existing) {
@@ -389,36 +414,47 @@ vi.mock("@src/service/invite-provision-fence.service", () => {
         _id: email,
         version: existing.version + 1,
         fences: nextFences,
-        updatedAt: new Date(),
+        updatedAt: existing.updatedAt,
       };
       commitVersion++;
       committedFences.set(email, updated);
       keyCommitVersions.set(`fences:${email}`, commitVersion);
-      return { stillFenced: isUidFenced(updated, firebaseUid) };
+      return { stillFenced: actual.isUidFenced(updated, firebaseUid, now) };
     },
-    touchInviteProvisionFence: async (email: string, session: unknown) => {
+    touchInviteProvisionFence: async (
+      email: string,
+      session: unknown,
+      now: Date = new Date(),
+    ) => {
       if (!isFakeSession(session)) {
         throw new Error("touchInviteProvisionFence requires a transaction session");
       }
-      const existing = session.tx.fences.get(email) ?? {
-        _id: email,
-        version: 0,
-        fences: [],
-        updatedAt: new Date(),
-      };
+      const existing = session.tx.fences.get(email);
+      const activeFences = (existing?.fences ?? [])
+        .filter((entry) => entry.expiresAt.getTime() > now.getTime())
+        .map((entry) => ({
+          ...entry,
+          fencedAt: new Date(entry.fencedAt.getTime()),
+          expiresAt: new Date(entry.expiresAt.getTime()),
+        }));
       const updated: InviteProvisionFenceDocument = {
         _id: email,
-        version: existing.version + 1,
-        fences: existing.fences.map((entry) => ({ ...entry })),
-        updatedAt: new Date(),
+        version: (existing?.version ?? 0) + 1,
+        fences: activeFences,
+        // Mirrors $setOnInsert: { updatedAt: now } — never extends updatedAt on existing docs.
+        updatedAt: existing ? new Date(existing.updatedAt.getTime()) : now,
       };
       session.tx.fences.set(email, updated);
       session.tx.writeKeys.add(`fences:${email}`);
       if (onAfterTouchFenceInTx) await onAfterTouchFenceInTx(session);
       return updated;
     },
-    isUidFencedForEmail: async (email: string, firebaseUid: string) => {
-      return isUidFenced(committedFences.get(email), firebaseUid);
+    isUidFencedForEmail: async (
+      email: string,
+      firebaseUid: string,
+      now: Date = new Date(),
+    ) => {
+      return actual.isUidFenced(committedFences.get(email), firebaseUid, now);
     },
   };
 });
@@ -1116,5 +1152,155 @@ describe("reconcileInvitedFirebaseAccount ↔ resolveOrProvision UID-fencing con
       inviteUrl: RESET_LINK,
     });
     expect(deleteUserSpy).not.toHaveBeenCalled();
+  });
+
+  it("blocks sign-in and re-invitation during the 15-minute fence window after a failed deleteUser, then automatically recovers after 15 minutes even with minute-by-minute sign-in retries in between", async () => {
+    vi.useFakeTimers();
+    const startTime = new Date("2026-12-24T12:00:00.000Z");
+    vi.setSystemTime(startTime);
+
+    const email = "failed-delete-auto-recover@idcr.org";
+    firebaseByUid.set("uid-orphan", {
+      uid: "uid-orphan",
+      email,
+      emailVerified: false,
+    });
+    committedInvites.push({
+      _id: { toHexString: () => "inv-auto-recover" },
+      email,
+      roleIds: ["role-leader"],
+      locale: "es-AR",
+      status: "pending",
+      expiresAt: new Date(startTime.getTime() + 7 * 24 * 60 * 60 * 1000),
+      createdAt: startTime,
+    });
+
+    // Attempt 1: fences uid-orphan, then deleteUser fails transiently.
+    shouldFailNextDeleteUser = true;
+    const { reconcileInvitedFirebaseAccount } = await import("./invite-firebase");
+    const { resolveOrProvision } = await import("./provision");
+
+    const firstAttempt = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+    expect(firstAttempt).toEqual({ ok: false, reason: "provision-failed" });
+
+    const initialDoc = committedFences.get(email);
+    expect(initialDoc?.fences).toHaveLength(1);
+    const initialExpiresAtMs = initialDoc!.fences[0]!.expiresAt.getTime();
+    const initialUpdatedAtMs = initialDoc!.updatedAt.getTime();
+    expect(initialExpiresAtMs).toBe(startTime.getTime() + 15 * 60 * 1000);
+
+    // Owner verifies the account right after the failed deleteUser.
+    firebaseByUid.get("uid-orphan")!.emailVerified = true;
+
+    // Retry sign-in every minute for 14 minutes (t = +1m .. +14m):
+    // every attempt MUST be blocked AND MUST NOT extend expiresAt or updatedAt.
+    for (let minute = 1; minute <= 14; minute++) {
+      vi.advanceTimersByTime(60 * 1000);
+      const retrySignIn = await resolveOrProvision(
+        decodedToken("uid-orphan", email),
+      );
+      expect(retrySignIn).toEqual({
+        ok: false,
+        reason: "provisioning-conflict",
+      });
+      const currentDoc = committedFences.get(email);
+      expect(currentDoc?.fences[0]?.expiresAt.getTime()).toBe(
+        initialExpiresAtMs,
+      );
+      expect(currentDoc?.updatedAt.getTime()).toBe(initialUpdatedAtMs);
+    }
+
+    // Re-invitation at t = +14m is ALSO still blocked (within 15-minute window).
+    deleteUserSpy.mockClear();
+    const midWindowReinvite = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+    expect(midWindowReinvite).toEqual({
+      ok: false,
+      reason: "provision-failed",
+    });
+    expect(deleteUserSpy).not.toHaveBeenCalled();
+
+    // Advance the final minute to t = +15m (fixed non-renewable expiry reached).
+    vi.advanceTimersByTime(60 * 1000);
+
+    // Re-invitation now succeeds cleanly by reusing the verified account.
+    const postExpiryReinvite = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+    expect(postExpiryReinvite).toEqual({
+      ok: true,
+      action: "reused",
+      firebaseUid: "uid-orphan",
+      inviteUrl: RESET_LINK,
+    });
+    expect(deleteUserSpy).not.toHaveBeenCalled();
+
+    // Sign-in now succeeds cleanly AND touchInviteProvisionFence prunes the expired entry.
+    const postExpirySignIn = await resolveOrProvision(
+      decodedToken("uid-orphan", email),
+    );
+    expect(postExpirySignIn.ok).toBe(true);
+    if (postExpirySignIn.ok) {
+      expect(postExpirySignIn.user.firebaseUid).toBe("uid-orphan");
+    }
+    expect(committedFences.get(email)?.fences).toEqual([]);
+  });
+
+  it("aborts cleanly without calling deleteUser and unfences its token when reconciliation stalls past the pre-delete safety margin", async () => {
+    vi.useFakeTimers();
+    const startTime = new Date("2026-12-24T12:00:00.000Z");
+    vi.setSystemTime(startTime);
+
+    const email = "stalled-before-delete@idcr.org";
+    firebaseByUid.set("uid-stalled", {
+      uid: "uid-stalled",
+      email,
+      emailVerified: false,
+    });
+    committedInvites.push({
+      _id: { toHexString: () => "inv-stalled" },
+      email,
+      roleIds: ["role-leader"],
+      locale: "es-AR",
+      status: "pending",
+      expiresAt: new Date(startTime.getTime() + 7 * 24 * 60 * 60 * 1000),
+      createdAt: startTime,
+    });
+
+    // Simulate a 14m01s stall right as post-fence getUser runs (2nd getUser call).
+    let getUserCalls = 0;
+    onBeforeGetUser = async () => {
+      getUserCalls++;
+      if (getUserCalls === 2) {
+        vi.advanceTimersByTime(14 * 60 * 1000 + 1_000);
+      }
+    };
+
+    const { reconcileInvitedFirebaseAccount } = await import("./invite-firebase");
+    const { resolveOrProvision } = await import("./provision");
+
+    const reconcileResult = await reconcileInvitedFirebaseAccount({
+      email,
+      locale: "es-AR",
+    });
+
+    expect(reconcileResult).toEqual({ ok: false, reason: "provision-failed" });
+    expect(deleteUserSpy).not.toHaveBeenCalled();
+    expect(firebaseByUid.has("uid-stalled")).toBe(true);
+    expect(committedFences.get(email)?.fences).toEqual([]);
+
+    // If the owner verifies afterward, sign-in succeeds immediately because
+    // the aborted reconciler unfenced its token cleanly.
+    firebaseByUid.get("uid-stalled")!.emailVerified = true;
+    const signInResult = await resolveOrProvision(
+      decodedToken("uid-stalled", email),
+    );
+    expect(signInResult.ok).toBe(true);
   });
 });
