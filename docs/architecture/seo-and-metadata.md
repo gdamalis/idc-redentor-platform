@@ -3,7 +3,7 @@
 > **Monorepo note:** the site lives under **`apps/web/`**. App paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope to the site with `pnpm --filter @idcr/web <task>` / `pnpm -C apps/web <cmd>`.
 
 > **Purpose:** How per-page metadata is built — `lib/metadata.ts`, the MongoDB `seo_entries` collection (`getSeo`), OpenGraph/Twitter cards, the default OG image, locale alternates (hreflang), dynamic `sitemap.xml`, and the JSON-LD structured-data story (current + roadmap). This matters as much for AI assistants as for classic search; see also `docs/product/ai-era-strategy.md`.
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-24
 
 ## Where metadata comes from
 
@@ -61,7 +61,7 @@ The module exports the shared page/article metadata builders and JSON-LD builder
 
 - Accepts `items: readonly BreadcrumbItem[]` (`{ readonly name: string; readonly path: string }`) and `locale`.
 - Emits `@type: "BreadcrumbList"` with 1-indexed `ListItem` entries and normalized absolute `item` URLs (`${baseUrl}/${locale}` for `""` or `${baseUrl}/${locale}/${cleanPath}`, stripping trailing slashes on `NEXT_PUBLIC_BASE_URL` and leading slashes on `path`).
-- Rendered via `<JsonLd />` on all eight nested routes: `community`, `come-meet-us`, `who-is-jesus`, `blog`, `blog/[slug]`, `predicas`, `predicas/[slug]`, and `[topic]`.
+- Rendered via `<JsonLd />` on all 7 active nested routes: `community`, `come-meet-us`, `blog`, `blog/[slug]`, `predicas`, `predicas/[slug]`, and `[topic]` (`who-is-jesus` intentionally returns HTTP `404` via `notFound()` until `ICR-24` lands).
 
 ## `lib/sermonMetadata.ts`
 
@@ -121,7 +121,7 @@ Fetched by `lib/content/getSeo.ts`; stored in `website*.seo_entries` (`@idcr/con
   - `Event` with ISO-8601 `-03:00` `startDate` and derived `eventSchedule.byDay` (`buildEventJsonLd` in `[locale]/come-meet-us/page.tsx`).
   - `BlogPosting` with localized publisher and `LOGO.default` (`buildArticleJsonLd` in `[locale]/blog/[slug]/page.tsx`).
   - `Article` + `AudioObject` with localized publisher and `LOGO.default` (`buildSermonJsonLd` in `[locale]/predicas/[slug]/page.tsx`).
-  - `BreadcrumbList` with localized labels and absolute URLs (`buildBreadcrumbJsonLd` across all 8 nested routes).
+  - `BreadcrumbList` with localized labels and absolute URLs (`buildBreadcrumbJsonLd` across all 7 active nested routes; `who-is-jesus` returns 404 until `ICR-24`).
 - `sitemap.xml` + `robots.txt` with per-locale URLs (`src/app/sitemap.ts`, `src/app/robots.ts`) — see below.
 - PWA baseline (`src/app/manifest.ts`, branded PNG icons in `public/assets/img/`, and `viewport.themeColor` / `metadata.appleWebApp` / `apple-touch-icon` in `src/app/[locale]/layout.tsx`) — see below.
 
@@ -133,9 +133,10 @@ Fetched by `lib/content/getSeo.ts`; stored in `website*.seo_entries` (`@idcr/con
 
 ## `sitemap.xml` — dynamic rendering + tag-cached MongoDB reads
 
-`src/app/sitemap.ts` emits the six static pages on the default locale (each with hreflang
-alternates), every published blog post on the default locale, and every published sermon **once per
-locale**.
+`src/app/sitemap.ts` emits the 5 active static pages (`""`, `blog`, `predicas`, `community`,
+`come-meet-us`; `who-is-jesus` is omitted until `ICR-24` lands) on the default locale (each with
+hreflang alternates), every published blog post on the default locale, and every published sermon
+**once per locale**.
 
 It exports **`export const dynamic = "force-dynamic"`** so the sitemap renders on demand at runtime
 rather than baking at build time:
@@ -165,7 +166,7 @@ does not throw.
 
 ### `lastModified`
 
-Only database-backed entries carry `lastModified` (from `updatedAt`). The six static pages
+Only database-backed entries carry `lastModified` (from `updatedAt`). The 5 active static pages
 deliberately omit it: they are hard-coded routes with no content timestamp, and emitting a synthetic
 `new Date()` on every render would signal false freshness to crawlers and devalue the real
 timestamps.

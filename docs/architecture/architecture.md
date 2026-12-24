@@ -5,7 +5,7 @@
 > **Full platform architecture documentation** lives in Linear project documents going forward.
 
 > **Purpose:** The big picture of how the IDC Redentor website (`apps/web`) is put together — the App Router structure, the MongoDB + Vercel Blob + Ministry Admin content platform, the request lifecycle, where each concern lives, and the security posture. Read this first; the other engineering docs drill into one area each.
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-24
 
 ## What this is
 
@@ -22,8 +22,9 @@ idc-redentor-platform/
 │   │   ├── src/
 │   │   │   ├── app/
 │   │   │   │   ├── [locale]/                # locale-scoped pages (es-AR | en-US)
+│   │   │   │   │   ├── loading.tsx          # Route-level loading skeleton (@idcr/ui)
 │   │   │   │   │   ├── page.tsx             # Home
-│   │   │   │   │   ├── who-is-jesus/        # ¿Quién es Jesús?
+│   │   │   │   │   ├── who-is-jesus/        # Returns HTTP 404 until ICR-24 lands
 │   │   │   │   │   ├── community/           # Mission, values, Creed/Credo
 │   │   │   │   │   ├── come-meet-us/        # Service time + address + map
 │   │   │   │   │   ├── blog/[slug]/         # Blog index + article pages
