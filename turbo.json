@@ -32,7 +32,14 @@
     "lint": {},
     "type-check": {},
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.github/workflows/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.github/workflows/**",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/apps/*/package.json",
+        "$TURBO_ROOT$/packages/*/package.json"
+      ]
     },
     "test:watch": { "cache": false, "persistent": true },
     "e2e": { "cache": false, "passThroughEnv": ["BASE_URL", "CI"] }
