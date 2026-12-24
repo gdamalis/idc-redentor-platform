@@ -1,16 +1,12 @@
-import {
-  SUBSCRIBE_BANNER_KEYS,
-  type SubscribeBannerKey,
-} from "@src/i18n/messageKeys/subscribeBanner";
+import { SUBSCRIBE_BANNER_KEYS } from "@src/i18n/messageKeys/subscribeBanner";
+import type { SubscribeErrorBody } from "./subscribe.types";
 
 export interface SubscribeResult {
   success: boolean;
-  messageKey?: SubscribeBannerKey;
+  messageKey?: SubscribeErrorBody["messageKey"];
 }
 
 export type SubscribeState = SubscribeResult | null;
-
-const KNOWN_KEYS = Object.values(SUBSCRIBE_BANNER_KEYS) as string[];
 
 export async function subscribe(
   email: string,
@@ -26,12 +22,11 @@ export async function subscribe(
       return { success: true };
     }
 
-    const data = await response.json().catch(() => ({}));
-    const messageKey =
-      typeof data?.messageKey === "string" &&
-      KNOWN_KEYS.includes(data.messageKey)
-        ? (data.messageKey as SubscribeBannerKey)
-        : SUBSCRIBE_BANNER_KEYS.ERROR_UNEXPECTED;
+    const data: UntrustedErrorBody = await response.json().catch(() => ({}));
+    const candidate = data?.messageKey;
+    const messageKey = isKnownKey(candidate)
+      ? candidate
+      : SUBSCRIBE_BANNER_KEYS.ERROR_UNEXPECTED;
 
     return { success: false, messageKey };
   } catch {
@@ -41,3 +36,20 @@ export async function subscribe(
     };
   }
 }
+
+const KNOWN_KEYS: readonly string[] = Object.values(SUBSCRIBE_BANNER_KEYS);
+
+const isKnownKey = (
+  value: unknown,
+): value is SubscribeErrorBody["messageKey"] =>
+  typeof value === "string" && KNOWN_KEYS.includes(value);
+
+/**
+ * The error body as it arrives: the shared contract's field names, so a
+ * misspelled read fails to compile, but every value untrusted until checked.
+ */
+type UntrustedErrorBody =
+  | {
+      readonly [K in keyof SubscribeErrorBody]?: unknown;
+    }
+  | null;

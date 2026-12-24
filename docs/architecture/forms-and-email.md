@@ -94,6 +94,9 @@ src/app/api/subscribe/route.ts
   validates the key on receipt and falls back to `error-unexpected` for any keyless or network failure.
   The clients resolve the key via `useTranslations()` against the `SubscribeBanner` namespace in
   `public/locales/{es-AR,en-US}.json` — see ICR-47.
+- The success and error bodies are declared once as `SubscribeResponseBody` in
+  `src/service/subscribe.types.ts` and imported (type-only) by both the route and
+  `src/service/subscribe.ts`, so a field-name or value typo fails `pnpm type-check` (ICR-152).
 - Required env: `RESEND_API_KEY` + at least one of `RESEND_AUDIENCE_ID_ES_AR` /
   `RESEND_AUDIENCE_ID_EN_US`. When the audience var for a locale is unset, `addSubscriber` returns
   `{ ok: false, reason: "not-configured" }` and the route responds 500 — safe to leave unset on
