@@ -1,6 +1,43 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 
 export type AllowCategory = "media-overlay" | "brand-mark";
+
+export const SOURCE_FILE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs|css)$/;
+export const TEST_FILE_EXT = /\.(?:test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
+
+export interface CollectSourceOptions {
+  readonly excludeTests?: boolean;
+  readonly excludeFiles?: readonly string[];
+}
+
+export function collectSourceFiles(
+  dir: string,
+  options?: CollectSourceOptions,
+): string[] {
+  if (!existsSync(dir)) return [];
+  const excluded = options?.excludeFiles
+    ? new Set(options.excludeFiles.map((f) => path.resolve(f)))
+    : undefined;
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const abs = path.join(dir, entry);
+    if (statSync(abs).isDirectory()) {
+      if (
+        options?.excludeTests &&
+        (entry === "test-utils" || entry === "__tests__")
+      ) {
+        continue;
+      }
+      out.push(...collectSourceFiles(abs, options));
+    } else if (SOURCE_FILE_EXT.test(entry)) {
+      if (excluded?.has(path.resolve(abs))) continue;
+      if (options?.excludeTests && TEST_FILE_EXT.test(entry)) continue;
+      out.push(abs);
+    }
+  }
+  return out;
+}
 
 /** All 148 standard CSS Color Module Level 4 named colors (lowercase). */
 export const CSS_NAMED_COLORS: ReadonlySet<string> = new Set([
@@ -167,10 +204,27 @@ export const BARE_WHITE_BLACK =
   /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:white|black)(?:\/\d+)?(?![\w-])/g;
 
 export const ARBITRARY_FONT_SIZE =
-  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
+  /(?<![\w-])(?:[\w-]+:)*(?:text-\[(?:(?:length|percentage):[^[\]]+|(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|pt|pc|in|cm|mm|q|ch|ex|cap|ic|lh|rlh|svw|svh|lvw|lvh|dvw|dvh|vmin|vmax|vw|vh|vi|vb|cqw|cqh|cqi|cqb|cqmin|cqmax|%)|(?:clamp|calc|min|max)\([^[\]]+\))\]|\[font-size:[^[\]]+\])/gi;
 
 export const COLOR_LITERAL =
   /(?:(?<![\w&])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![0-9a-fA-F\w-])|(?<![a-zA-Z0-9_$.-])(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color|color-mix|light-dark)\()/gi;
+
+const CSS_COLOR_DECL_PROP =
+  "(?:color|background(?:-color)?|border(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?(?:-color)?|outline(?:-color)?|fill|stroke|stop-color|text-decoration-color|box-shadow|text-shadow|caret-color|accent-color)";
+
+const CSS_COLOR_DECLARATION = new RegExp(
+  `(?<![\\w-])${CSS_COLOR_DECL_PROP}\\s*:\\s*((?:\\$\\{[^}]*\\}|[^;}"'\`\\]\\n])+)`,
+  "gi",
+);
+
+const HTML_COLOR_ATTR =
+  /(?<![\w-])(?:fill|stroke|bgcolor|color|stop-color|stopColor)\s*=\s*(["'])([^"']+)\1/gi;
+
+const JS_COLOR_OBJECT_PROP =
+  /(?<![\w-$])(?:theme_color|background_color|themeColor|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|textColor|outlineColor|caretColor|accentColor|stopColor|textDecorationColor|color|fill|stroke)["']?\s*:\s*(["'`])([^"'`$]+)\1/g;
+
+const JS_COLOR_SHORTHAND_PROP =
+  /(?<![\w-$])(?:background|border|borderTop|borderRight|borderBottom|borderLeft|outline|boxShadow|textShadow)["']?\s*:\s*(["'`])([^"'`$]+)\1/g;
 
 const ARBITRARY_COLOR_UTILITY =
   /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-\[([^[\]]+)\]/g;
@@ -238,13 +292,62 @@ export function findArbitraryColorMatches(line: string): string[] {
   return hits;
 }
 
+function containsNamedCssColor(rawValue: string): boolean {
+  const scrubbed = rawValue
+    .replace(/\$\{[^}]*\}/g, " ")
+    .replace(/\burl\([^)]*\)/gi, " ")
+    .replace(/\bvar\(\s*--[\w-]+\s*\)/gi, " ");
+  for (const token of scrubbed.split(/[\s,/()!]+/)) {
+    if (token && CSS_NAMED_COLORS.has(token.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function findColorLiteralMatches(line: string): string[] {
+  const hits: string[] = [];
+  for (const m of line.matchAll(COLOR_LITERAL)) {
+    hits.push(m[0]);
+  }
+  for (const m of line.matchAll(CSS_COLOR_DECLARATION)) {
+    if (containsNamedCssColor(m[1] ?? "")) {
+      hits.push(m[0].trim());
+    }
+  }
+  for (const m of line.matchAll(HTML_COLOR_ATTR)) {
+    const value = (m[2] ?? "").trim();
+    if (
+      CSS_NAMED_COLORS.has(value.toLowerCase()) ||
+      (/^var\(/i.test(value) && containsNamedCssColor(value))
+    ) {
+      hits.push(m[0]);
+    }
+  }
+  for (const m of line.matchAll(JS_COLOR_OBJECT_PROP)) {
+    const value = (m[2] ?? "").trim();
+    if (
+      CSS_NAMED_COLORS.has(value.toLowerCase()) ||
+      (/^var\(/i.test(value) && containsNamedCssColor(value))
+    ) {
+      hits.push(m[0]);
+    }
+  }
+  for (const m of line.matchAll(JS_COLOR_SHORTHAND_PROP)) {
+    if (containsNamedCssColor(m[2] ?? "")) {
+      hits.push(m[0]);
+    }
+  }
+  return hits;
+}
+
 export function hasAllowMarker(
   rawLines: readonly string[],
   lineIndex: number,
   categories: readonly AllowCategory[],
 ): boolean {
   const re = new RegExp(
-    `\\bds-allow:\\s*(?:${categories.join("|")})\\s+—\\s+\\S`,
+    `\\bds-allow:\\s*(?:${categories.join("|")})\\s+—\\s+(?!\\*\\/)\\S`,
   );
   const curr = rawLines[lineIndex] ?? "";
   const prev = lineIndex > 0 ? (rawLines[lineIndex - 1] ?? "") : "";
@@ -326,4 +429,20 @@ export function arbitraryColorsInFile(
   options?: ScanOptions,
 ): string[] {
   return arbitraryColorsInText(readFileSync(file, "utf8"), label, options);
+}
+
+export function colorLiteralsInText(
+  raw: string,
+  label: string,
+  options?: ScanOptions,
+): string[] {
+  return scanLinesWith(raw, label, findColorLiteralMatches, options);
+}
+
+export function colorLiteralsInFile(
+  file: string,
+  label: string,
+  options?: ScanOptions,
+): string[] {
+  return colorLiteralsInText(readFileSync(file, "utf8"), label, options);
 }

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/postcss";
 import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "@idcr/ui";
@@ -8,10 +8,11 @@ import { describe, expect, it } from "vitest";
 import {
   ARBITRARY_FONT_SIZE,
   BARE_WHITE_BLACK,
-  COLOR_LITERAL,
   RAW_PALETTE_CLASS,
   UNSAFE_TEXT_DESTRUCTIVE,
   arbitraryColorsInFile,
+  collectSourceFiles,
+  colorLiteralsInFile,
   matchesInFile,
   stripBlockCommentsPreserveLines,
   type ScanOptions,
@@ -59,20 +60,10 @@ function sourceFiles(
   dir: string,
   options?: { excludeTests?: boolean },
 ): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const abs = path.join(dir, entry);
-    if (statSync(abs).isDirectory()) {
-      if (options?.excludeTests && entry === "__tests__") continue;
-      out.push(...sourceFiles(abs, options));
-    } else if (/\.(ts|tsx)$/.test(entry) && abs !== SELF) {
-      if (options?.excludeTests && /\.(test|spec)\.(ts|tsx)$/.test(entry)) {
-        continue;
-      }
-      out.push(abs);
-    }
-  }
-  return out;
+  return collectSourceFiles(dir, {
+    excludeTests: options?.excludeTests,
+    excludeFiles: [SELF],
+  });
 }
 
 function matchesIn(file: string, re: RegExp, options?: ScanOptions): string[] {
@@ -102,10 +93,13 @@ function extractUiPascalExports(): Set<string> {
 }
 
 describe("admin design-token usage (ICR-240 / ICR-244)", () => {
-  it("scans a non-empty source tree", () => {
-    expect(sourceFiles(SRC_DIR, { excludeTests: true }).length).toBeGreaterThan(
-      50,
+  it("scans a non-empty source tree including app CSS files", () => {
+    const files = sourceFiles(SRC_DIR, { excludeTests: true });
+    expect(files.length).toBeGreaterThan(50);
+    const rels = files.map((f) =>
+      path.relative(SRC_DIR, f).split(path.sep).join("/"),
     );
+    expect(rels).toContain("app/globals.css");
   });
 
   it("never uses text-destructive as foreground text", () => {
@@ -330,7 +324,7 @@ describe("shared admin UI & cross-tree guardrails (ICR-250 / ICR-244)", () => {
 
   it("contains no hard-coded color literals across non-test source (unless marked ds-allow)", () => {
     const hits = sourceFiles(SRC_DIR, { excludeTests: true }).flatMap((f) =>
-      matchesIn(f, COLOR_LITERAL, {
+      colorLiteralsInFile(f, path.relative(SRC_DIR, f), {
         stripComments: true,
         allowCategories: ["media-overlay", "brand-mark"],
       }),

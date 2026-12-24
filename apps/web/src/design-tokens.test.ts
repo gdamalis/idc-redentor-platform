@@ -8,10 +8,11 @@ import { describe, expect, it } from "vitest";
 import {
   ARBITRARY_FONT_SIZE,
   BARE_WHITE_BLACK,
-  COLOR_LITERAL,
   RAW_PALETTE_CLASS,
   UNSAFE_TEXT_DESTRUCTIVE,
   arbitraryColorsInFile,
+  collectSourceFiles,
+  colorLiteralsInFile,
   matchesInFile,
   stripBlockCommentsPreserveLines,
   type ScanOptions,
@@ -63,20 +64,10 @@ function sourceFiles(
   dir: string,
   options?: { excludeTests?: boolean },
 ): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const abs = path.join(dir, entry);
-    if (statSync(abs).isDirectory()) {
-      if (options?.excludeTests && entry === "__tests__") continue;
-      out.push(...sourceFiles(abs, options));
-    } else if (/\.(ts|tsx)$/.test(entry) && abs !== SELF) {
-      if (options?.excludeTests && /\.(test|spec)\.(ts|tsx)$/.test(entry)) {
-        continue;
-      }
-      out.push(abs);
-    }
-  }
-  return out;
+  return collectSourceFiles(dir, {
+    excludeTests: options?.excludeTests,
+    excludeFiles: [SELF],
+  });
 }
 
 function nonTestAppFiles(): string[] {
@@ -185,10 +176,17 @@ describe("web design-system convergence & guardrails (ICR-37 / ICR-244)", () => 
     expect(hits).toEqual([]);
   });
 
+  it("includes app CSS files in the scanned non-test source list", () => {
+    const rels = nonTestAppFiles().map((f) =>
+      path.relative(WEB_DIR, f).split(path.sep).join("/"),
+    );
+    expect(rels).toContain("src/app/globals.css");
+  });
+
   it("contains no hard-coded color literals in src/ or lib/ (unless marked ds-allow)", () => {
     const files = nonTestAppFiles();
     const hits = files.flatMap((f) =>
-      matchesIn(f, COLOR_LITERAL, {
+      colorLiteralsInFile(f, path.relative(WEB_DIR, f), {
         stripComments: true,
         allowCategories: ["media-overlay", "brand-mark"],
       }),
@@ -372,8 +370,7 @@ describe("web shared primitives live in @idcr/ui (ICR-247)", () => {
 describe("web shadows, layers and durations (ICR-249)", () => {
   const stripComments = (src: string) =>
     src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  const sources = () =>
-    sourceFiles(SRC_DIR).filter((file) => !/\.test\.tsx?$/.test(file));
+  const sources = () => sourceFiles(SRC_DIR, { excludeTests: true });
   const scan = (re: RegExp, accept: (m: RegExpMatchArray) => boolean) =>
     sources().flatMap((file) =>
       [...stripComments(readFileSync(file, "utf8")).matchAll(re)]

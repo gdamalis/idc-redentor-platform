@@ -1,5 +1,15 @@
 // @vitest-environment node
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ELEVATIONS, Z_LAYERS } from "./layers";
@@ -14,6 +24,9 @@ import {
   UNSAFE_TEXT_DESTRUCTIVE,
   arbitraryColorsInFile,
   arbitraryColorsInText,
+  collectSourceFiles,
+  colorLiteralsInFile,
+  colorLiteralsInText,
   matchesInFile,
   scanText,
   type ScanOptions,
@@ -41,21 +54,7 @@ function componentDirs(dir: string): string[] {
 }
 
 function nonTestSourceFiles(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const abs = path.join(dir, entry);
-    if (statSync(abs).isDirectory()) {
-      if (entry === "test-utils" || entry === "__tests__") continue;
-      out.push(...nonTestSourceFiles(abs));
-    } else if (
-      /\.(ts|tsx)$/.test(entry) &&
-      !/\.(test|spec)\.(ts|tsx)$/.test(entry)
-    ) {
-      out.push(abs);
-    }
-  }
-  return out;
+  return collectSourceFiles(dir, { excludeTests: true });
 }
 
 function matchesIn(file: string, re: RegExp, options?: ScanOptions): string[] {
@@ -99,12 +98,26 @@ describe("@idcr/ui design-token invariants", () => {
     expect(hits).toEqual([]);
   });
 
-  it("contains no raw color literals outside brand.ts (unless marked ds-allow)", () => {
-    const brandFile = path.join(SRC_DIR, "brand.ts");
-    const files = nonTestSourceFiles(SRC_DIR).filter((f) => f !== brandFile);
+  it("includes base.css in the scanned non-test source list", () => {
+    const rels = nonTestSourceFiles(SRC_DIR).map((f) =>
+      path.relative(SRC_DIR, f).split(path.sep).join("/"),
+    );
+    expect(rels).toContain("base.css");
+  });
+
+  it("contains no raw color literals outside brand.ts and tokens.css (unless marked ds-allow)", () => {
+    const exempt = new Set([
+      path.join(SRC_DIR, "brand.ts"),
+      path.join(SRC_DIR, "tokens.css"),
+    ]);
+    const files = nonTestSourceFiles(SRC_DIR).filter((f) => !exempt.has(f));
+    const rels = files.map((f) =>
+      path.relative(SRC_DIR, f).split(path.sep).join("/"),
+    );
     expect(files.length).toBeGreaterThan(20);
+    expect(rels).toContain("base.css");
     const hits = files.flatMap((f) =>
-      matchesIn(f, COLOR_LITERAL, {
+      colorLiteralsInFile(f, path.relative(SRC_DIR, f), {
         stripComments: true,
         allowCategories: ["media-overlay", "brand-mark"],
       }),
@@ -414,6 +427,200 @@ describe("design-guardrails scanner regressions", () => {
         scanText(snippet, "helper.ts", COLOR_LITERAL, { stripComments: true }),
         snippet,
       ).toEqual([]);
+    }
+  });
+
+  it("detects arbitrary font sizes across all CSS units, math functions, text-[length:...], and [font-size:...]", () => {
+    const badSizes = [
+      tw("text", "[14px]"),
+      tw("text", "[.875rem]"),
+      tw("text", "[1.2em]"),
+      tw("text", "[12pt]"),
+      tw("text", "[1pc]"),
+      tw("text", "[0.5in]"),
+      tw("text", "[1cm]"),
+      tw("text", "[4mm]"),
+      tw("text", "[10q]"),
+      tw("text", "[2ch]"),
+      tw("text", "[1.5ex]"),
+      tw("text", "[1cap]"),
+      tw("text", "[1ic]"),
+      tw("text", "[1lh]"),
+      tw("text", "[1rlh]"),
+      tw("text", "[2vw]"),
+      tw("text", "[2vh]"),
+      tw("text", "[2vi]"),
+      tw("text", "[2vb]"),
+      tw("text", "[2vmin]"),
+      tw("text", "[2vmax]"),
+      tw("text", "[2svw]"),
+      tw("text", "[2svh]"),
+      tw("text", "[2lvw]"),
+      tw("text", "[2lvh]"),
+      tw("text", "[2dvw]"),
+      tw("text", "[2dvh]"),
+      tw("text", "[2cqw]"),
+      tw("text", "[2cqh]"),
+      tw("text", "[2cqi]"),
+      tw("text", "[2cqb]"),
+      tw("text", "[2cqmin]"),
+      tw("text", "[2cqmax]"),
+      tw("text", "[110%]"),
+      `md:${tw("text", "[12pt]")}/tight`,
+      tw("text", "[clamp(1rem,2vw,2rem)]"),
+      tw("text", "[calc(1rem+2px)]"),
+      tw("text", "[min(2rem,4vw)]"),
+      tw("text", "[max(1rem,2vw)]"),
+      tw("text", "[length:14px]"),
+      tw("text", "[length:var(--custom)]"),
+      `[${["font-size", "14px"].join(":")}]`,
+      `md:[${["font-size", "1.25rem"].join(":")}]`,
+    ];
+    for (const cls of badSizes) {
+      expect(
+        scanText(`className="${cls}"`, "fixture.tsx", ARBITRARY_FONT_SIZE),
+        cls,
+      ).not.toEqual([]);
+    }
+
+    const allowedSnippets = [
+      `className="${tw("text", "[color:var(--primary)]")}"`,
+      `className="${tw("text", "[color:red]")}"`,
+      `className="${tw("text", "[var(--foreground)]")}"`,
+      'className="text-2xs text-sm text-3xl"',
+      'const emailCss = "font-size: 14px;";',
+    ];
+    for (const snippet of allowedSnippets) {
+      expect(
+        scanText(snippet, "fixture.tsx", ARBITRARY_FONT_SIZE),
+        snippet,
+      ).toEqual([]);
+    }
+  });
+
+  it("detects named CSS colors in CSS declarations, SVG/HTML attributes, and color-bearing JS/TS config objects", () => {
+    const badSnippets = [
+      'const html = `<p style="color: red">Hi</p>`;',
+      'const html = `<div style="background: white">Hi</div>`;',
+      'const html = `<div style="background-color: navy;">Hi</div>`;',
+      'const html = `<div style="border: 1px solid lightgray;">Hi</div>`;',
+      'const html = `<div style="border-top-color: crimson">Hi</div>`;',
+      'const html = `<div style="outline: 2px solid orange">Hi</div>`;',
+      'const html = `<div style="box-shadow: 0 2px 4px black">Hi</div>`;',
+      'const html = `<div style="text-shadow: 0 1px 2px rebeccapurple">Hi</div>`;',
+      'const html = `<div style="caret-color: tomato; accent-color: teal">Hi</div>`;',
+      'const html = `<div style="text-decoration-color: gold">Hi</div>`;',
+      'const html = `<svg><path fill="black" stroke="blue" /></svg>`;',
+      'const html = `<table bgcolor="white"><font color="red">Hi</font></table>`;',
+      'export const manifest = { theme_color: "white", background_color: "black" };',
+      'export const viewport = { themeColor: "navy" };',
+      'const style = { backgroundColor: "ivory", borderColor: "silver", textColor: "maroon" };',
+      'const item = { color: "red", fill: "black", stroke: "blue" };',
+      'const inline = { border: "1px solid lightgray" };',
+    ];
+    for (const snippet of badSnippets) {
+      expect(
+        colorLiteralsInText(snippet, "fixture.ts", { stripComments: true }),
+        snippet,
+      ).not.toEqual([]);
+    }
+
+    const allowedSnippets = [
+      'const html = `<p style="color: var(--foreground); background: transparent;">Hi</p>`;',
+      'const html = `<div style="border: 1px solid currentColor; outline: none;">Hi</div>`;',
+      'const html = `<div style="color: inherit; background-color: initial;">Hi</div>`;',
+      'const html = `<div style="color: unset; border-color: revert;">Hi</div>`;',
+      'const html = `<div style="color: ${BRAND_COLORS.gold}; border: 1px solid ${BRAND_COLORS.border};">Hi</div>`;',
+      'const html = `<svg><path fill="currentColor" stroke="none" /></svg>`;',
+      "export const manifest = { theme_color: BRAND_COLORS.primary, background_color: BRAND_COLORS.background };",
+      "export const viewport = { themeColor: BRAND_DARK_COLORS.background };",
+      'const style = { color: "transparent", fill: "none", stroke: "currentColor", backgroundColor: "var(--card)" };',
+      'const style2 = { color: "inherit", borderColor: "initial", outlineColor: "unset", accentColor: "revert" };',
+      '// color: red; themeColor: "navy";',
+      '/* background: white; fill="black" */',
+    ];
+    for (const snippet of allowedSnippets) {
+      expect(
+        colorLiteralsInText(snippet, "fixture.ts", { stripComments: true }),
+        snippet,
+      ).toEqual([]);
+    }
+  });
+
+  it("collects .css and JS/JSX/MJS/CJS source files, catches CSS violations, and honors CSS ds-allow comments", () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "idcr-guardrails-"));
+    try {
+      const stylesCss = path.join(tmpDir, "styles.css");
+      const allowedCss = path.join(tmpDir, "allowed.css");
+      const helperMjs = path.join(tmpDir, "helper.mjs");
+      const legacyJs = path.join(tmpDir, "legacy.js");
+      const widgetJsx = path.join(tmpDir, "widget.jsx");
+      const configCjs = path.join(tmpDir, "config.cjs");
+      const ignoredTest = path.join(tmpDir, "ignored.test.ts");
+      const ignoredSpec = path.join(tmpDir, "ignored.spec.js");
+      const testUtilsDir = path.join(tmpDir, "test-utils");
+      const testsDir = path.join(tmpDir, "__tests__");
+      mkdirSync(testUtilsDir);
+      mkdirSync(testsDir);
+
+      writeFileSync(
+        stylesCss,
+        [
+          `.bad { @apply ${tw("text", "blue", "600")}; }`,
+          ".raw { color: #ff0000; background: white; }",
+        ].join("\n"),
+      );
+      writeFileSync(
+        allowedCss,
+        [
+          "/* ds-allow: media-overlay — translucent hero backdrop */",
+          ".hero { background-color: black; }",
+          ".inline { color: white; /* ds-allow: media-overlay — text on photo */ }",
+          "/* ds-allow: media-overlay — */",
+          ".empty-reason { background-color: black; }",
+        ].join("\n"),
+      );
+      writeFileSync(helperMjs, "export const ok = true;\n");
+      writeFileSync(legacyJs, "export const ok = true;\n");
+      writeFileSync(widgetJsx, "export const Widget = () => null;\n");
+      writeFileSync(configCjs, "module.exports = {};\n");
+      writeFileSync(ignoredTest, "export const ignored = true;\n");
+      writeFileSync(ignoredSpec, "export const ignored = true;\n");
+      writeFileSync(
+        path.join(testUtilsDir, "fixture.css"),
+        ".ignored { color: red; }\n",
+      );
+      writeFileSync(
+        path.join(testsDir, "fixture.css"),
+        ".ignored { color: red; }\n",
+      );
+
+      const collected = collectSourceFiles(tmpDir, { excludeTests: true })
+        .map((f) => path.relative(tmpDir, f).split(path.sep).join("/"))
+        .sort();
+      expect(collected).toEqual([
+        "allowed.css",
+        "config.cjs",
+        "helper.mjs",
+        "legacy.js",
+        "styles.css",
+        "widget.jsx",
+      ]);
+
+      expect(matchesInFile(stylesCss, "styles.css", RAW_PALETTE_CLASS)).toEqual(
+        [`styles.css:1: ${tw("text", "blue", "600")}`],
+      );
+      expect(
+        colorLiteralsInFile(stylesCss, "styles.css", { stripComments: true }),
+      ).toEqual(["styles.css:2: #ff0000", "styles.css:2: background: white"]);
+      expect(
+        colorLiteralsInFile(allowedCss, "allowed.css", {
+          stripComments: true,
+          allowCategories: ["media-overlay"],
+        }),
+      ).toEqual(["allowed.css:5: background-color: black"]);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 });
