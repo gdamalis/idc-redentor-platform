@@ -444,6 +444,7 @@ async function renderCard(html, outPath) {
     });
     await page.setContent(html, { waitUntil: "networkidle" });
     // Ensure web fonts are loaded before snapshotting so Playfair/Outfit render.
+    // eslint-disable-next-line no-undef -- callback executes in Playwright's browser context where `document` is defined
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: outPath, type: "png", fullPage: false });
   } finally {
