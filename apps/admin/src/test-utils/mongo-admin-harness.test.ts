@@ -1,20 +1,75 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { createReplSetMock, stopReplSetMock, getUriMock } = vi.hoisted(() => {
+const {
+  createReplSetMock,
+  stopReplSetMock,
+  getUriMock,
+  closeAdminClientMock,
+  connectMock,
+  getAdminDbMock,
+  ensureAuthIndexesMock,
+  resetAuthIndexesCacheMock,
+  ensureRbacIndexesMock,
+  resetRbacIndexesCacheMock,
+  ensureRbacAuditIndexesMock,
+  resetRbacAuditIndexesCacheMock,
+} = vi.hoisted(() => {
   const stopReplSetMock = vi.fn().mockResolvedValue(true);
   const getUriMock = vi.fn();
   const createReplSetMock = vi.fn(async () => ({
     getUri: getUriMock,
     stop: stopReplSetMock,
   }));
-  return { createReplSetMock, stopReplSetMock, getUriMock };
+  const closeAdminClientMock = vi.fn().mockResolvedValue(undefined);
+  const connectMock = vi.fn().mockResolvedValue({});
+  const getAdminDbMock = vi.fn(() => ({
+    databaseName: "ministry-admin-test",
+    listCollections: () => ({ toArray: async () => [] }),
+  }));
+  return {
+    createReplSetMock,
+    stopReplSetMock,
+    getUriMock,
+    closeAdminClientMock,
+    connectMock,
+    getAdminDbMock,
+    ensureAuthIndexesMock: vi.fn().mockResolvedValue(undefined),
+    resetAuthIndexesCacheMock: vi.fn(),
+    ensureRbacIndexesMock: vi.fn().mockResolvedValue(undefined),
+    resetRbacIndexesCacheMock: vi.fn(),
+    ensureRbacAuditIndexesMock: vi.fn().mockResolvedValue(undefined),
+    resetRbacAuditIndexesCacheMock: vi.fn(),
+  };
 });
 
 vi.mock("mongodb-memory-server-core", () => ({
   MongoMemoryReplSet: {
     create: createReplSetMock,
   },
+}));
+
+vi.mock("@src/service/database.service", () => ({
+  closeAdminClient: closeAdminClientMock,
+  connect: connectMock,
+  getAdminDb: getAdminDbMock,
+}));
+
+vi.mock("@src/service/user.service", () => ({
+  ensureAuthIndexes: ensureAuthIndexesMock,
+  resetAuthIndexesCache: resetAuthIndexesCacheMock,
+}));
+
+vi.mock("@src/service/role.service", () => ({
+  ensureRbacIndexes: ensureRbacIndexesMock,
+  resetRbacIndexesCache: resetRbacIndexesCacheMock,
+  listRoles: vi.fn(),
+  seedSystemRoles: vi.fn(),
+}));
+
+vi.mock("@src/service/rbac-audit.service", () => ({
+  ensureRbacAuditIndexes: ensureRbacAuditIndexesMock,
+  resetRbacAuditIndexesCache: resetRbacAuditIndexesCacheMock,
 }));
 
 import {
@@ -179,5 +234,23 @@ describe("createAdminMongoHarness fail-closed guards", () => {
     expect(process.env.MONGODB_URI).toBe(
       "mongodb://sentinel-unchanged/ministry-admin-test",
     );
+  });
+
+  it("throws loudly if reset() or ensureIndexes() is called after stop(), while stop() stays idempotent", async () => {
+    vi.stubEnv("MONGODB_URI", "mongodb://sentinel-unchanged/ministry-admin-test");
+    getUriMock.mockReturnValue(
+      "mongodb://127.0.0.1:27017/ministry-admin-test?replicaSet=testset",
+    );
+
+    const harness = await createAdminMongoHarness({
+      dbName: "ministry-admin-test",
+    });
+
+    await harness.stop();
+    await harness.stop();
+    expect(stopReplSetMock).toHaveBeenCalledTimes(1);
+
+    await expect(harness.reset()).rejects.toThrow(/stopped/i);
+    await expect(harness.ensureIndexes()).rejects.toThrow(/stopped/i);
   });
 });

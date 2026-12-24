@@ -150,7 +150,14 @@ export async function createAdminMongoHarness(
     throw error;
   }
 
+  let isStopped = false;
+
   const ensureIndexes = async (): Promise<void> => {
+    if (isStopped) {
+      throw new Error(
+        "Admin Mongo harness is stopped; cannot call ensureIndexes() after stop().",
+      );
+    }
     resetAllServiceIndexCaches();
     await Promise.all([
       ensureAuthIndexes(),
@@ -183,9 +190,12 @@ export async function createAdminMongoHarness(
     throw error;
   }
 
-  let isStopped = false;
-
   const reset = async (): Promise<void> => {
+    if (isStopped) {
+      throw new Error(
+        "Admin Mongo harness is stopped; cannot call reset() after stop().",
+      );
+    }
     const db = getAdminDb();
     assertTestAdminDbName(db.databaseName);
 

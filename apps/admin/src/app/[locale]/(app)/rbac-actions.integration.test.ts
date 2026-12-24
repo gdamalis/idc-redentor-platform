@@ -1,16 +1,29 @@
 // @vitest-environment node
+import type { ClientSession } from "mongodb";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSION_KEYS } from "@src/lib/rbac/permissions";
 import { retainsAdministrability } from "@src/lib/rbac/last-admin";
 import type { AdminStateSnapshot } from "@src/lib/rbac/last-admin";
 import type { AdminUser, RbacAuditEntry } from "@src/service/types";
 
-const { requirePermissionMock, revalidatePathMock, sendInviteEmailMock } =
-  vi.hoisted(() => ({
-    requirePermissionMock: vi.fn(),
-    revalidatePathMock: vi.fn(),
-    sendInviteEmailMock: vi.fn().mockResolvedValue(true),
-  }));
+const {
+  requirePermissionMock,
+  revalidatePathMock,
+  sendInviteEmailMock,
+  touchGuardInterceptor,
+} = vi.hoisted(() => ({
+  requirePermissionMock: vi.fn(),
+  revalidatePathMock: vi.fn(),
+  sendInviteEmailMock: vi.fn().mockResolvedValue(true),
+  touchGuardInterceptor: {
+    current: null as
+      | ((
+          actualTouch: (session: ClientSession) => Promise<void>,
+          session: ClientSession,
+        ) => Promise<void>)
+      | null,
+  },
+}));
 
 vi.mock("@src/lib/rbac/require-permission", () => ({
   requirePermission: requirePermissionMock,
@@ -37,6 +50,21 @@ vi.mock("@src/i18n/routing", () => ({
 vi.mock("@src/service/auth-email", () => ({
   sendInviteEmail: sendInviteEmailMock,
 }));
+
+vi.mock("@src/service/rbac-guard.service", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@src/service/rbac-guard.service")>();
+  return {
+    ...actual,
+    touchAdministrabilityGuard: (session: ClientSession) => {
+      const interceptor = touchGuardInterceptor.current;
+      if (interceptor) {
+        return interceptor(actual.touchAdministrabilityGuard, session);
+      }
+      return actual.touchAdministrabilityGuard(session);
+    },
+  };
+});
 
 import { getAdminDb } from "@src/service/database.service";
 import { listRoles } from "@src/service/role.service";
@@ -101,11 +129,173 @@ async function readPersistedSnapshot(): Promise<AdminStateSnapshot> {
   };
 }
 
+interface DeferredGate {
+  readonly wait: () => Promise<void>;
+  readonly release: () => void;
+  readonly didTimeout: () => boolean;
+}
+
+interface GuardOverlapMetrics {
+  readonly bothEnteredBeforeFirstCommit: boolean;
+  readonly timedOut: boolean;
+  readonly distinctSessions: number;
+  readonly totalGuardCalls: number;
+  readonly retryGuardCalls: number;
+  readonly writeConflictCount: number;
+}
+
+function isWriteConflictError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: number }).code === 112
+  );
+}
+
+function createDeferredGate(timeoutMs: number): DeferredGate {
+  let isReleased = false;
+  let timedOut = false;
+  let resolvePromise: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const promise = new Promise<void>((resolve) => {
+    resolvePromise = resolve;
+  });
+
+  const release = (): void => {
+    if (isReleased) return;
+    isReleased = true;
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    resolvePromise?.();
+  };
+
+  const wait = (): Promise<void> => {
+    if (isReleased) return Promise.resolve();
+    if (timer === null) {
+      timer = setTimeout(() => {
+        timedOut = true;
+        release();
+      }, timeoutMs);
+    }
+    return promise;
+  };
+
+  return {
+    wait,
+    release,
+    didTimeout: () => timedOut,
+  };
+}
+
+/**
+ * Deterministic two-party barrier around `touchAdministrabilityGuard` for the
+ * first transaction attempt of each concurrent request:
+ * 1. Entry gate: holds the first arrival inside its open transaction callback
+ *    until the second request has also entered its transaction callback,
+ *    proving both transactions overlap before either commits.
+ * 2. Overlap-hold gate: whichever transaction acquires the uncommitted write
+ *    lock on `rbacGuard` first holds its transaction open until the second
+ *    request's first guard attempt runs against that lock and settles (raising
+ *    real MongoDB WriteConflict code 112 under a working guard). Driver
+ *    retries reuse the same `ClientSession` and bypass both gates so retries
+ *    can never deadlock.
+ */
+function createGuardOverlapController(timeoutMs = 3_000) {
+  const entryGate = createDeferredGate(timeoutMs);
+  const overlapHoldGate = createDeferredGate(timeoutMs);
+  const seenSessions = new Set<ClientSession>();
+
+  let bothEnteredBeforeFirstCommit = false;
+  let completedActions = 0;
+  let firstAttemptsSettled = 0;
+  let totalGuardCalls = 0;
+  let retryGuardCalls = 0;
+  let writeConflictCount = 0;
+
+  const intercept = async (
+    actualTouch: (session: ClientSession) => Promise<void>,
+    session: ClientSession,
+  ): Promise<void> => {
+    totalGuardCalls += 1;
+    const isFirstAttempt = !seenSessions.has(session);
+
+    if (!isFirstAttempt) {
+      retryGuardCalls += 1;
+      try {
+        await actualTouch(session);
+      } catch (error) {
+        if (isWriteConflictError(error)) {
+          writeConflictCount += 1;
+        }
+        throw error;
+      }
+      return;
+    }
+
+    seenSessions.add(session);
+
+    if (seenSessions.size < 2) {
+      await entryGate.wait();
+    } else {
+      bothEnteredBeforeFirstCommit = completedActions === 0;
+      entryGate.release();
+    }
+
+    let firstAttemptSucceeded = false;
+    try {
+      await actualTouch(session);
+      firstAttemptSucceeded = true;
+    } catch (error) {
+      if (isWriteConflictError(error)) {
+        writeConflictCount += 1;
+      }
+      firstAttemptsSettled += 1;
+      if (firstAttemptsSettled >= 2) {
+        overlapHoldGate.release();
+      }
+      throw error;
+    }
+
+    if (firstAttemptSucceeded) {
+      firstAttemptsSettled += 1;
+      if (firstAttemptsSettled < 2) {
+        await overlapHoldGate.wait();
+      } else {
+        overlapHoldGate.release();
+      }
+    }
+  };
+
+  const markActionCompleted = (): void => {
+    completedActions += 1;
+  };
+
+  const cleanup = (): void => {
+    entryGate.release();
+    overlapHoldGate.release();
+  };
+
+  const metrics = (): GuardOverlapMetrics => ({
+    bothEnteredBeforeFirstCommit,
+    timedOut: entryGate.didTimeout() || overlapHoldGate.didTimeout(),
+    distinctSessions: seenSessions.size,
+    totalGuardCalls,
+    retryGuardCalls,
+    writeConflictCount,
+  });
+
+  return { intercept, markActionCompleted, cleanup, metrics };
+}
+
 beforeAll(async () => {
   harness = await createAdminMongoHarness();
 }, 60_000);
 
 beforeEach(async () => {
+  touchGuardInterceptor.current = null;
   await harness.reset();
   vi.clearAllMocks();
 });
@@ -490,22 +680,40 @@ describe("RBAC concurrent demotion serialization (real MongoDB)", () => {
       });
       authorizeAs(adminA);
 
-      const [resA, resB] = await Promise.all([
-        updateUserStatusAction(
-          undefined,
-          formDataFrom([
-            ["userId", adminA._id.toHexString()],
-            ["status", "disabled"],
-          ]),
-        ),
-        updateUserStatusAction(
-          undefined,
-          formDataFrom([
-            ["userId", adminB._id.toHexString()],
-            ["status", "disabled"],
-          ]),
-        ),
-      ]);
+      const controller = createGuardOverlapController();
+      touchGuardInterceptor.current = controller.intercept;
+
+      let resA;
+      let resB;
+      try {
+        [resA, resB] = await Promise.all([
+          updateUserStatusAction(
+            undefined,
+            formDataFrom([
+              ["userId", adminA._id.toHexString()],
+              ["status", "disabled"],
+            ]),
+          ).finally(controller.markActionCompleted),
+          updateUserStatusAction(
+            undefined,
+            formDataFrom([
+              ["userId", adminB._id.toHexString()],
+              ["status", "disabled"],
+            ]),
+          ).finally(controller.markActionCompleted),
+        ]);
+      } finally {
+        controller.cleanup();
+        touchGuardInterceptor.current = null;
+      }
+
+      const stats = controller.metrics();
+      expect(stats.timedOut).toBe(false);
+      expect(stats.distinctSessions).toBe(2);
+      expect(stats.bothEnteredBeforeFirstCommit).toBe(true);
+      expect(stats.writeConflictCount).toBeGreaterThanOrEqual(1);
+      expect(stats.totalGuardCalls).toBeGreaterThan(2);
+      expect(stats.retryGuardCalls).toBeGreaterThanOrEqual(1);
 
       const outcomes = [resA, resB];
       const winners = outcomes.filter((r) => r.ok);
@@ -555,19 +763,37 @@ describe("RBAC concurrent demotion serialization (real MongoDB)", () => {
       });
       authorizeAs(adminA);
 
-      const [deleteRes, demoteRes] = await Promise.all([
-        deleteUserAction(
-          undefined,
-          formDataFrom([["userId", adminA._id.toHexString()]]),
-        ),
-        updateUserRolesAction(
-          undefined,
-          formDataFrom([
-            ["userId", adminB._id.toHexString()],
-            ["roleIds", leader._id.toHexString()],
-          ]),
-        ),
-      ]);
+      const controller = createGuardOverlapController();
+      touchGuardInterceptor.current = controller.intercept;
+
+      let deleteRes;
+      let demoteRes;
+      try {
+        [deleteRes, demoteRes] = await Promise.all([
+          deleteUserAction(
+            undefined,
+            formDataFrom([["userId", adminA._id.toHexString()]]),
+          ).finally(controller.markActionCompleted),
+          updateUserRolesAction(
+            undefined,
+            formDataFrom([
+              ["userId", adminB._id.toHexString()],
+              ["roleIds", leader._id.toHexString()],
+            ]),
+          ).finally(controller.markActionCompleted),
+        ]);
+      } finally {
+        controller.cleanup();
+        touchGuardInterceptor.current = null;
+      }
+
+      const stats = controller.metrics();
+      expect(stats.timedOut).toBe(false);
+      expect(stats.distinctSessions).toBe(2);
+      expect(stats.bothEnteredBeforeFirstCommit).toBe(true);
+      expect(stats.writeConflictCount).toBeGreaterThanOrEqual(1);
+      expect(stats.totalGuardCalls).toBeGreaterThan(2);
+      expect(stats.retryGuardCalls).toBeGreaterThanOrEqual(1);
 
       const winners = [deleteRes, demoteRes].filter((r) => r.ok);
       const losers = [deleteRes, demoteRes].filter((r) => !r.ok);

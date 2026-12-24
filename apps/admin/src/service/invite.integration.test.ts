@@ -101,6 +101,58 @@ function formDataFrom(
   return fd;
 }
 
+interface DeferredGate {
+  readonly wait: () => Promise<void>;
+  readonly release: () => void;
+  readonly didTimeout: () => boolean;
+}
+
+function isWriteConflictError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: number }).code === 112
+  );
+}
+
+function createDeferredGate(timeoutMs: number): DeferredGate {
+  let isReleased = false;
+  let timedOut = false;
+  let resolvePromise: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const promise = new Promise<void>((resolve) => {
+    resolvePromise = resolve;
+  });
+
+  const release = (): void => {
+    if (isReleased) return;
+    isReleased = true;
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    resolvePromise?.();
+  };
+
+  const wait = (): Promise<void> => {
+    if (isReleased) return Promise.resolve();
+    if (timer === null) {
+      timer = setTimeout(() => {
+        timedOut = true;
+        release();
+      }, timeoutMs);
+    }
+    return promise;
+  };
+
+  return {
+    wait,
+    release,
+    didTimeout: () => timedOut,
+  };
+}
+
 beforeAll(async () => {
   harness = await createAdminMongoHarness();
 }, 60_000);
@@ -330,7 +382,130 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     expect((caught as { code?: number }).code).toBe(11000);
   });
 
-  it("converges on snapshot-isolation race via MongoDB WriteConflict retry and refreshes the winner in place", async () => {
+  it("serializes concurrent transactional createInvite upserts via deterministic two-party barrier and WriteConflict (112) retry", async () => {
+    const { member, leader } = await seedSystemRolesFixture();
+
+    const entryGate = createDeferredGate(3_000);
+    const overlapHoldGate = createDeferredGate(3_000);
+    const seenSessions = new Set<ClientSession>();
+    let bothSnapshottedBeforeWrite = false;
+    let completedTransactions = 0;
+    let firstAttemptsSettled = 0;
+    let totalCreateInviteCalls = 0;
+    let writeConflictCount = 0;
+
+    const runConcurrentInvite = (
+      roleId: string,
+      locale: "es-AR" | "en-US",
+    ) =>
+      withAdminTransaction(async (session) => {
+        const isFirstAttempt = !seenSessions.has(session);
+
+        // Establish each transaction's snapshot before any pending invite
+        // exists. On the first attempt of each transaction, synchronize at
+        // Gate 1 so both transactions are demonstrably open and snapshotted
+        // before either calls the real `createInvite` upsert or commits.
+        const roles = await listRoles(session);
+        expect(roles.length).toBeGreaterThan(0);
+
+        if (isFirstAttempt) {
+          seenSessions.add(session);
+          if (seenSessions.size < 2) {
+            await entryGate.wait();
+          } else {
+            bothSnapshottedBeforeWrite = completedTransactions === 0;
+            entryGate.release();
+          }
+        }
+
+        totalCreateInviteCalls += 1;
+
+        let result;
+        try {
+          // Real untouched `createInvite` -> real `findOneAndUpdate(..., { upsert: true })`.
+          result = await createInvite(
+            {
+              email: "concurrent-upsert@idcr.org",
+              roleIds: [roleId],
+              locale,
+            },
+            session,
+          );
+        } catch (error) {
+          if (isWriteConflictError(error)) {
+            writeConflictCount += 1;
+          }
+          if (isFirstAttempt) {
+            firstAttemptsSettled += 1;
+            if (firstAttemptsSettled >= 2) {
+              overlapHoldGate.release();
+            }
+          }
+          throw error;
+        }
+
+        // Hold whichever first-attempt transaction acquired the uncommitted
+        // partial-unique-index write lock until the other transaction's first
+        // upsert hits that lock and settles (raising real MongoDB
+        // WriteConflict 112). Retries bypass both gates so they never deadlock.
+        if (isFirstAttempt) {
+          firstAttemptsSettled += 1;
+          if (firstAttemptsSettled < 2) {
+            await overlapHoldGate.wait();
+          } else {
+            overlapHoldGate.release();
+          }
+        }
+
+        return result;
+      }).finally(() => {
+        completedTransactions += 1;
+      });
+
+    let resA;
+    let resB;
+    try {
+      [resA, resB] = await Promise.all([
+        runConcurrentInvite(member._id.toHexString(), "es-AR"),
+        runConcurrentInvite(leader._id.toHexString(), "en-US"),
+      ]);
+    } finally {
+      entryGate.release();
+      overlapHoldGate.release();
+    }
+
+    expect(entryGate.didTimeout()).toBe(false);
+    expect(overlapHoldGate.didTimeout()).toBe(false);
+    expect(seenSessions.size).toBe(2);
+    expect(bothSnapshottedBeforeWrite).toBe(true);
+    // Real MongoDB 8.3.16 WiredTiger serializes concurrent transactional
+    // upserts on the partial unique index via WriteConflict (112), which
+    // `withAdminTransaction` retries on a fresh snapshot.
+    expect(writeConflictCount).toBeGreaterThanOrEqual(1);
+    expect(totalCreateInviteCalls).toBeGreaterThan(2);
+
+    expect(resA.ok).toBe(true);
+    expect(resB.ok).toBe(true);
+    if (!resA.ok || !resB.ok) return;
+
+    expect(resA.inviteId).toBe(resB.inviteId);
+    expect([resA.refreshed, resB.refreshed].sort()).toEqual([false, true]);
+
+    const persisted = await getAdminDb()
+      .collection("invites")
+      .find({ email: "concurrent-upsert@idcr.org", status: "pending" })
+      .toArray();
+    expect(persisted).toHaveLength(1);
+
+    const parsed = inviteSchema.parse(persisted[0]);
+    expect(parsed._id.toHexString()).toBe(resA.inviteId);
+    const refresherRoleId = resA.refreshed
+      ? member._id.toHexString()
+      : leader._id.toHexString();
+    expect(parsed.roleIds).toEqual([refresherRoleId]);
+  });
+
+  it("converges when a competing invite commits after snapshot T1 via MongoDB WriteConflict (112) retry", async () => {
     const { member, leader } = await seedSystemRolesFixture();
     let winnerInviteId = "";
     let injectedWinner = false;
@@ -375,11 +550,7 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
           sessionA,
         );
       } catch (error) {
-        if (
-          typeof error === "object" &&
-          error !== null &&
-          (error as { code?: number }).code === 112
-        ) {
+        if (isWriteConflictError(error)) {
           observedWriteConflict = true;
         }
         throw error;
@@ -403,8 +574,27 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     expect(parsed._id.toHexString()).toBe(winnerInviteId);
     expect(parsed.roleIds).toEqual([leader._id.toHexString()]);
   });
+});
 
-  it("maps a real server-side E11000 inside createInvite to { ok: false, reason: 'insert-race' }", async () => {
+/**
+ * Defense-in-depth error-mapping and retry-wiring tests.
+ *
+ * As verified in the real-concurrency tests above, MongoDB 8.3.16 WiredTiger
+ * raises `WriteConflict` (code 112, `TransientTransactionError`) rather than
+ * `E11000` for two concurrent transactional `findOneAndUpdate(..., { upsert: true })`
+ * calls against the `invites` partial unique index.
+ *
+ * These tests do NOT claim a snapshot upsert raises `E11000` on MongoDB 8.3.16;
+ * they explicitly exercise the defense-in-depth error-mapping and outer retry
+ * wiring by causing a genuine server-side `E11000` from the live partial unique
+ * index inside `createInvite` (simulating an exhausted upsert retry budget) and
+ * proving:
+ * 1. `createInvite` maps MongoDB `code: 11000` to `{ ok: false, reason: "insert-race" }`.
+ * 2. `inviteUserAction` aborts Attempt 1 and retries in a fresh `withAdminTransaction`
+ *    (distinct `ClientSession`), refreshing the existing pending invite in place.
+ */
+describe("createInvite E11000 error-mapping and inviteUserAction retry wiring (defense-in-depth)", () => {
+  it("error-mapping: maps a genuine partial-unique-index E11000 inside createInvite to { ok: false, reason: 'insert-race' }", async () => {
     const { member, leader } = await seedSystemRolesFixture();
 
     const winner = await withAdminTransaction((sessionB) =>
@@ -420,9 +610,9 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     expect(winner.ok).toBe(true);
     if (!winner.ok) return;
 
-    // Trigger a REAL MongoDB E11000 from the invites partial unique index
-    // inside the live transaction when createInvite runs its upsert (simulating
-    // an exhausted server-side upsert retry budget).
+    // Trigger a genuine server-side MongoDB E11000 from the live partial unique
+    // index inside the active transaction to exercise `createInvite`'s
+    // `isDuplicateKeyError` -> `{ ok: false, reason: "insert-race" }` branch.
     vi.spyOn(Collection.prototype, "findOneAndUpdate").mockImplementationOnce(
       async function intercepted(
         this: Collection,
@@ -472,7 +662,7 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     expect(parsed.roleIds).toEqual([member._id.toHexString()]);
   });
 
-  it("retries inviteUserAction in a fresh transaction on real insert-race, refreshes in place, and writes one audit entry", async () => {
+  it("retry-wiring: retries inviteUserAction in a fresh transaction on insert-race, refreshes in place, and writes one audit entry", async () => {
     const { admin, leader, member } = await seedSystemRolesFixture();
     const actor = await seedUserFixture({
       email: "inviter@idcr.org",
@@ -481,10 +671,9 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     });
     authorizeAs(actor);
 
-    // Seed the competing winner invite so the live partial unique index raises
-    // a genuine server-side E11000 (not WriteConflict 112) when Attempt 1's
-    // upsert collides, forcing inviteUserAction down its outer fresh-transaction
-    // insert-race retry path.
+    // Seed an existing pending invite so the live partial unique index raises a
+    // genuine server-side E11000 on Attempt 1's injected duplicate insert,
+    // exercising `inviteUserAction`'s outer fresh-transaction `insert-race` retry.
     const winner = await withAdminTransaction((sessionB) =>
       createInvite(
         {
@@ -536,9 +725,10 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
       ok: true,
       data: { emailSent: true, refreshed: true },
     });
-    // Attempt 1 hit real E11000 -> insert-race and aborted; Attempt 2 ran in a
-    // brand-new withAdminTransaction (distinct ClientSession, not a driver retry
-    // on the same session).
+    // Attempt 1 hit genuine partial-unique-index E11000 -> insert-race and
+    // aborted; Attempt 2 ran in a brand-new withAdminTransaction (distinct
+    // ClientSession, not a driver retry on the same session) and executed the
+    // real untouched `findOneAndUpdate` upsert to refresh in place.
     expect(seenListRolesSessions).toHaveLength(2);
     expect(seenListRolesSessions[0]).toBeDefined();
     expect(seenListRolesSessions[1]).toBeDefined();
