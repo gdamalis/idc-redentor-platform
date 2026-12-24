@@ -197,11 +197,18 @@ export const UNSAFE_TEXT_DESTRUCTIVE =
 export const NEXT_INTL_IMPORT =
   /(?:\b(?:from|import)\s*["']next-intl[^"']*["']|\b(?:import|require)\s*\(\s*["']next-intl[^"']*["']\s*\))/g;
 
-export const RAW_PALETTE_CLASS =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?:\/\d+)?(?![\w-])/g;
+const TW_COLOR_UTILITY_PREFIX =
+  "(?:border-[trblxyse]|border|ring-offset|inset-ring|ring|inset-shadow|shadow|text|bg|divide|outline|accent|caret|fill|stroke|decoration|placeholder|from|via|to)";
 
-export const BARE_WHITE_BLACK =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:white|black)(?:\/\d+)?(?![\w-])/g;
+export const RAW_PALETTE_CLASS = new RegExp(
+  `(?<![\\w-])(?:[\\w-]+:)*${TW_COLOR_UTILITY_PREFIX}-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}(?:/\\d+)?(?![\\w-])`,
+  "g",
+);
+
+export const BARE_WHITE_BLACK = new RegExp(
+  `(?<![\\w-])(?:[\\w-]+:)*${TW_COLOR_UTILITY_PREFIX}-(?:white|black)(?:/\\d+)?(?![\\w-])`,
+  "g",
+);
 
 export const ARBITRARY_FONT_SIZE =
   /(?<![\w-])(?:[\w-]+:)*(?:text-\[(?:(?:length|percentage):[^[\]]+|(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|pt|pc|in|cm|mm|q|ch|ex|cap|ic|lh|rlh|svw|svh|lvw|lvh|dvw|dvh|vmin|vmax|vw|vh|vi|vb|cqw|cqh|cqi|cqb|cqmin|cqmax|%)|(?:clamp|calc|min|max)\([^[\]]+\))\]|\[font-size:[^[\]]+\])/gi;
@@ -226,8 +233,10 @@ const JS_COLOR_OBJECT_PROP =
 const JS_COLOR_SHORTHAND_PROP =
   /(?<![\w-$])(?:background|border|borderTop|borderRight|borderBottom|borderLeft|outline|boxShadow|textShadow)["']?\s*:\s*(["'`])([^"'`$]+)\1/g;
 
-const ARBITRARY_COLOR_UTILITY =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-\[([^[\]]+)\]/g;
+const ARBITRARY_COLOR_UTILITY = new RegExp(
+  `(?<![\\w-])(?:[\\w-]+:)*${TW_COLOR_UTILITY_PREFIX}-\\[([^\\[\\]]+)\\]`,
+  "g",
+);
 
 const ARBITRARY_COLOR_PROPERTY =
   /(?<![\w-])(?:[\w-]+:)*\[(?:color|background(?:-color)?|border(?:-(?:top|right|bottom|left|inline|block))?-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color|text-shadow|box-shadow):([^[\]]+)\]/g;

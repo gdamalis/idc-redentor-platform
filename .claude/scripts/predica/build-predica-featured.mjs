@@ -48,36 +48,18 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import {
+  BRAND_COLORS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba,
+} from "../../../packages/ui/src/brand-tokens.mjs";
 import { escapeHtml, formatSermonDate } from "./build-predica-pdf.mjs";
 
 // ── Constants (mirror featuredCard.ts) ─────────────────────────────────────────
 
 const FEATURED_WIDTH = 1200;
 const FEATURED_HEIGHT = 630;
-
-/**
- * Mirrored from `packages/ui/src/brand.ts` (locked by
- * `apps/web/src/utils/predica/brand.parity.test.ts`).
- */
-const BRAND_COLORS = {
-  primary: "#0059B3",
-  secondary: "#EDE7DE",
-  foreground: "#0F1729",
-  background: "#F9FAFB",
-  card: "#FFFFFF",
-  mutedForeground: "#64748B",
-  border: "#E2E8F0",
-  terracotta: "#C05A2A",
-};
-
-const BRAND_DARK_COLORS = {
-  card: "#131D34",
-};
-
-const BRAND_FONTS = {
-  sans: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-  serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
-};
 
 const BRAND = {
   primary: BRAND_COLORS.primary,
@@ -88,15 +70,6 @@ const BRAND = {
   border: BRAND_COLORS.border,
   accent: BRAND_COLORS.terracotta,
 };
-
-/** Convert a 6-digit hex color to an rgba() CSS string. */
-function hexToRgba(hex, alpha) {
-  const clean = hex.replace(/^#/, "");
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
 
 const CARD_LABELS = {
   "es-AR": { kicker: "PRÉDICA", sep: "·" },
@@ -380,14 +353,21 @@ const DEFAULT_LOCALE = "es-AR";
 /** Validate the subset of sermon.json the card needs. Returns error strings (empty = ok). */
 function validateSermon(raw) {
   const errs = [];
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return ["Root must be a JSON object."];
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    return ["Root must be a JSON object."];
   const s = raw;
-  if (typeof s.slug !== "string" || !s.slug.trim()) errs.push("slug: required string");
-  if (typeof s.sermonDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.sermonDate))
+  if (typeof s.slug !== "string" || !s.slug.trim())
+    errs.push("slug: required string");
+  if (
+    typeof s.sermonDate !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(s.sermonDate)
+  )
     errs.push("sermonDate: required YYYY-MM-DD string");
-  if (typeof s.preacher !== "string" || !s.preacher.trim()) errs.push("preacher: required string");
+  if (typeof s.preacher !== "string" || !s.preacher.trim())
+    errs.push("preacher: required string");
   const loc = s.locales?.[DEFAULT_LOCALE];
-  if (!loc || typeof loc !== "object") errs.push(`locales.${DEFAULT_LOCALE}: required object`);
+  if (!loc || typeof loc !== "object")
+    errs.push(`locales.${DEFAULT_LOCALE}: required object`);
   else if (typeof loc.title !== "string" || !loc.title.trim())
     errs.push(`locales.${DEFAULT_LOCALE}.title: required non-empty string`);
   return errs;
@@ -438,7 +418,9 @@ async function generateBackgroundGemini(brief, apiKey, model) {
   });
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`Gemini API ${res.status} ${res.statusText}: ${body.slice(0, 300)}`);
+    throw new Error(
+      `Gemini API ${res.status} ${res.statusText}: ${body.slice(0, 300)}`,
+    );
   }
   const json = await res.json();
   const parts = json?.candidates?.[0]?.content?.parts ?? [];
@@ -456,7 +438,10 @@ async function renderCard(html, outPath) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.setViewportSize({ width: FEATURED_WIDTH, height: FEATURED_HEIGHT });
+    await page.setViewportSize({
+      width: FEATURED_WIDTH,
+      height: FEATURED_HEIGHT,
+    });
     await page.setContent(html, { waitUntil: "networkidle" });
     // Ensure web fonts are loaded before snapshotting so Playfair/Outfit render.
     await page.evaluate(() => document.fonts.ready);
@@ -477,7 +462,8 @@ function parseArgs(argv) {
       out[a.slice(2)] = true;
     } else if (a.startsWith("--")) {
       const v = argv[i + 1];
-      if (v === undefined || v.startsWith("--")) die(2, `error: ${a} requires a value`);
+      if (v === undefined || v.startsWith("--"))
+        die(2, `error: ${a} requires a value`);
       out[a.slice(2)] = v;
       i += 1;
     } else {
@@ -520,10 +506,13 @@ async function main() {
   }
 
   const provider = a.provider ?? "gemini";
-  if (provider !== "gemini") die(2, `error: unsupported --provider '${provider}' (only 'gemini')`);
+  if (provider !== "gemini")
+    die(2, `error: unsupported --provider '${provider}' (only 'gemini')`);
   const model = a.model ?? "gemini-2.5-flash-image";
 
-  const outDir = a.out ? path.resolve(a.out) : path.dirname(path.resolve(jsonPath));
+  const outDir = a.out
+    ? path.resolve(a.out)
+    : path.dirname(path.resolve(jsonPath));
 
   // Read + parse + validate sermon.json
   let sermon;
@@ -567,18 +556,28 @@ async function main() {
     } else {
       const apiKey = await loadEnvVar("GEMINI_API_KEY");
       if (!apiKey) {
-        log("note: GEMINI_API_KEY not set — using the typographic fallback card");
+        log(
+          "note: GEMINI_API_KEY not set — using the typographic fallback card",
+        );
       } else {
-        const brief = a.prompt ?? composeImageBrief({ title, thesis: localeData.thesis, scripture });
+        const brief =
+          a.prompt ??
+          composeImageBrief({ title, thesis: localeData.thesis, scripture });
         log(`generating background via ${model}...`);
         try {
-          const { buffer } = await generateBackgroundGemini(brief, apiKey, model);
+          const { buffer } = await generateBackgroundGemini(
+            brief,
+            apiKey,
+            model,
+          );
           await writeFile(bgPath, buffer);
           backgroundBuffer = buffer;
           usedAi = true;
           log(`  background written: ${bgPath}`);
         } catch (e) {
-          log(`WARNING: image generation failed (${e.message}) — using the typographic fallback`);
+          log(
+            `WARNING: image generation failed (${e.message}) — using the typographic fallback`,
+          );
         }
       }
     }

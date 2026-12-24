@@ -57,6 +57,10 @@ ${SOURCE_NOT_TEST_UTILS_LINE}
 `;
 
 const ALLOWED_LOCAL_UI_DIRS = ["icon-card", "motion"] as const;
+const PREDICA_RUNTIME_SCRIPTS = [
+  path.join(REPO_ROOT, ".claude/scripts/predica/build-predica-featured.mjs"),
+  path.join(REPO_ROOT, ".claude/scripts/predica/build-predica-pdf.mjs"),
+] as const;
 const COMPONENT_DECL =
   /(?:^|\n)\s*(?:export\s+(?:default\s+)?)?(?:(?:async\s+)?function|const)\s+([A-Z][A-Za-z0-9]*)\b/g;
 
@@ -187,6 +191,19 @@ describe("web design-system convergence & guardrails (ICR-37 / ICR-244)", () => 
     const files = nonTestAppFiles();
     const hits = files.flatMap((f) =>
       colorLiteralsInFile(f, path.relative(WEB_DIR, f), {
+        stripComments: true,
+        allowCategories: ["media-overlay", "brand-mark"],
+      }),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("contains no hard-coded color literals in predica runtime scripts (build-predica-featured.mjs, build-predica-pdf.mjs)", () => {
+    for (const file of PREDICA_RUNTIME_SCRIPTS) {
+      expect(existsSync(file), file).toBe(true);
+    }
+    const hits = PREDICA_RUNTIME_SCRIPTS.flatMap((f) =>
+      colorLiteralsInFile(f, path.relative(REPO_ROOT, f), {
         stripComments: true,
         allowCategories: ["media-overlay", "brand-mark"],
       }),

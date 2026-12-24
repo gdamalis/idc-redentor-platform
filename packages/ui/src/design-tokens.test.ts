@@ -105,9 +105,10 @@ describe("@idcr/ui design-token invariants", () => {
     expect(rels).toContain("base.css");
   });
 
-  it("contains no raw color literals outside brand.ts and tokens.css (unless marked ds-allow)", () => {
+  it("contains no raw color literals outside brand.ts, brand-tokens.mjs, and tokens.css (unless marked ds-allow)", () => {
     const exempt = new Set([
       path.join(SRC_DIR, "brand.ts"),
+      path.join(SRC_DIR, "brand-tokens.mjs"),
       path.join(SRC_DIR, "tokens.css"),
     ]);
     const files = nonTestSourceFiles(SRC_DIR).filter((f) => !exempt.has(f));
@@ -129,6 +130,7 @@ describe("@idcr/ui design-token invariants", () => {
     const rscFiles = [
       path.join(SRC_DIR, "index.ts"),
       path.join(SRC_DIR, "brand.ts"),
+      path.join(SRC_DIR, "brand-tokens.mjs"),
       path.join(SRC_DIR, "fonts.ts"),
       path.join(SRC_DIR, "theme/index.ts"),
       path.join(COMPONENTS_DIR, "badge/Badge.tsx"),
@@ -621,6 +623,93 @@ describe("design-guardrails scanner regressions", () => {
       ).toEqual(["allowed.css:5: background-color: black"]);
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("detects directional border, ring-offset, inset-ring, and inset-shadow color utilities across palette, white/black, and arbitrary scanners", () => {
+    const badPalette = [
+      tw("border", "t", "red", "500"),
+      tw("border", "r", "slate", "200"),
+      `${tw("border", "b", "amber", "500")}/50`,
+      tw("border", "l", "zinc", "400"),
+      tw("border", "x", "slate", "200"),
+      tw("border", "y", "emerald", "600"),
+      tw("border", "s", "blue", "500"),
+      tw("border", "e", "rose", "500"),
+      tw("ring", "offset", "blue", "500"),
+      tw("inset", "ring", "indigo", "500"),
+      `${tw("inset", "shadow", "red", "500")}/20`,
+      `hover:${tw("border", "t", "red", "500")}`,
+      `dark:${tw("ring", "offset", "slate", "900")}`,
+    ];
+    for (const cls of badPalette) {
+      expect(
+        scanText(`className="${cls}"`, "fixture.tsx", RAW_PALETTE_CLASS),
+        cls,
+      ).not.toEqual([]);
+    }
+
+    const badWhiteBlack = [
+      tw("border", "b", "white"),
+      `${tw("border", "t", "black")}/50`,
+      tw("border", "x", "white"),
+      tw("border", "y", "black"),
+      tw("border", "s", "white"),
+      tw("border", "e", "black"),
+      tw("ring", "offset", "black"),
+      `${tw("ring", "offset", "white")}/80`,
+      tw("inset", "ring", "white"),
+      `${tw("inset", "shadow", "black")}/20`,
+      `dark:${tw("border", "b", "white")}`,
+    ];
+    for (const cls of badWhiteBlack) {
+      expect(
+        scanText(`className="${cls}"`, "fixture.tsx", BARE_WHITE_BLACK),
+        cls,
+      ).not.toEqual([]);
+    }
+
+    const badArbitrary = [
+      tw("border", "x", "[red]"),
+      tw("border", "t", "[#123456]"),
+      tw("border", "s", "[oklch(0.6_0.2_240)]"),
+      tw("ring", "offset", "[#123456]"),
+      tw("ring", "offset", "[rebeccapurple]"),
+      tw("inset", "ring", "[#ffffff]"),
+      tw("inset", "shadow", "[rgba(0,0,0,0.5)]"),
+      `focus:${tw("ring", "offset", "[#123456]")}`,
+    ];
+    for (const cls of badArbitrary) {
+      expect(
+        arbitraryColorsInText(`className="${cls}"`, "fixture.tsx"),
+        cls,
+      ).not.toEqual([]);
+    }
+
+    const allowedClasses = [
+      tw("border", "t", "[2px]"),
+      tw("border", "x", "[1px]"),
+      tw("border", "s", "2"),
+      tw("ring", "offset", "2"),
+      tw("inset", "ring", "1"),
+      tw("inset", "ring", "[var(--border)]"),
+      tw("border", "t", "border"),
+      tw("ring", "offset", "background"),
+      `${tw("inset", "ring", "primary")}/20`,
+    ];
+    for (const cls of allowedClasses) {
+      expect(
+        scanText(`className="${cls}"`, "fixture.tsx", RAW_PALETTE_CLASS),
+        `RAW_PALETTE_CLASS:${cls}`,
+      ).toEqual([]);
+      expect(
+        scanText(`className="${cls}"`, "fixture.tsx", BARE_WHITE_BLACK),
+        `BARE_WHITE_BLACK:${cls}`,
+      ).toEqual([]);
+      expect(
+        arbitraryColorsInText(`className="${cls}"`, "fixture.tsx"),
+        `arbitraryColorsInText:${cls}`,
+      ).toEqual([]);
     }
   });
 });

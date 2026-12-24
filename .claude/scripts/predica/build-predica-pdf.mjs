@@ -75,6 +75,10 @@
 import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import {
+  BRAND_COLORS,
+  BRAND_FONTS,
+} from "../../../packages/ui/src/brand-tokens.mjs";
 
 // ── Re-export pure helpers ────────────────────────────────────────────────────
 // The canonical source of truth for these functions is
@@ -118,25 +122,6 @@ export function formatSermonDate(dateStr, locale) {
     timeZone: "UTC",
   }).format(date);
 }
-
-/**
- * Mirrored from `packages/ui/src/brand.ts` (locked by
- * `apps/web/src/utils/predica/brand.parity.test.ts`).
- */
-const BRAND_COLORS = {
-  primary: "#0059B3",
-  secondary: "#EDE7DE",
-  foreground: "#0F1729",
-  card: "#FFFFFF",
-  mutedForeground: "#64748B",
-  border: "#E2E8F0",
-  terracotta: "#C05A2A",
-};
-
-const BRAND_FONTS = {
-  sans: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-  serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
-};
 
 /** @type {Record<string, Record<string, string>>} */
 const LABELS = {
@@ -212,7 +197,9 @@ export function renderScriptureReferences(refs, locale) {
   const items = refs
     .map((ref) => {
       const lv = ref[locale] ?? {};
-      const verseRange = ref.toVerse ? `${ref.fromVerse}-${ref.toVerse}` : ref.fromVerse;
+      const verseRange = ref.toVerse
+        ? `${ref.fromVerse}-${ref.toVerse}`
+        : ref.fromVerse;
       const refLine = `${lv.book} ${ref.chapter}:${verseRange} (${L.bibleVersion})`;
       const verse = lv.verseContent
         ? `\n          <blockquote class="verse">${e(lv.verseContent)}</blockquote>`
@@ -253,16 +240,24 @@ export function buildPdfHtml(localeData, common, locale, version) {
   const e = escapeHtml;
   const title = e(localeData.title);
   const eyebrow = e(`${formattedDate} ${L.eyebrowSep} ${serviceLabel}`);
-  const byline = e([common.preacher, ...(common.additionalPreachers ?? [])].join(" · "));
+  const byline = e(
+    [common.preacher, ...(common.additionalPreachers ?? [])].join(" · "),
+  );
 
   const bodyHtml = renderContentBlocks(localeData.content ?? []);
-  const scriptureHtml = renderScriptureReferences(common.scriptureReferences, locale);
+  const scriptureHtml = renderScriptureReferences(
+    common.scriptureReferences,
+    locale,
+  );
 
   const logoHtml = common.logoDataUri
     ? `<img src="${common.logoDataUri}" alt="Logo Iglesia de Cristo Redentor" class="logo" />`
     : `<p class="logo-fallback">Iglesia de Cristo Redentor</p>`;
 
-  const footerText = version != null ? `${e(L.footer)} ${L.eyebrowSep} v${version}` : e(L.footer);
+  const footerText =
+    version != null
+      ? `${e(L.footer)} ${L.eyebrowSep} v${version}`
+      : e(L.footer);
 
   return `<!DOCTYPE html>
 <html lang="${locale}">
@@ -508,7 +503,15 @@ function die(code, msg) {
 // ── Schema validation ─────────────────────────────────────────────────────────
 
 const SUPPORTED_LOCALES = ["es-AR", "en-US"];
-const VALID_BLOCK_TYPES = new Set(["h2", "h3", "p", "blockquote", "ul", "ol", "embeddedAsset"]);
+const VALID_BLOCK_TYPES = new Set([
+  "h2",
+  "h3",
+  "p",
+  "blockquote",
+  "ul",
+  "ol",
+  "embeddedAsset",
+]);
 const TEXT_BLOCK_TYPES = new Set(["h2", "h3", "p", "blockquote"]);
 const LIST_BLOCK_TYPES = new Set(["ul", "ol"]);
 
@@ -525,10 +528,15 @@ function validateSermon(raw) {
   }
   const s = /** @type {Record<string,unknown>} */ (raw);
 
-  if (typeof s.slug !== "string" || !s.slug.trim()) errs.push("slug: required string");
-  if (typeof s.sermonDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.sermonDate))
+  if (typeof s.slug !== "string" || !s.slug.trim())
+    errs.push("slug: required string");
+  if (
+    typeof s.sermonDate !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(s.sermonDate)
+  )
     errs.push("sermonDate: required YYYY-MM-DD string");
-  if (typeof s.preacher !== "string" || !s.preacher.trim()) errs.push("preacher: required string");
+  if (typeof s.preacher !== "string" || !s.preacher.trim())
+    errs.push("preacher: required string");
   if (s.additionalPreachers != null && !Array.isArray(s.additionalPreachers))
     errs.push("additionalPreachers: must be an array when present");
 
@@ -538,8 +546,10 @@ function validateSermon(raw) {
       errs.push("scriptureReferences: must be an array when present");
     } else {
       s.scriptureReferences.forEach((r, i) => {
-        if (typeof r?.chapter !== "string") errs.push(`scriptureReferences[${i}].chapter: required string`);
-        if (typeof r?.fromVerse !== "string") errs.push(`scriptureReferences[${i}].fromVerse: required string`);
+        if (typeof r?.chapter !== "string")
+          errs.push(`scriptureReferences[${i}].chapter: required string`);
+        if (typeof r?.fromVerse !== "string")
+          errs.push(`scriptureReferences[${i}].fromVerse: required string`);
         for (const loc of SUPPORTED_LOCALES) {
           const lv = r?.[loc];
           if (!lv || typeof lv !== "object") {
@@ -547,9 +557,13 @@ function validateSermon(raw) {
             continue;
           }
           if (typeof lv.book !== "string" || !lv.book.trim())
-            errs.push(`scriptureReferences[${i}].${loc}.book: required non-empty string`);
+            errs.push(
+              `scriptureReferences[${i}].${loc}.book: required non-empty string`,
+            );
           if (typeof lv.verseContent !== "string")
-            errs.push(`scriptureReferences[${i}].${loc}.verseContent: required string`);
+            errs.push(
+              `scriptureReferences[${i}].${loc}.verseContent: required string`,
+            );
         }
       });
     }
@@ -581,9 +595,13 @@ function validateSermon(raw) {
           return;
         }
         if (TEXT_BLOCK_TYPES.has(b.type) && typeof b.text !== "string")
-          errs.push(`locales.${loc}.content[${i}].text: required string for ${b.type}`);
+          errs.push(
+            `locales.${loc}.content[${i}].text: required string for ${b.type}`,
+          );
         if (LIST_BLOCK_TYPES.has(b.type) && !Array.isArray(b.items))
-          errs.push(`locales.${loc}.content[${i}].items: required array for ${b.type}`);
+          errs.push(
+            `locales.${loc}.content[${i}].items: required array for ${b.type}`,
+          );
       });
     }
   }
@@ -710,7 +728,10 @@ async function main() {
   const jsonPath = args[0];
   if (jsonPath.startsWith("--")) {
     usage();
-    die(2, `error: expected a JSON file path as the first argument, got '${jsonPath}'`);
+    die(
+      2,
+      `error: expected a JSON file path as the first argument, got '${jsonPath}'`,
+    );
   }
 
   // Parse --out <dir>
@@ -758,7 +779,9 @@ async function main() {
 
   try {
     const result = await renderPdfs(sermon, outDir, logoDataUri, doScreenshot);
-    process.stdout.write(`\ndone — ${result.pdfs.length} PDF(s) written to ${outDir}\n`);
+    process.stdout.write(
+      `\ndone — ${result.pdfs.length} PDF(s) written to ${outDir}\n`,
+    );
     if (result.screenshot) {
       process.stdout.write(`screenshot: ${result.screenshot}\n`);
     }

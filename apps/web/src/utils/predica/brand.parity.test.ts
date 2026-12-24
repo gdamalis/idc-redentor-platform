@@ -13,7 +13,12 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
+import {
+  BRAND_COLORS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba,
+} from "@idcr/ui";
 import {
   buildPdfHtml,
   type SermonCommon,
@@ -73,7 +78,10 @@ const ES_DATA: SermonLocaleData = {
   content: [
     { type: "h2", text: "La paz de Cristo" },
     { type: "p", text: "Dios reconcilia a toda la humanidad." },
-    { type: "blockquote", text: "«Porque él es nuestra paz» — Efesios 2:14 (NVI)" },
+    {
+      type: "blockquote",
+      text: "«Porque él es nuestra paz» — Efesios 2:14 (NVI)",
+    },
   ],
 };
 
@@ -163,9 +171,14 @@ describe("predica .mjs runtime twins match TS modules and @idcr/ui brand tokens"
     expect(twins.cardEn).toBe(expectedCardEn);
     expect(twins.cardEs).toContain(BRAND_COLORS.primary);
     expect(twins.cardEs).toContain(BRAND_COLORS.secondary);
-    expect(twins.cardEs).toContain("rgba(0, 89, 179, 0.55)");
+    expect(twins.cardEs).toContain(BRAND_DARK_COLORS.card);
+    expect(twins.cardEs).toContain(hexToRgba(BRAND_COLORS.primary, 0.55));
+    expect(twins.cardEs).toContain(hexToRgba(BRAND_COLORS.foreground, 0.35));
+    expect(twins.cardEs).toContain(hexToRgba(BRAND_COLORS.card, 0.92));
     expect(twins.cardEs).toContain(BRAND_FONTS.sans);
     expect(twins.cardEs).toContain(BRAND_FONTS.serif);
+    expect(twins.cardEs).not.toContain("#0A2A44");
+    expect(twins.cardEs).not.toContain("rgba(0, 0, 0");
     expect(twins.cardEs).not.toContain("#0070B3");
     expect(twins.cardEs).not.toContain("rgba(0, 112, 179");
     expect(twins.cardEs).not.toContain("#EBE2D6");
