@@ -9,6 +9,7 @@ import { JsonLd } from "@src/components/shared/json-ld";
 import { getLikes } from "@src/service/like.service";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 type SermonDetailsPageParams = {
@@ -29,7 +30,7 @@ export async function generateMetadata({
   const sermon = await getSermon(slug, locale, isEnabled);
 
   if (!sermon) {
-    return { title: "Sermon not found" };
+    notFound();
   }
 
   return buildSermonMetadata({
@@ -49,7 +50,7 @@ export default async function SermonDetailsPage({
   const sermon = await getSermon(slug, locale, isEnabled);
 
   if (!sermon) {
-    return <div>Sermon not found</div>;
+    notFound();
   }
 
   const relatedSermons = await getLatestSermons(locale, {

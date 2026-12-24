@@ -6,6 +6,10 @@ import headersConfig from "./config/headers";
 
 const withNextIntl = createNextIntlPlugin();
 const nextConfig: NextConfig = {
+  // Keep generateMetadata blocking for all user agents so [locale]/loading.tsx
+  // (which wraps child pages in Suspense) cannot flush HTTP 200 OK headers before
+  // notFound() runs on dynamic routes (blog/[slug], predicas/[slug], [topic], who-is-jesus).
+  htmlLimitedBots: /.*/,
   transpilePackages: ["@idcr/content", "@idcr/ui"],
   experimental: {
     optimizePackageImports: ["@idcr/ui"],

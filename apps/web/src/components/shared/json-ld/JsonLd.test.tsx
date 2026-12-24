@@ -70,11 +70,11 @@ describe("JsonLd", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("renders BreadcrumbList via buildBreadcrumbJsonLd and <JsonLd /> on all 8 nested routes", () => {
+  it("renders BreadcrumbList via buildBreadcrumbJsonLd and <JsonLd /> on all 7 active nested routes", () => {
     const nestedRoutePages = [
       "app/[locale]/community/page.tsx",
       "app/[locale]/come-meet-us/page.tsx",
-      "app/[locale]/who-is-jesus/page.tsx",
+      // app/[locale]/who-is-jesus/page.tsx intentionally returns notFound() until ICR-24 lands.
       "app/[locale]/blog/page.tsx",
       "app/[locale]/blog/[slug]/page.tsx",
       "app/[locale]/predicas/page.tsx",
