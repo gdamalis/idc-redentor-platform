@@ -12,6 +12,7 @@ vi.mock("next/headers", () => ({
 
 import { VISITOR_COOKIE_MAX_AGE_SECONDS } from "@src/service/visitor-cookie";
 import { GET, POST } from "./route";
+import { likesBodySchema, likesQuerySchema } from "./schema";
 
 const getReq = (qs: string) => new NextRequest(`http://x/api/likes${qs}`);
 const postReq = (body: unknown) =>
@@ -22,9 +23,57 @@ const postReq = (body: unknown) =>
 const rawPostReq = (body: string) =>
   new NextRequest("http://x/api/likes", { method: "POST", body });
 
+const INVALID_SLUG_STRINGS = [
+  "",
+  "   ",
+  "INVALID_SLUG",
+  "Post-One",
+  "post one",
+  "../etc/passwd",
+  "<script>alert(1)</script>",
+  "-leading-dash",
+  "trailing-dash-",
+  "double--dash",
+  "a".repeat(257),
+];
+
 beforeEach(() => {
   vi.clearAllMocks();
   cookieGet.mockReturnValue({ value: "visitor-1" });
+});
+
+describe("likesQuerySchema & likesBodySchema", () => {
+  it("accepts valid lowercase kebab-case slugs up to 256 chars", () => {
+    for (const slug of [
+      "post-1",
+      "predica-2026-07-12",
+      "probe-health-check",
+      "a".repeat(256),
+    ]) {
+      expect(likesQuerySchema.safeParse({ slug })).toMatchObject({
+        success: true,
+        data: { slug },
+      });
+      expect(likesBodySchema.safeParse({ slug })).toMatchObject({
+        success: true,
+        data: { slug },
+      });
+    }
+  });
+
+  it("rejects invalid slug strings and non-string/operator payloads", () => {
+    for (const bad of [
+      ...INVALID_SLUG_STRINGS,
+      null,
+      undefined,
+      123,
+      { $ne: "" },
+      ["post-1"],
+    ]) {
+      expect(likesQuerySchema.safeParse({ slug: bad }).success).toBe(false);
+      expect(likesBodySchema.safeParse({ slug: bad }).success).toBe(false);
+    }
+  });
 });
 
 describe("GET /api/likes", () => {
@@ -47,7 +96,29 @@ describe("GET /api/likes", () => {
   it("returns 400 when slug is missing, without calling the service", async () => {
     const res = await GET(getReq(""));
     expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid slug" });
     expect(getLikes).not.toHaveBeenCalled();
+  });
+
+  it.each(INVALID_SLUG_STRINGS)(
+    "returns 400 without calling getLikes for invalid query slug %j",
+    async (badSlug) => {
+      const res = await GET(getReq(`?slug=${encodeURIComponent(badSlug)}`));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "Invalid slug" });
+      expect(getLikes).not.toHaveBeenCalled();
+    },
+  );
+
+  it("returns 500 when getLikes throws an unexpected error", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    getLikes.mockRejectedValueOnce(new Error("boom"));
+    const res = await GET(getReq("?slug=post-1"));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Internal Server Error" });
+    consoleError.mockRestore();
   });
 });
 
@@ -78,14 +149,46 @@ describe("POST /api/likes", () => {
     expect(VISITOR_COOKIE_MAX_AGE_SECONDS).toBe(60 * 60 * 24 * 365);
   });
 
-  it("still returns 500 for a malformed body — a real bug is not laundered into a 503", async () => {
+  it.each(["{not json", ""])(
+    "returns 400 for malformed or empty JSON body %j without calling toggleLike or minting a cookie",
+    async (rawBody) => {
+      cookieGet.mockReturnValue(undefined);
+      const res = await POST(rawPostReq(rawBody));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "Invalid JSON body" });
+      expect(toggleLike).not.toHaveBeenCalled();
+      expect(res.cookies.get("_visitor_id")).toBeUndefined();
+    },
+  );
+
+  it.each<unknown>([
+    null,
+    [],
+    "post-1",
+    {},
+    { slug: 123 },
+    { slug: { $ne: "" } },
+    ...INVALID_SLUG_STRINGS.map((slug) => ({ slug })),
+  ])(
+    "returns 400 without calling toggleLike or minting a cookie for invalid payload %j",
+    async (payload) => {
+      cookieGet.mockReturnValue(undefined);
+      const res = await POST(postReq(payload));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "Invalid slug" });
+      expect(toggleLike).not.toHaveBeenCalled();
+      expect(res.cookies.get("_visitor_id")).toBeUndefined();
+    },
+  );
+
+  it("returns 500 when toggleLike throws an unexpected error — not laundered into 400 or 503", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    const res = await POST(rawPostReq("{not json"));
+    toggleLike.mockRejectedValueOnce(new Error("unexpected runtime error"));
+    const res = await POST(postReq({ slug: "post-1" }));
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Internal Server Error" });
-    expect(toggleLike).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
 });
