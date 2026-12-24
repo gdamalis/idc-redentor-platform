@@ -3,10 +3,10 @@
  *
  * Email clients and headless-Chromium print/image templates cannot evaluate
  * Tailwind CSS variables (`hsl(var(--primary))`), so they consume these static
- * hex values and font stacks instead. Exact `:root` HSL↔hex parity and WCAG AA
- * contrast are enforced by `packages/ui/src/brand.test.ts`.
+ * hex values and font stacks instead. Exact `:root` / `.dark` HSL↔hex parity and
+ * WCAG AA contrast are enforced by `packages/ui/src/brand.test.ts`.
  *
- * RSC-safe (zero `"use client"` directive; pure `as const` maps).
+ * RSC-safe (zero `"use client"` directive; pure `as const` maps and helpers).
  */
 
 export const BRAND_COLORS = {
@@ -41,8 +41,9 @@ export const BRAND_COLORS = {
 export type BrandColorKey = keyof typeof BRAND_COLORS;
 
 /**
- * Exact `:root` CSS custom property in `packages/ui/src/tokens.css` backing
- * every web-sourced key of `BRAND_COLORS` (all keys except print-only `terracotta`).
+ * Exact `:root` / `.dark` CSS custom property in `packages/ui/src/tokens.css`
+ * backing every web-sourced key of `BRAND_COLORS` and `BRAND_DARK_COLORS`
+ * (all keys except print-only `terracotta`).
  */
 export const BRAND_COLOR_CSS_VARS = {
   primary: "--primary",
@@ -58,6 +59,55 @@ export const BRAND_COLOR_CSS_VARS = {
   border: "--border",
   gold: "--gold",
 } as const satisfies Record<Exclude<BrandColorKey, "terracotta">, `--${string}`>;
+
+/**
+ * Dark-mode brand hex colors mirrored from `.dark` in `packages/ui/src/tokens.css`.
+ * Used by non-CSS surfaces that support dark mode (e.g., viewport `themeColor`,
+ * offline fallback HTML, and featured-card gradients).
+ */
+export const BRAND_DARK_COLORS = {
+  /** Lighter brand blue for dark surfaces (`.dark --primary: 210 90% 60%`). */
+  primary: "#3D99F5",
+  /** Dark ink on dark `primary` CTAs (`.dark --primary-foreground: 222 47.4% 11.2%`). */
+  primaryForeground: "#0F172A",
+  /** Secondary dark surface (`.dark --secondary: 217.2 32.6% 17.5%`). */
+  secondary: "#1E293B",
+  /** Light ink on dark `secondary` surfaces (`.dark --secondary-foreground: 210 40% 98%`). */
+  secondaryForeground: "#F8FAFC",
+  /** Primary light ink in dark mode (`.dark --foreground: 210 40% 98%`). */
+  foreground: "#F8FAFC",
+  /** Deep navy dark canvas / `themeColor` (`.dark --background: 222 47% 11%`). */
+  background: "#0F1729",
+  /** Elevated dark card surface (`.dark --card: 222 47% 14%`). */
+  card: "#131D34",
+  /** Muted dark surface (`.dark --muted: 217.2 32.6% 17.5%`). */
+  muted: "#1E293B",
+  /** Muted text on dark `card` & `background` (`.dark --muted-foreground: 215 20.2% 65.1%`). */
+  mutedForeground: "#94A3B8",
+  /** Subtle status/inactive text in dark mode (`.dark --status-inactive-fg: 215 20.2% 65.1%`). */
+  subtleForeground: "#94A3B8",
+  /** Dark hairline rules & card borders (`.dark --border: 217.2 32.6% 17.5%`). */
+  border: "#1E293B",
+  /** Dark graphical accent (`.dark --gold: 35 40% 58%`). */
+  gold: "#BF9B69",
+} as const satisfies Record<keyof typeof BRAND_COLOR_CSS_VARS, `#${string}`>;
+
+export type BrandDarkColorKey = keyof typeof BRAND_DARK_COLORS;
+
+/**
+ * Convert a 6-digit hex color (`#RRGGBB` or `RRGGBB`) to a CSS `rgba(r, g, b, alpha)` string.
+ * Throws if `hex` is not a valid 6-digit hexadecimal color.
+ */
+export function hexToRgba(hex: string, alpha: number): string {
+  const match = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!match) {
+    throw new Error(`Expected a 6-digit hex color, received "${hex}"`);
+  }
+  const r = parseInt(match[1] ?? "0", 16);
+  const g = parseInt(match[2] ?? "0", 16);
+  const b = parseInt(match[3] ?? "0", 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 /**
  * Brand font stacks for HTML emails, sermon PDFs, and featured cards.

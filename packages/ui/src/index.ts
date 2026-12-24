@@ -4,8 +4,14 @@ export type { Elevation, ZLayer } from "./layers";
 export { MOTION_DURATIONS } from "./motion";
 export type { MotionDurationName } from "./motion";
 export { LOGO } from "./logo";
-export { BRAND_COLORS, BRAND_COLOR_CSS_VARS, BRAND_FONTS } from "./brand";
-export type { BrandColorKey, BrandFontKey } from "./brand";
+export {
+  BRAND_COLORS,
+  BRAND_COLOR_CSS_VARS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba,
+} from "./brand";
+export type { BrandColorKey, BrandDarkColorKey, BrandFontKey } from "./brand";
 
 export { Button, buttonVariants } from "./components/button";
 export type { ButtonProps } from "./components/button";

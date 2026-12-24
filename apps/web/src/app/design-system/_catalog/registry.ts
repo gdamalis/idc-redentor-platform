@@ -232,6 +232,8 @@ export const NON_VISUAL_EXPORTS = {
   Z_LAYERS: "z-index numbers, used by every overlay shown",
   MOTION_DURATIONS: "animation timings; screenshots disable animation",
   BRAND_COLOR_CSS_VARS: "CSS variable names behind the brand swatches",
+  BRAND_DARK_COLORS: "dark-mode hex mirror of tokens.css for non-CSS surfaces",
+  hexToRgba: "hex-to-rgba color helper for non-CSS surfaces",
   getPaginationRange: "page-number maths behind Pagination",
   ThemeProvider: "wraps the catalog itself",
 } as const satisfies Record<string, string>;

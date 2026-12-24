@@ -17,6 +17,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
+    // ds-allow: media-overlay — translucent dialog backdrop scrim
     className={cn("fixed inset-0 z-overlay bg-black/50", className)}
     {...props}
   />
