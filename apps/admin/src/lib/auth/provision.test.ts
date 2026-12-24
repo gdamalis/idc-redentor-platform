@@ -6,6 +6,8 @@ const createUserFromInvite = vi.fn();
 const claimPendingInvite = vi.fn();
 const revertInviteClaim = vi.fn();
 const findAcceptedInviteByEmail = vi.fn();
+const acquireInviteProvisionLock = vi.fn();
+const releaseInviteProvisionLock = vi.fn();
 
 vi.mock("@src/service/user.service", () => ({
   findUserByFirebaseUid,
@@ -18,7 +20,19 @@ vi.mock("@src/service/invite.service", () => ({
   findAcceptedInviteByEmail,
 }));
 
-beforeEach(() => vi.clearAllMocks());
+vi.mock("@src/service/invite-provision-lock.service", () => ({
+  acquireInviteProvisionLock,
+  releaseInviteProvisionLock,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  acquireInviteProvisionLock.mockImplementation(async (email: string) => ({
+    email,
+    token: "lock-token",
+  }));
+  releaseInviteProvisionLock.mockResolvedValue(undefined);
+});
 
 // Defaults to a VERIFIED email — most tests below exercise the ordinary
 // first-time-provisioning happy path, which now requires `email_verified` to
@@ -351,5 +365,101 @@ describe("resolveOrProvision", () => {
 
     expect(revertInviteClaim).toHaveBeenCalledWith("invite1", acceptedAt);
     expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
+    expect(releaseInviteProvisionLock).toHaveBeenCalledWith({
+      email: "foo@bar.com",
+      token: "lock-token",
+    });
+  });
+
+  it("acquires the per-email provision lock before claimPendingInvite and releases it in finally", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    const callOrder: string[] = [];
+    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    acquireInviteProvisionLock.mockImplementationOnce(async (email: string) => {
+      callOrder.push("acquire");
+      return { email, token: "t-1" };
+    });
+    claimPendingInvite.mockImplementationOnce(async () => {
+      callOrder.push("claim");
+      return { _id: "invite1", roleIds: ["r1"], locale: "es-AR", acceptedAt: new Date() };
+    });
+    createUserFromInvite.mockImplementationOnce(async () => {
+      callOrder.push("create");
+      return { firebaseUid: "uid1", preferredLocale: "es-AR" };
+    });
+    releaseInviteProvisionLock.mockImplementationOnce(async () => {
+      callOrder.push("release");
+    });
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(result.ok).toBe(true);
+    expect(callOrder).toEqual(["acquire", "claim", "create", "release"]);
+    expect(releaseInviteProvisionLock).toHaveBeenCalledWith({
+      email: "foo@bar.com",
+      token: "t-1",
+    });
+  });
+
+  it("does not acquire the provision lock for returning users or unverified first sign-ins", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    findUserByFirebaseUid.mockResolvedValueOnce({ firebaseUid: "uid1", status: "active" });
+
+    await resolveOrProvision(decodedToken());
+    expect(acquireInviteProvisionLock).not.toHaveBeenCalled();
+
+    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    const unverified = await resolveOrProvision(decodedToken({ email_verified: false }));
+    expect(unverified).toEqual({ ok: false, reason: "email-unverified" });
+    expect(acquireInviteProvisionLock).not.toHaveBeenCalled();
+  });
+
+  it("returns provisioning-conflict without claiming any invite when the per-email lock is already held", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    findUserByFirebaseUid.mockResolvedValueOnce(null); // initial check
+    acquireInviteProvisionLock.mockResolvedValueOnce(null); // held by reconciliation or concurrent sign-in
+    findUserByFirebaseUid.mockResolvedValueOnce(null); // re-read still sees no user
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
+    expect(claimPendingInvite).not.toHaveBeenCalled();
+    expect(createUserFromInvite).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).not.toHaveBeenCalled();
+  });
+
+  it("returns the concurrently-provisioned user when the lock is held but a re-read finds the user", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    const winnerUser = { firebaseUid: "uid1", status: "active", preferredLocale: "es-AR" };
+    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    acquireInviteProvisionLock.mockResolvedValueOnce(null);
+    findUserByFirebaseUid.mockResolvedValueOnce(winnerUser);
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(result).toEqual({ ok: true, user: winnerUser });
+    expect(claimPendingInvite).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).not.toHaveBeenCalled();
+  });
+
+  it("logs and swallows a lock-release failure without masking a successful provisioning result", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { resolveOrProvision } = await import("./provision");
+    const createdUser = { firebaseUid: "uid1", preferredLocale: "es-AR" };
+    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    claimPendingInvite.mockResolvedValueOnce({
+      _id: "invite1",
+      roleIds: ["r1"],
+      locale: "es-AR",
+      acceptedAt: new Date(),
+    });
+    createUserFromInvite.mockResolvedValueOnce(createdUser);
+    releaseInviteProvisionLock.mockRejectedValueOnce(new Error("release blip"));
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(result).toEqual({ ok: true, user: createdUser });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    consoleError.mockRestore();
   });
 });

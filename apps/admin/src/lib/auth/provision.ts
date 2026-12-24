@@ -9,6 +9,10 @@ import {
   findAcceptedInviteByEmail,
   revertInviteClaim,
 } from "@src/service/invite.service";
+import {
+  acquireInviteProvisionLock,
+  releaseInviteProvisionLock,
+} from "@src/service/invite-provision-lock.service";
 import type { AdminUser, SessionResult } from "@src/service/types";
 import { normalizeEmail } from "./email";
 
@@ -103,63 +107,86 @@ export async function resolveOrProvision(
     return { ok: false, reason: "email-unverified" };
   }
 
-  const invite = await claimPendingInvite(email);
-  if (!invite) {
-    // Lost-race check (Codex round-3 P1 fix): a concurrent same-uid exchange
-    // may have claimed this exact invite and provisioned the `User` a moment
-    // ago — re-read before concluding anything, so the loser resolves like a
-    // returning user instead of wrongly reporting `no-invite` against the
-    // winner's just-created account (see doc comment above).
+  // Acquire the per-email mutual-exclusion lease shared with
+  // `reconcileInvitedFirebaseAccount` (ICR-182) so an in-flight orphan
+  // deletion/recreation cannot race with invite consumption + `AdminUser`
+  // insertion. If another operation holds the lease, re-read by uid in case a
+  // concurrent sign-in just completed; otherwise report a retryable
+  // `provisioning-conflict` without touching any pending invite.
+  const lock = await acquireInviteProvisionLock(email);
+  if (!lock) {
     const concurrentlyProvisioned = await findUserByFirebaseUid(decoded.uid);
     if (concurrentlyProvisioned) {
       return resultForExistingUser(concurrentlyProvisioned);
     }
-
-    // Codex round-4 P1 fix: the re-read above is unproven against the
-    // winner's concurrent `insertOne` — an empty result here does NOT prove
-    // `no-invite` by itself. Query for an ACCEPTED invite directly (Codex
-    // round-5 P1 fix — `findAcceptedInviteByEmail` filters on
-    // `status: "accepted"` in the query itself, so it can't be shadowed by
-    // an older revoked/expired doc for the same email; see that function's
-    // doc comment) to make the distinction provable, no sleeps/polling
-    // required.
-    const acceptedInvite = await findAcceptedInviteByEmail(email);
-    if (acceptedInvite) {
-      // Claimed by someone — a concurrent winner still mid-provision, or an
-      // earlier acceptance. We cannot prove "never invited", so this must
-      // never resolve as `no-invite` — that would wrongly dead-end a
-      // legitimately-invited user at `/no-access`.
-      return { ok: false, reason: "provisioning-conflict" };
-    }
-    // No accepted invite exists for this email: provably no-invite.
-    return { ok: false, reason: "no-invite" };
+    return { ok: false, reason: "provisioning-conflict" };
   }
 
   try {
-    const user = await createUserFromInvite({
-      firebaseUid: decoded.uid,
-      email,
-      roleIds: invite.roleIds,
-      preferredLocale: invite.locale ?? i18n.defaultLocale,
-    });
-    return { ok: true, user };
-  } catch {
-    // Codex round-4 P2 fix: ANY error reaching this catch means WE created no
-    // user — `createUserFromInvite`'s own internal E11000 recovery already
-    // returns the existing user when the duplicate resolves to OUR
-    // firebaseUid, so that path never reaches here. An error here means
-    // either a non-duplicate write failure, or a duplicate whose internal
-    // re-read (by firebaseUid) came back empty — which happens precisely
-    // when the duplicate came from the EMAIL unique index (e.g. a
-    // re-invited address whose stale Mongo row still holds that email under
-    // a different/old firebaseUid, or a recreated Firebase account with a
-    // new uid). Either way the claim must be reverted (Codex round-3 P2 fix:
-    // conditionally, on the claim's own `acceptedAt` — see
-    // `revertInviteClaim`) so it isn't stranded `"accepted"` with no user,
-    // and the outcome reported as transient/ambiguous (`provisioning-conflict`)
-    // — never `no-invite`, which would wrongly send a legitimately-invited
-    // user whose create merely failed to a dead-end `/no-access` page.
-    await revertInviteClaim(invite._id, invite.acceptedAt);
-    return { ok: false, reason: "provisioning-conflict" };
+    const invite = await claimPendingInvite(email);
+    if (!invite) {
+      // Lost-race check (Codex round-3 P1 fix): a concurrent same-uid exchange
+      // may have claimed this exact invite and provisioned the `User` a moment
+      // ago — re-read before concluding anything, so the loser resolves like a
+      // returning user instead of wrongly reporting `no-invite` against the
+      // winner's just-created account (see doc comment above).
+      const concurrentlyProvisioned = await findUserByFirebaseUid(decoded.uid);
+      if (concurrentlyProvisioned) {
+        return resultForExistingUser(concurrentlyProvisioned);
+      }
+
+      // Codex round-4 P1 fix: the re-read above is unproven against the
+      // winner's concurrent `insertOne` — an empty result here does NOT prove
+      // `no-invite` by itself. Query for an ACCEPTED invite directly (Codex
+      // round-5 P1 fix — `findAcceptedInviteByEmail` filters on
+      // `status: "accepted"` in the query itself, so it can't be shadowed by
+      // an older revoked/expired doc for the same email; see that function's
+      // doc comment) to make the distinction provable, no sleeps/polling
+      // required.
+      const acceptedInvite = await findAcceptedInviteByEmail(email);
+      if (acceptedInvite) {
+        // Claimed by someone — a concurrent winner still mid-provision, or an
+        // earlier acceptance. We cannot prove "never invited", so this must
+        // never resolve as `no-invite` — that would wrongly dead-end a
+        // legitimately-invited user at `/no-access`.
+        return { ok: false, reason: "provisioning-conflict" };
+      }
+      // No accepted invite exists for this email: provably no-invite.
+      return { ok: false, reason: "no-invite" };
+    }
+
+    try {
+      const user = await createUserFromInvite({
+        firebaseUid: decoded.uid,
+        email,
+        roleIds: invite.roleIds,
+        preferredLocale: invite.locale ?? i18n.defaultLocale,
+      });
+      return { ok: true, user };
+    } catch {
+      // Codex round-4 P2 fix: ANY error reaching this catch means WE created no
+      // user — `createUserFromInvite`'s own internal E11000 recovery already
+      // returns the existing user when the duplicate resolves to OUR
+      // firebaseUid, so that path never reaches here. An error here means
+      // either a non-duplicate write failure, or a duplicate whose internal
+      // re-read (by firebaseUid) came back empty — which happens precisely
+      // when the duplicate came from the EMAIL unique index (e.g. a
+      // re-invited address whose stale Mongo row still holds that email under
+      // a different/old firebaseUid, or a recreated Firebase account with a
+      // new uid). Either way the claim must be reverted (Codex round-3 P2 fix:
+      // conditionally, on the claim's own `acceptedAt` — see
+      // `revertInviteClaim`) so it isn't stranded `"accepted"` with no user,
+      // and the outcome reported as transient/ambiguous (`provisioning-conflict`)
+      // — never `no-invite`, which would wrongly send a legitimately-invited
+      // user whose create merely failed to a dead-end `/no-access` page.
+      await revertInviteClaim(invite._id, invite.acceptedAt);
+      return { ok: false, reason: "provisioning-conflict" };
+    }
+  } finally {
+    try {
+      await releaseInviteProvisionLock(lock);
+    } catch (error) {
+      console.error("[provision] failed to release invite provision lock", error);
+    }
   }
 }

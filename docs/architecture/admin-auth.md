@@ -139,7 +139,15 @@ Given a verified `DecodedIdToken`:
    — nothing to match, so nothing is looked up.
 2. `findUserByFirebaseUid(decoded.uid)` — a **returning** user. `active` ⇒ `{ ok:true, user }`
    (invite untouched); `disabled` ⇒ `{ ok:false, reason:"disabled" }`.
-3. First sign-in (no matching `AdminUser` yet): `claimPendingInvite(email)` **atomically** finds
+3. First sign-in (no matching `AdminUser` yet): after gating on `decoded.email_verified === true`,
+   `resolveOrProvision` acquires the per-email mutual-exclusion lease
+   (`acquireInviteProvisionLock`, `src/service/invite-provision-lock.service.ts` — 30 s TTL lease in
+   `invite_provision_locks`, shared with `reconcileInvitedFirebaseAccount` so an in-flight
+   unverified-orphan deletion cannot race with invite consumption; always released in `finally`). If
+   the lease is already held, `resolveOrProvision` re-reads `findUserByFirebaseUid(decoded.uid)` (in
+   case a concurrent sign-in just completed) and otherwise returns `{ ok: false, reason:
+"provisioning-conflict" }` (409, retryable) without touching any pending invite. Under the lease,
+   `claimPendingInvite(email)` **atomically** finds
    and accepts a pending, unexpired invite in a single `findOneAndUpdate` (filter: pending +
    unexpired + normalized email; update: `status: "accepted"`, stamps `acceptedAt`;
    `returnDocument: "after"`). Folding the find and the accept into one Mongo operation closes a
@@ -238,21 +246,36 @@ sign-in (ICR-182).** `src/lib/auth/invite-firebase.ts`'s `reconcileInvitedFireba
 inside `inviteUserAction` (`(app)/users/actions.ts`) after permission, Zod, and pre-transaction
 role-existence checks, and strictly **before** `withAdminTransaction`:
 
+0. **Fail-fast base URL check** → validates and trims `NEXT_PUBLIC_ADMIN_BASE_URL` before calling
+   `getAdminAuth()` or mutating Firebase Auth; a blank value returns
+   `{ ok: false, reason: "link-generation-failed" }` with zero Firebase calls.
 1. **No Firebase account (`auth/user-not-found`)** → `createUser({ email, emailVerified: true })`
    (satisfying `resolveOrProvision`'s `decoded.email_verified === true` gate by construction) →
    `action: "created"`.
 2. **Existing verified account (`emailVerified === true`)** (e.g. a prior refused Google sign-in or
    a refreshed pending invite) → reuse without calling `deleteUser` → `action: "reused"`.
-3. **Existing unverified account (`emailVerified === false`) linked to a Mongo `AdminUser`**
-   (checked across both `findUserByFirebaseUid(uid)` and `findUserByEmail(email)`, covering both
-   `active` and `disabled` accounts so a disabled user's `firebaseUid` join key is never broken) →
-   reuse without calling `deleteUser` → `action: "reused"`. Any Mongo lookup failure fails closed
-   (`lookup-failed`) and never falls through to `deleteUser`.
-4. **Existing unverified orphan (`emailVerified === false` and no linked Mongo `AdminUser`)** →
-   explicitly `deleteUser(uid)` followed by `createUser({ email, emailVerified: true })` →
-   `action: "recreated"`, never blindly verifying an untrusted self-registered account whose
-   password an attacker may hold.
-5. **Concurrent `createUser` race (`auth/email-already-exists`)** → re-read `getUserByEmail(email)`
+3. **Existing unverified account (`emailVerified !== true`)** → acquires the per-email
+   mutual-exclusion lease (`acquireInviteProvisionLock`, `src/service/invite-provision-lock.service.ts`)
+   shared with `resolveOrProvision` (always released in `finally` before link generation; lease
+   contention fails closed with `provision-failed`, and a lease-acquire DB error fails closed with
+   `lookup-failed`, both without calling `deleteUser`). Under that exclusive lease:
+   - **Mongo linkage check** (across both `findUserByFirebaseUid(uid)` and `findUserByEmail(email)`,
+     covering both `active` and `disabled` accounts so a disabled user's `firebaseUid` join key is
+     never broken): if linked → reuse without calling `deleteUser` → `action: "reused"`. Any Mongo
+     lookup failure fails closed (`lookup-failed`) and never falls through to `deleteUser`.
+   - **Pre-delete fresh Firebase read (`auth.getUser(uid)`)**: immediately before calling
+     `deleteUser`, re-reads the Firebase account by UID. If `emailVerified` flipped to `true` in the
+     meantime, aborts deletion and reuses (`action: "reused"`); if the user vanished
+     (`auth/user-not-found`), fails closed (`provision-failed`); if lookup errors or the UID's email
+     no longer matches, fails closed (`lookup-failed`).
+   - **Unverified orphan replacement**: only when still unlinked under the exclusive lease and still
+     unverified on the fresh `getUser(uid)` read → explicitly `deleteUser(uid)` followed by
+     `createUser({ email, emailVerified: true })` → `action: "recreated"`, never blindly verifying
+     an untrusted self-registered account whose password an attacker may hold. Because
+     `resolveOrProvision` acquires the same per-email lease before `claimPendingInvite`, a user
+     signing in during orphan deletion cannot consume the pending invite or bind an `AdminUser` to
+     the deleted UID (they receive a retryable `409 provisioning-conflict` instead).
+4. **Concurrent `createUser` race (`auth/email-already-exists`)** → re-read `getUserByEmail(email)`
    once: reuse if verified or Mongo-linked, otherwise return `{ ok: false, reason:
 "provision-failed" }` without entering an unbounded delete/create loop.
 

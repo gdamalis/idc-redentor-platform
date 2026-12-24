@@ -4,6 +4,11 @@ import type { UserRecord } from "firebase-admin/auth";
 import { getAdminAuth } from "@src/lib/firebase/admin";
 import { normalizeEmail } from "@src/lib/auth/email";
 import { findUserByEmail, findUserByFirebaseUid } from "@src/service/user.service";
+import {
+  acquireInviteProvisionLock,
+  releaseInviteProvisionLock,
+} from "@src/service/invite-provision-lock.service";
+import type { InviteProvisionLock } from "@src/service/invite-provision-lock.service";
 import type { Locale } from "@src/i18n/config";
 
 export type FirebaseInviteAction = "created" | "reused" | "recreated";
@@ -61,19 +66,33 @@ async function checkMongoLinkage(
  * creation time (ICR-182) and mints a password-set link pointing back at
  * `${NEXT_PUBLIC_ADMIN_BASE_URL}/${locale}/login`:
  *
+ * 0. Validate `NEXT_PUBLIC_ADMIN_BASE_URL` up front before calling
+ *    `getAdminAuth()` or mutating Firebase Auth, failing closed with
+ *    `link-generation-failed` when blank.
  * 1. No Firebase account (`auth/user-not-found`) → `createUser({ email,
  *    emailVerified: true })` → `action: "created"`.
  * 2. Pre-existing verified Firebase account (`emailVerified === true`) →
  *    reuse without deleting (`action: "reused"`).
- * 3. Pre-existing unverified Firebase account linked to any Mongo `AdminUser`
- *    (active or disabled, by `firebaseUid` or normalized `email`) → reuse
- *    without deleting (`action: "reused"`). Linkage lookup failures fail
- *    closed (`lookup-failed`) and never fall through to `deleteUser`.
- * 4. Pre-existing unverified orphan (no linked Mongo `AdminUser`) → explicitly
- *    `deleteUser(uid)` then `createUser({ email, emailVerified: true })` →
- *    `action: "recreated"` (never blindly verifying an untrusted account
- *    whose password an attacker may hold).
- * 5. Concurrent `createUser` race (`auth/email-already-exists`) → re-read
+ * 3. Pre-existing unverified Firebase account (`emailVerified !== true`) →
+ *    acquire the per-email mutual-exclusion lease shared with
+ *    `resolveOrProvision` (`acquireInviteProvisionLock`), then under that
+ *    lease (always released in `finally`):
+ *    - Check Mongo linkage via BOTH `findUserByFirebaseUid(uid)` and
+ *      `findUserByEmail(email)` (covering active and disabled `AdminUser`
+ *      rows). If linked → reuse without deleting (`action: "reused"`). Any
+ *      lookup or lock-acquisition error fails closed (`lookup-failed`) and
+ *      never falls through to `deleteUser`; active lock contention fails
+ *      closed (`provision-failed`) without touching Firebase.
+ *    - Re-read fresh Firebase state via `auth.getUser(uid)` immediately
+ *      before deletion: if `emailVerified` flipped to `true` in the meantime,
+ *      abort deletion and reuse (`action: "reused"`); if the user vanished
+ *      (`auth/user-not-found`), fail closed (`provision-failed`); if lookup
+ *      errors or email no longer matches, fail closed (`lookup-failed`).
+ *    - Only when still unverified and unlinked under the exclusive lease →
+ *      explicitly `deleteUser(uid)` then `createUser({ email,
+ *      emailVerified: true })` → `action: "recreated"` (never blindly
+ *      verifying an untrusted account whose password an attacker may hold).
+ * 4. Concurrent `createUser` race (`auth/email-already-exists`) → re-read
  *    once: reuse if verified or Mongo-linked, else return `provision-failed`
  *    without entering an unbounded delete/create loop.
  *
@@ -85,6 +104,14 @@ async function checkMongoLinkage(
 export async function reconcileInvitedFirebaseAccount(
   input: ReconcileInvitedFirebaseInput,
 ): Promise<ReconcileInvitedFirebaseResult> {
+  const baseUrl = (process.env.NEXT_PUBLIC_ADMIN_BASE_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+  if (!baseUrl) {
+    console.error("[invite-firebase] NEXT_PUBLIC_ADMIN_BASE_URL is not defined");
+    return { ok: false, reason: "link-generation-failed" };
+  }
+
   const email = normalizeEmail(input.email);
 
   let auth: ReturnType<typeof getAdminAuth>;
@@ -152,33 +179,73 @@ export async function reconcileInvitedFirebaseAccount(
     action = "reused";
     firebaseUid = existing.uid;
   } else {
-    const linkage = await checkMongoLinkage(existing.uid, email);
-    if (!linkage.ok) {
+    let lock: InviteProvisionLock | null;
+    try {
+      lock = await acquireInviteProvisionLock(email);
+    } catch (error) {
+      console.error("[invite-firebase] failed to acquire invite provision lock", error);
       return { ok: false, reason: "lookup-failed" };
     }
 
-    if (linkage.isLinked) {
-      action = "reused";
-      firebaseUid = existing.uid;
-    } else {
+    if (!lock) {
+      console.error(
+        "[invite-firebase] per-email provision lock is held; refusing orphan deletion",
+      );
+      return { ok: false, reason: "provision-failed" };
+    }
+
+    try {
+      const linkage = await checkMongoLinkage(existing.uid, email);
+      if (!linkage.ok) {
+        return { ok: false, reason: "lookup-failed" };
+      }
+
+      if (linkage.isLinked) {
+        action = "reused";
+        firebaseUid = existing.uid;
+      } else {
+        let fresh: UserRecord;
+        try {
+          fresh = await auth.getUser(existing.uid);
+        } catch (error) {
+          if (getFirebaseErrorCode(error) === "auth/user-not-found") {
+            console.error("[invite-firebase] pre-delete getUser found account already gone");
+            return { ok: false, reason: "provision-failed" };
+          }
+          console.error("[invite-firebase] pre-delete getUser failed", error);
+          return { ok: false, reason: "lookup-failed" };
+        }
+
+        if (fresh.emailVerified === true) {
+          action = "reused";
+          firebaseUid = fresh.uid;
+        } else if (normalizeEmail(fresh.email) !== email) {
+          console.error(
+            "[invite-firebase] pre-delete getUser email mismatch; refusing to delete",
+          );
+          return { ok: false, reason: "lookup-failed" };
+        } else {
+          try {
+            await auth.deleteUser(existing.uid);
+            const recreated = await auth.createUser({ email, emailVerified: true });
+            action = "recreated";
+            firebaseUid = recreated.uid;
+          } catch (error) {
+            console.error(
+              "[invite-firebase] failed to recreate unverified orphan account",
+              error,
+            );
+            return { ok: false, reason: "provision-failed" };
+          }
+        }
+      }
+    } finally {
       try {
-        await auth.deleteUser(existing.uid);
-        const recreated = await auth.createUser({ email, emailVerified: true });
-        action = "recreated";
-        firebaseUid = recreated.uid;
+        await releaseInviteProvisionLock(lock);
       } catch (error) {
-        console.error("[invite-firebase] failed to recreate unverified orphan account", error);
-        return { ok: false, reason: "provision-failed" };
+        console.error("[invite-firebase] failed to release invite provision lock", error);
       }
     }
-  }
-
-  const baseUrl = (process.env.NEXT_PUBLIC_ADMIN_BASE_URL ?? "")
-    .trim()
-    .replace(/\/+$/, "");
-  if (!baseUrl) {
-    console.error("[invite-firebase] NEXT_PUBLIC_ADMIN_BASE_URL is not defined");
-    return { ok: false, reason: "link-generation-failed" };
   }
 
   try {

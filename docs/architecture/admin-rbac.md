@@ -559,8 +559,12 @@ now-committed winner, so the retried upsert takes the update branch and correctl
    Firebase Admin SDK calls.
 2. `reconcileInvitedFirebaseAccount({ email, locale })` (`src/lib/auth/invite-firebase.ts`) runs
    **outside** `withAdminTransaction` — never inside Mongo's retryable transaction callback — so an
-   `insert-race` transaction retry never repeats Firebase work. If reconciliation or
-   `generatePasswordResetLink` fails, `inviteUserAction` logs the internal reason and returns
+   `insert-race` transaction retry never repeats Firebase work. It validates
+   `NEXT_PUBLIC_ADMIN_BASE_URL` up front before touching Firebase Auth, and guards unverified-orphan
+   deletion/recreation with the per-email mutual-exclusion lease (`invite_provision_locks`,
+   `src/service/invite-provision-lock.service.ts`) shared with `resolveOrProvision` plus a fresh
+   pre-delete `auth.getUser(uid)` check (see `docs/architecture/admin-auth.md`). If reconciliation
+   or `generatePasswordResetLink` fails, `inviteUserAction` logs the internal reason and returns
    `{ ok: false, reason: "provision-failed" }` with **zero** Mongo `Invite` writes, zero `rbacAudit`
    entries, and zero emails sent.
 3. Inside `withAdminTransaction` (retried once on `insert-race`), `attemptInviteTransaction` still

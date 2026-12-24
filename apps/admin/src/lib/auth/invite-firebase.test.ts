@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const getUserByEmail = vi.fn();
+const getUser = vi.fn();
 const createUser = vi.fn();
 const deleteUser = vi.fn();
 const generatePasswordResetLink = vi.fn();
 const getAdminAuth = vi.fn(() => ({
   getUserByEmail,
+  getUser,
   createUser,
   deleteUser,
   generatePasswordResetLink,
@@ -23,6 +25,16 @@ const findUserByEmail = vi.fn();
 vi.mock("@src/service/user.service", () => ({
   findUserByFirebaseUid: (...args: unknown[]) => findUserByFirebaseUid(...args),
   findUserByEmail: (...args: unknown[]) => findUserByEmail(...args),
+}));
+
+const acquireInviteProvisionLock = vi.fn();
+const releaseInviteProvisionLock = vi.fn();
+
+vi.mock("@src/service/invite-provision-lock.service", () => ({
+  acquireInviteProvisionLock: (...args: unknown[]) =>
+    acquireInviteProvisionLock(...args),
+  releaseInviteProvisionLock: (...args: unknown[]) =>
+    releaseInviteProvisionLock(...args),
 }));
 
 const BASE_URL = "https://ministerio.idcredentor.org";
@@ -53,12 +65,18 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_ADMIN_BASE_URL", BASE_URL);
   getAdminAuth.mockImplementation(() => ({
     getUserByEmail,
+    getUser,
     createUser,
     deleteUser,
     generatePasswordResetLink,
   }));
   findUserByFirebaseUid.mockResolvedValue(null);
   findUserByEmail.mockResolvedValue(null);
+  acquireInviteProvisionLock.mockImplementation(async (email: string) => ({
+    email,
+    token: "lock-token",
+  }));
+  releaseInviteProvisionLock.mockResolvedValue(undefined);
   generatePasswordResetLink.mockResolvedValue(RESET_LINK);
   consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -199,21 +217,46 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
     expect(createUser).not.toHaveBeenCalled();
   });
 
-  it("deletes and recreates an unverified orphan Firebase user with no linked Mongo AdminUser", async () => {
+  it("deletes and recreates an unverified orphan Firebase user under the per-email lock after re-verifying fresh Firebase state", async () => {
     const callOrder: string[] = [];
     getUserByEmail.mockResolvedValueOnce({
       uid: "uid-orphan",
       email: "orphan@idcr.org",
       emailVerified: false,
     });
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    findUserByEmail.mockResolvedValueOnce(null);
+    acquireInviteProvisionLock.mockImplementationOnce(async (email: string) => {
+      callOrder.push("acquireLock");
+      return { email, token: "orphan-lock" };
+    });
+    findUserByFirebaseUid.mockImplementationOnce(async () => {
+      callOrder.push("findUserByFirebaseUid");
+      return null;
+    });
+    findUserByEmail.mockImplementationOnce(async () => {
+      callOrder.push("findUserByEmail");
+      return null;
+    });
+    getUser.mockImplementationOnce(async () => {
+      callOrder.push("getUser");
+      return {
+        uid: "uid-orphan",
+        email: "orphan@idcr.org",
+        emailVerified: false,
+      };
+    });
     deleteUser.mockImplementationOnce(async () => {
       callOrder.push("deleteUser");
     });
     createUser.mockImplementationOnce(async () => {
       callOrder.push("createUser");
       return { uid: "uid-recreated" };
+    });
+    releaseInviteProvisionLock.mockImplementationOnce(async () => {
+      callOrder.push("releaseLock");
+    });
+    generatePasswordResetLink.mockImplementationOnce(async () => {
+      callOrder.push("generatePasswordResetLink");
+      return RESET_LINK;
     });
 
     const { reconcileInvitedFirebaseAccount } = await loadModule();
@@ -228,14 +271,61 @@ describe("reconcileInvitedFirebaseAccount — happy paths", () => {
       firebaseUid: "uid-recreated",
       inviteUrl: RESET_LINK,
     });
-    expect(callOrder).toEqual(["deleteUser", "createUser"]);
+    expect(callOrder).toEqual([
+      "acquireLock",
+      "findUserByFirebaseUid",
+      "findUserByEmail",
+      "getUser",
+      "deleteUser",
+      "createUser",
+      "releaseLock",
+      "generatePasswordResetLink",
+    ]);
+    expect(getUser).toHaveBeenCalledWith("uid-orphan");
     expect(deleteUser).toHaveBeenCalledWith("uid-orphan");
     expect(createUser).toHaveBeenCalledWith({
       email: "orphan@idcr.org",
       emailVerified: true,
     });
+    expect(releaseInviteProvisionLock).toHaveBeenCalledWith({
+      email: "orphan@idcr.org",
+      token: "orphan-lock",
+    });
     expect(generatePasswordResetLink).toHaveBeenCalledWith("orphan@idcr.org", {
       url: `${BASE_URL}/es-AR/login`,
+    });
+  });
+
+  it("aborts deletion and reuses the account when fresh getUser(uid) observes emailVerified flipped to true", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-flipped",
+      email: "flipped@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockResolvedValueOnce({
+      uid: "uid-flipped",
+      email: "flipped@idcr.org",
+      emailVerified: true,
+    });
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "flipped@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      action: "reused",
+      firebaseUid: "uid-flipped",
+      inviteUrl: RESET_LINK,
+    });
+    expect(getUser).toHaveBeenCalledWith("uid-flipped");
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledWith({
+      email: "flipped@idcr.org",
+      token: "lock-token",
     });
   });
 });
@@ -369,6 +459,7 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     expect(deleteUser).not.toHaveBeenCalled();
     expect(createUser).not.toHaveBeenCalled();
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledTimes(1);
   });
 
   it("fails closed with lookup-failed and NEVER calls deleteUser when findUserByEmail throws", async () => {
@@ -408,8 +499,13 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
   });
 
-  it("returns provision-failed when deleteUser throws on orphan recreation", async () => {
+  it("returns provision-failed when deleteUser throws on orphan recreation and releases the lock", async () => {
     getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-orphan",
+      email: "orphan@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockResolvedValueOnce({
       uid: "uid-orphan",
       email: "orphan@idcr.org",
       emailVerified: false,
@@ -425,10 +521,16 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     expect(result).toEqual({ ok: false, reason: "provision-failed" });
     expect(createUser).not.toHaveBeenCalled();
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledTimes(1);
   });
 
-  it("returns provision-failed when createUser throws after deleteUser succeeds on orphan recreation", async () => {
+  it("returns provision-failed when createUser throws after deleteUser succeeds on orphan recreation and releases the lock", async () => {
     getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-orphan",
+      email: "orphan@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockResolvedValueOnce({
       uid: "uid-orphan",
       email: "orphan@idcr.org",
       emailVerified: false,
@@ -445,6 +547,106 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     expect(result).toEqual({ ok: false, reason: "provision-failed" });
     expect(deleteUser).toHaveBeenCalledWith("uid-orphan");
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns provision-failed without calling deleteUser when the per-email lock is already held", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-orphan",
+      email: "busy@idcr.org",
+      emailVerified: false,
+    });
+    acquireInviteProvisionLock.mockResolvedValueOnce(null);
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "busy@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "provision-failed" });
+    expect(findUserByFirebaseUid).not.toHaveBeenCalled();
+    expect(getUser).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).not.toHaveBeenCalled();
+  });
+
+  it("fails closed with lookup-failed and NEVER calls deleteUser when acquiring the per-email lock throws", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-orphan",
+      email: "lock-err@idcr.org",
+      emailVerified: false,
+    });
+    acquireInviteProvisionLock.mockRejectedValueOnce(new Error("Mongo lock unavailable"));
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "lock-err@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "lookup-failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it("fails closed without calling deleteUser when pre-delete getUser throws auth/user-not-found or another error, releasing the lock", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-gone",
+      email: "gone@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockRejectedValueOnce(firebaseError("auth/user-not-found"));
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const notFoundResult = await reconcileInvitedFirebaseAccount({
+      email: "gone@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(notFoundResult).toEqual({ ok: false, reason: "provision-failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledTimes(1);
+
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-err",
+      email: "err@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockRejectedValueOnce(firebaseError("auth/internal-error"));
+
+    const internalErrorResult = await reconcileInvitedFirebaseAccount({
+      email: "err@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(internalErrorResult).toEqual({ ok: false, reason: "lookup-failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails closed with lookup-failed and NEVER calls deleteUser when pre-delete getUser reports a different email", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-changed",
+      email: "target@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockResolvedValueOnce({
+      uid: "uid-changed",
+      email: "other@idcr.org",
+      emailVerified: false,
+    });
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "target@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "lookup-failed" });
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(releaseInviteProvisionLock).toHaveBeenCalledTimes(1);
   });
 
   it("returns provision-failed when createUser throws a non-race error", async () => {
@@ -461,13 +663,8 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
   });
 
-  it("returns link-generation-failed when NEXT_PUBLIC_ADMIN_BASE_URL is blank", async () => {
+  it("validates NEXT_PUBLIC_ADMIN_BASE_URL before calling getAdminAuth or mutating Firebase Auth", async () => {
     vi.stubEnv("NEXT_PUBLIC_ADMIN_BASE_URL", "   ");
-    getUserByEmail.mockResolvedValueOnce({
-      uid: "uid-verified",
-      email: "verified@idcr.org",
-      emailVerified: true,
-    });
 
     const { reconcileInvitedFirebaseAccount } = await loadModule();
     const result = await reconcileInvitedFirebaseAccount({
@@ -476,7 +673,43 @@ describe("reconcileInvitedFirebaseAccount — fail-closed error paths", () => {
     });
 
     expect(result).toEqual({ ok: false, reason: "link-generation-failed" });
+    expect(getAdminAuth).not.toHaveBeenCalled();
+    expect(getUserByEmail).not.toHaveBeenCalled();
+    expect(getUser).not.toHaveBeenCalled();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+    expect(acquireInviteProvisionLock).not.toHaveBeenCalled();
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
+  });
+
+  it("logs and swallows a lock-release failure without masking a successful orphan recreation", async () => {
+    getUserByEmail.mockResolvedValueOnce({
+      uid: "uid-orphan",
+      email: "orphan@idcr.org",
+      emailVerified: false,
+    });
+    getUser.mockResolvedValueOnce({
+      uid: "uid-orphan",
+      email: "orphan@idcr.org",
+      emailVerified: false,
+    });
+    deleteUser.mockResolvedValueOnce(undefined);
+    createUser.mockResolvedValueOnce({ uid: "uid-recreated" });
+    releaseInviteProvisionLock.mockRejectedValueOnce(new Error("release blip"));
+
+    const { reconcileInvitedFirebaseAccount } = await loadModule();
+    const result = await reconcileInvitedFirebaseAccount({
+      email: "orphan@idcr.org",
+      locale: "es-AR",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      action: "recreated",
+      firebaseUid: "uid-recreated",
+      inviteUrl: RESET_LINK,
+    });
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
   });
 
   it("returns link-generation-failed when generatePasswordResetLink throws", async () => {
