@@ -7,7 +7,7 @@
 > SendGrid/Resend email adapter, the template engine, the publish→broadcast notification flow
 > (ICR-44), and the spam/PII discipline that applies because these are the only paths that handle
 > personal data.
-> **Last reviewed:** 2026-12-10
+> **Last reviewed:** 2026-12-24
 
 ## Two flows, one principle
 
@@ -23,18 +23,21 @@ ContactForm (client, useActionState)
    ▼
 src/components/features/contact-form/contactFormAction.ts   "use server"
    │  handleContactFormSubmission(prev, formData, requiredFields)
-   ├── validate required fields + email regex
-   ├── build ContactDetails { name, email, subject, message }
+   ├── validate & normalize with Zod (contactFormSchema.ts#parseContactForm)
    ├── sendContactForm(details)        → src/service/contact.service.ts   → Mongo "contact"
    └── sendContactFormEmail(details)   → src/service/contact-form-email.service.ts → email
 ```
 
-### Validation (`contactFormAction.ts`)
+### Validation (`contactFormAction.ts` & `contactFormSchema.ts`)
 
-- Caller passes `requiredFields`; the action rejects with the `error-required-fields` messageKey if any are empty (localized client-side).
-- Email is checked against a regex; bad addresses get the `error-invalid-email` messageKey.
-- The form content shape is `ContactDetails = { name, email, subject, message }` (`src/types/ContactDetails.ts`).
-- **Note:** validation here is a hand-rolled regex, not a Zod schema. The project convention is Zod at boundaries — when extending this form, prefer migrating to a Zod schema shared between client and the action. (The form _fields_ themselves are content-driven: `getContactForm` reads the contact-form document from MongoDB `globals` via `@lib/content/getContactForm.ts`, whose `fields` define each field's name/type/required/validation/placeholder.)
+- Pure Zod schemas live in `src/components/features/contact-form/contactFormSchema.ts` (`CONTACT_FORM_LIMITS`, `requiredFieldsSchema`, `contactEmailSchema`, `contactDetailsSchema`, and `parseContactForm`), keeping `contactFormAction.ts` strictly `"use server"` with only its `async function handleContactFormSubmission` export.
+- `parseContactForm(formData, requiredFields)` reads only the known contact fields (`name`, `email`, `subject`, `message`) plus `requiredFields` via `formData.get(key)` (avoiding prototype lookups and ignoring Next.js `$ACTION_*` hidden keys) and validates in deterministic order:
+  1. `requiredFields` must pass `requiredFieldsSchema` (non-empty strings, max 20) → `error-unexpected` on failure.
+  2. Non-string `FormData` entries (e.g. `File`) on any read field fail with `error-unexpected`.
+  3. Every required field must be non-empty after trimming → `error-required-fields` (checked before email format).
+  4. Non-empty trimmed `email` must pass `contactEmailSchema` (max 254 chars, Zod email) → `error-invalid-email`; omitted/empty email is allowed when not listed in `requiredFields`.
+  5. `contactDetailsSchema` trims values, defaults omitted optional fields to `""`, enforces `CONTACT_FORM_LIMITS` (`name` ≤ 200, `email` ≤ 254, `subject` ≤ 200, `message` ≤ 5,000), and rejects `\r`/`\n` in single-line `name` and `subject` to prevent header injection → `error-unexpected` on failure.
+- The form content shape is `ContactDetails = { name, email, subject, message }` (`src/types/ContactDetails.ts`). The form _fields_ themselves remain content-driven (`getContactForm` reads the contact-form document from MongoDB `globals` via `@lib/content/getContactForm.ts`).
 
 ### Persistence (`contact.service.ts`)
 
@@ -53,7 +56,7 @@ return await sendEmail({
 });
 ```
 
-The recipient is `CONTACT_FORM_RECIPIENT_EMAIL`. The user's free-text `message` has its newlines converted to `<br>` for the HTML body — note this is **not** HTML-escaping. The template engine does naive `{{key}}` substitution, so a hostile submission could inject markup into the notification email. For an internal-only notification this is low-risk, but **sanitize/escape user-supplied fields if these emails are ever forwarded or rendered in a richer client.**
+The recipient is `CONTACT_FORM_RECIPIENT_EMAIL`. `sendContactFormEmail` passes the raw `message` (along with `name`, `email`, and `subject`) to `renderTemplate("contact-form", ...)`, which HTML-escapes every placeholder by default (`src/utils/escapeHtml.ts`) and converts `\n` / `\r\n` line breaks in `message` to `<br>` **after** escaping — neutralizing HTML/script injection while preserving line breaks across email clients (`plainTextContent` stays plain text).
 
 ### Failure semantics
 
@@ -117,11 +120,14 @@ src/service/mailing.service.ts          sendEmail(content) + FROM_EMAIL default
 
 ## Template engine
 
-`src/templates/` holds simple HTML templates and a tiny renderer:
+`src/templates/` holds simple HTML templates and a dependency-free renderer hardened in **ICR-33**:
 
-- `template-engine.ts#renderTemplate(name, variables)` looks the template up in the `TEMPLATES` map (`src/templates/index.ts`), injects `currentYear` and `baseUrl` defaults, and replaces `{{key}}` placeholders by global string replace.
+- `template-engine.ts#renderTemplate(name, variables)` looks the template up via `Object.hasOwn(TEMPLATES, name)` (`src/templates/index.ts`), leaves the caller's `variables` object unmutated, computes `currentYear` and `baseUrl` defaults (`process.env.NEXT_PUBLIC_BASE_URL ?? ""`), and performs a **single-pass**, **`$`-safe** replacement with `/(?<!\{)\{\{([a-zA-Z0-9_]+)\}\}(?!\})/g` and a replacer callback (so `$&`, `$$`, `$1` stay literal, `{{token}}` inside values is never expanded on a second pass, and Resend's triple-brace `{{{RESEND_UNSUBSCRIBE_URL}}}` survives untouched).
+- **HTML-escaping by default:** every plain-text placeholder runs through the canonical zero-dependency `escapeHtml()` helper (`src/utils/escapeHtml.ts`, also re-exported by `src/utils/predica/helpers.ts`).
+- **Explicit per-template slots:**
+  - `MULTILINE_PLACEHOLDERS`: `contact-form` → `message` runs `escapeHtml(value).replace(/\r?\n/g, "<br>")` so tags are neutralized before line breaks become `<br>`.
+  - `RAW_PLACEHOLDERS`: `broadcast` → `body` and `footer` (resolving `{{currentYear}}` inside `footer` regardless of key order), `post-notification` → `imageBlock` (`post-notification.email.ts` escapes `content.imageUrl` via `escapeHtml()` before wrapping it in `<img src="…">`). `contact-form` has **no** raw slots.
 - All four branded email templates — `contact-form.template.ts`, `broadcast.template.ts`, and `post-notification.template.ts` in `apps/web/src/templates/`, plus `invite.template.ts` in `apps/admin/src/templates/` — consume `BRAND_COLORS` and `BRAND_FONTS` from `@idcr/ui` (ICR-243), replacing legacy hardcoded `#2563EB` / `"Trebuchet MS"` literals and ensuring WCAG AA contrast across headers, CTAs, body copy, and footers. Headers on the `#0059B3` (`BRAND_COLORS.primary`) brand-blue bar use `LOGO.light` (white wordmark) with `BRAND_COLORS.primaryForeground` (`#F8FAFC`) fallback alt-text color.
-- This is deliberately dependency-free string substitution. It does **not** escape values — see the escaping caution above.
 
 ## Required environment variables
 
@@ -316,6 +322,6 @@ thrown, no email sent to real subscribers.
 - **Don't expand storage.** Contact messages live in Mongo `contact`; subscriber emails live only in
   the managed Resend Audiences (never in our server memory or DB). There is no public read endpoint
   for either — keep it that way.
-- **Escape user input** before rendering it anywhere richer than an internal plaintext/notification context.
+- **Escape user input** by default: `renderTemplate` HTML-escapes all plain-text placeholders (`src/utils/escapeHtml.ts`), and `post-notification.email.ts` escapes `imageUrl` before building `imageBlock`. Keep any future raw-HTML template slot narrowly allowlisted and backed by escaped or trusted markup only.
 - **Consider abuse hardening** if spam appears: the subscribe and contact endpoints have no rate limiting or CAPTCHA today. A honeypot field, a simple rate limit (per-IP, edge), or a CAPTCHA are the natural next steps — these endpoints (`src/app/api/**`, `src/service/**`, `src/templates/**`) are flagged sensitive in the harness for exactly this reason.
 - **Never log full submissions** at info level in production; the current services log only error messages, not payloads — preserve that.

@@ -3,7 +3,7 @@
 > **Monorepo note:** the site lives under **`apps/web/`**, the Ministry Admin Panel under **`apps/admin/`**, and shared content schemas under **`packages/content/`** (`@idcr/content`). Unqualified app paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope with `pnpm --filter @idcr/web <task>` / `pnpm --filter @idcr/admin <task>`.
 
 > **Purpose:** How the cached MongoDB client works in `apps/web`, the `website*` database collections (11 CMS content collections authored by `apps/admin`, plus the 4 operational collections `likes`, `contact`, `broadcast_log`, `content_pdf_jobs`), the anonymous like toggle and its visitor de-dup, and the write-safety considerations.
-> **Last reviewed:** 2026-12-10
+> **Last reviewed:** 2026-12-24
 
 ## Scope: the `website*` database
 
@@ -222,12 +222,12 @@ interface LikesDocument {
 
 A like is **anonymous and per-visitor**, deduped by a `visitors` array rather than a user account (there are no accounts). The visitor id is a random UUID stored in a cookie.
 
-### The API route (`src/app/api/likes/route.ts`)
+### The API route (`src/app/api/likes/route.ts` & `src/app/api/likes/schema.ts`)
 
-- **`GET /api/likes?slug=…`** → returns `{ count, hasLiked }`. `hasLiked` reflects whether the request's `_visitor_id` cookie is in the post's `visitors`.
-- **`POST /api/likes`** with `{ slug }` → toggles the like for this visitor and returns the new `{ count, hasLiked }`.
-- The visitor id lives in the **`_visitor_id` cookie**: `httpOnly`, `sameSite: "lax"`, `secure` in production, `maxAge` one year, `path: "/"`. If a POSTing visitor has no cookie yet, the route mints a UUID (`crypto.randomUUID()`) and sets the cookie on the response.
-- Both handlers `await cookies()` (per the always-await-runtime-APIs convention) and return structured JSON: `400` for a missing/invalid slug, **`503`** when the likes DB is unavailable, and `500` only for a genuinely unexpected error (e.g. a malformed JSON body on `POST`). See [The fail-soft likes contract](#the-fail-soft-likes-contract-icr-111) below.
+- **`GET /api/likes?slug=…`** → validates `{ slug }` with `likesQuerySchema` (reusing `slugSchema` from `@idcr/content`: lowercase kebab-case, 1–256 chars) and returns `{ count, hasLiked }`. `hasLiked` reflects whether the request's `_visitor_id` cookie is in the post's `visitors`.
+- **`POST /api/likes`** with `{ slug }` → parses JSON defensively (returning `400` `{ error: "Invalid JSON body" }` on syntax/empty-body failures), validates the payload with `likesBodySchema` (reusing `slugSchema` from `@idcr/content`, rejecting non-strings, Mongo operator objects, uppercase, spaces, path traversal, markup, and >256-char strings), toggles the like for this visitor, and returns the new `{ count, hasLiked }`.
+- The visitor id lives in the **`_visitor_id` cookie**: `httpOnly`, `sameSite: "lax"`, `secure` in production, `maxAge` one year, `path: "/"`. If a POSTing visitor has no cookie yet, the route mints a UUID (`crypto.randomUUID()`) and sets the cookie on the response — never on a `400` or `503` response.
+- Both handlers `await cookies()` (per the always-await-runtime-APIs convention) and return structured JSON: `400` for malformed JSON or a missing/invalid slug, **`503`** when the likes DB is unavailable, and `500` only for a genuinely unexpected runtime throw (not malformed input). See [The fail-soft likes contract](#the-fail-soft-likes-contract-icr-111) below.
 
 ### The toggle (`like.service.ts#toggleLike`)
 
@@ -267,9 +267,9 @@ NOT authorized for `website.likes` still passes `connect()` and only throws at q
 the `!client` branch would leave that 500 path wide open. This is not hypothetical — it is exactly what
 happens on Vercel preview today (see below).
 
-**HTTP mapping (`api/likes/route.ts`):** `!outcome.ok` → **503** `{ error: "Service Unavailable" }`
+**HTTP mapping (`api/likes/route.ts`):** invalid `slug` or malformed `POST` JSON → **400** (before touching MongoDB or minting `_visitor_id`); `!outcome.ok` → **503** `{ error: "Service Unavailable" }`
 (transient/retryable) — never a fabricated `count: 0`. The outer `try/catch` in each handler still
-returns **500**, so a genuine bug (e.g. a malformed `POST` body) is not laundered into a "retry me" 503.
+returns **500**, so a genuine unexpected runtime throw (e.g. `cookies()` or the service throwing) is not laundered into a `400` or a "retry me" `503`.
 On the `POST` failure path the route returns _before_ setting the `_visitor_id` cookie — no visitor id
 is minted for a like that didn't land.
 
