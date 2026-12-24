@@ -15,10 +15,16 @@ import { SubscribeBanner } from "@src/components/shared/subscribe-banner";
 import { BRAND_COLORS, BRAND_DARK_COLORS, Toaster } from "@idcr/ui";
 import { routing } from "@src/i18n/routing";
 import { isAlwaysDraftEnvironment } from "@src/lib/draft-headers";
+import {
+  assertLocaleRouteExists,
+  classifyLocaleRoute,
+  PATHNAME_HEADER,
+} from "@src/lib/route-not-found";
 import { GoogleTagManager } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
+import { headers } from "next/headers";
 import Script from "next/script";
 import { notFound } from "next/navigation";
 import "../globals.css";
@@ -105,7 +111,21 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
 
+  // Validate unbuilt and dynamic routes here (outside `[locale]/loading.tsx`'s
+  // `<Suspense>` boundary) so Next.js 16 aborts the SSR shell with a real HTTP 404
+  // instead of flushing HTTP 200 OK with the loading fallback.
+  const requestHeaders = await headers();
+  const routeCheck = classifyLocaleRoute(
+    requestHeaders.get(PATHNAME_HEADER),
+    locale,
+  );
+  if (routeCheck.kind === "not-found") {
+    notFound();
+  }
+
   const isEnabled = await shouldUseDraftMode();
+  await assertLocaleRouteExists(routeCheck, locale, isEnabled);
+
   const isAlwaysDraftEnv = isAlwaysDraftEnvironment();
   const navMenu = await getNavigationMenu("main-menu", locale, isEnabled);
   const footerContent = await getFooter(locale, isEnabled);

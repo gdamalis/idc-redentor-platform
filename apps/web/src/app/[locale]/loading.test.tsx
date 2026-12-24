@@ -62,10 +62,16 @@ describe("Loading (app/[locale]/loading.tsx)", () => {
     },
   );
 
-  it("pairs with htmlLimitedBots: /.*/ in next.config.ts so dynamic notFound() routes return real HTTP 404s", () => {
+  it("pairs with LocaleLayout's pre-Suspense route guard so dynamic notFound() routes return real HTTP 404s", () => {
+    const layoutPath = path.resolve(
+      process.cwd(),
+      "src/app/[locale]/layout.tsx",
+    );
+    const layoutSource = fs.readFileSync(layoutPath, "utf8");
     const nextConfigPath = path.resolve(process.cwd(), "next.config.ts");
-    const source = fs.readFileSync(nextConfigPath, "utf8");
+    const nextConfigSource = fs.readFileSync(nextConfigPath, "utf8");
 
-    expect(source).toMatch(/htmlLimitedBots\s*:\s*\/\.\*\//);
+    expect(layoutSource).toContain("assertLocaleRouteExists");
+    expect(nextConfigSource).not.toMatch(/htmlLimitedBots/);
   });
 });

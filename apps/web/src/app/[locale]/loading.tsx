@@ -4,9 +4,10 @@ import { getTranslations } from "next-intl/server";
 // Route-level loading boundary for `[locale]/` pages (ICR-32).
 //
 // Uses `@idcr/ui` primitives and semantic tokens only (`bg-background`,
-// `Skeleton`'s `bg-muted`). Paired with `htmlLimitedBots: /.*/` in
-// `apps/web/next.config.ts` so `notFound()` in `generateMetadata` always
-// returns a real HTTP 404 before streaming begins.
+// `Skeleton`'s `bg-muted`). Paired with the pre-Suspense route existence
+// guard in `[locale]/layout.tsx` (`assertLocaleRouteExists`) so missing
+// dynamic and unbuilt routes abort the SSR shell with a real HTTP 404
+// before this `<Suspense>` boundary begins streaming.
 export default async function Loading() {
   const t = await getTranslations("status");
 

@@ -20,9 +20,13 @@ vi.mock("./lib/draft-headers", () => ({
 }));
 
 import { config, isSafeAssetPath, proxy } from "./proxy";
+import { PATHNAME_HEADER } from "./lib/route-not-found";
 
-const makeRequest = (path: string, method = "GET") =>
-  new NextRequest(`http://localhost:3000${path}`, { method });
+const makeRequest = (
+  path: string,
+  method = "GET",
+  headers?: Record<string, string>,
+) => new NextRequest(`http://localhost:3000${path}`, { method, headers });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -87,6 +91,7 @@ describe("proxy", () => {
 
       expect(intlMiddlewareMock).toHaveBeenCalledTimes(1);
       expect(intlMiddlewareMock).toHaveBeenCalledWith(request);
+      expect(request.headers.get(PATHNAME_HEADER)).toBe(path);
       expect(applyDraftResponseHeadersMock).toHaveBeenCalledTimes(1);
       expect(applyDraftResponseHeadersMock).toHaveBeenCalledWith(
         request,
@@ -95,6 +100,19 @@ describe("proxy", () => {
       expect(response).toBe(intlResponse);
     },
   );
+
+  it("overwrites any client-supplied x-idcr-pathname header with the true request pathname", () => {
+    const request = makeRequest("/es-AR/blog/missing-post", "GET", {
+      [PATHNAME_HEADER]: "/es-AR/blog",
+    });
+    intlMiddlewareMock.mockReturnValueOnce(NextResponse.next());
+
+    proxy(request);
+
+    expect(request.headers.get(PATHNAME_HEADER)).toBe(
+      "/es-AR/blog/missing-post",
+    );
+  });
 });
 
 describe("proxy matcher", () => {
