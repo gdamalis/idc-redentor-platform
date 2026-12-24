@@ -132,35 +132,47 @@ Fallback", …`, with no hydration message in the console: on the admin login pa
 shared TipTap 3 extension list (added in ICR-194), two subpath exports:
 
 ```json
+"sideEffects": false,
 "exports": {
   ".": "./src/index.ts",
-  "./tiptap": "./src/tiptap/index.ts"
+  "./tiptap": "./src/tiptap/index.ts",
+  "./preview": "./src/preview/index.ts"
 }
 ```
 
-- `.` → `ContentDoc` envelope, `Localized<T>`, collection-name constants, lenient `draft` / strict
+- `.` → `ContentDoc` envelope, `Localized<T>` (`LOCALES`, `DEFAULT_LOCALE`, `Locale`), collection-name constants, lenient `draft` / strict
   `publishable` / `.partial()` `update` Zod schemas (with zero `.default()` calls), constrained
   rich-text profiles and Zod document validator, derived status (`deriveStatus`/`canonicalEqual`),
   natural keys (`slugify`/`isValidSlug`/`bibleVerseKey`), fixed-entry/page/block/reference-path
   registries, and `extractReferences`. Depends only on `zod` (peerDependency `^4.6.0`) — no React,
   no `mongodb`/`bson`, and no TipTap on the main entry so `apps/web` never bundles ProseMirror for
-  validation.
+  validation. Declares `"sideEffects": false` (ICR-30) so ESM tree-shaking drops unused Zod schemas
+  whenever client-reachable modules import pure constants (`LOCALES`, `DEFAULT_LOCALE`, rich-text
+  constants) from the barrel.
 - `./tiptap` → `createRichTextExtensions(profile)`, href-only `CustomLink`, `EmbeddedMedia`, and
   `TIPTAP_EDITOR_DEFAULTS`. Consumed by the admin editors (`apps/admin`).
+- `./preview` → signed Draft Mode link helpers (`signPreviewLink`, `verifyPreviewLink`,
+  `classifyPreviewPath`).
 
 Both `apps/web/next.config.ts` and `apps/admin/next.config.ts` include `"@idcr/content"` in
-`transpilePackages`. Plain `.mjs` scripts (`.claude/scripts/predica/`) do **not** import it.
+`transpilePackages`, and `apps/web/next.config.ts` includes `"@idcr/content"` in
+`experimental.optimizePackageImports` alongside `"@idcr/ui"` (paired with `"sideEffects": false` in
+`packages/content/package.json`) so client-reachable modules (`src/i18n/routing.ts`,
+`src/i18n/config.ts`, `lib/content/rich-text/render.tsx`) never pull Zod schemas into `apps/web`
+client bundles. Plain `.mjs` scripts (`.claude/scripts/predica/`) do **not** import it.
 
 ## 2. Why `@idcr/ui` ships raw source, not a build
 
 `@idcr/ui` has **no build step and no `dist/`** — nothing for Turbo to sequence ahead of
 `apps/web`'s or `apps/admin`'s build. Both `apps/web/next.config.ts` and `apps/admin/next.config.ts`
 opt it into `transpilePackages: ["@idcr/content", "@idcr/ui"]` and
-`experimental: { optimizePackageImports: ["@idcr/ui"] }`, while `packages/ui/package.json` declares
-`"sideEffects": ["./src/tokens.css"]` so ESM tree-shaking drops unused primitive modules and their
-Radix UI dependencies from the raw-source barrel (keeping admin-only overlays/selects out of
-`apps/web`'s client bundle) while preserving `@idcr/ui/tokens.css`. Resolution is split across two
-toolchains that each already handle raw workspace source for free:
+`experimental.optimizePackageImports` (`["@idcr/ui", "@idcr/content"]` in `apps/web`; `["@idcr/ui"]`
+in `apps/admin`), while `packages/ui/package.json` declares `"sideEffects": ["./src/tokens.css"]`
+(and `packages/content/package.json` declares `"sideEffects": false`) so ESM tree-shaking drops
+unused primitive modules, Radix UI dependencies, and Zod schemas from the raw-source barrels
+(keeping admin-only overlays/selects and Zod schemas out of `apps/web`'s client bundle) while
+preserving `@idcr/ui/tokens.css`. Resolution is split across two toolchains that each already handle
+raw workspace source for free:
 
 - **TypeScript** resolves it because `tsconfig.base.json` sets `moduleResolution: "bundler"`,
   which reads the package's `exports` map directly and lands on `./src/index.ts` — no `types`

@@ -269,7 +269,7 @@ resolution that wire it together.
 | `sermon`       | `getSermonById(entryId, locale)`       | `predicas`  | `sermon`             |
 | any other type | —                                      | —           | no-op; no email sent |
 
-For each matched type the orchestrator iterates `BROADCAST_LOCALES = ["es-AR","en-US"]` and, per
+For each matched type the orchestrator iterates `BROADCAST_LOCALES` (re-exported from `@idcr/content`'s `LOCALES`, `["es-AR", "en-US"]`) and, per
 locale: skips if the audience is not configured → fetches content (skips if entry has no title in
 that locale) → builds the post-notification email → calls `sendBroadcast` with
 `broadcastId = "${kind}:${entryId}:${locale}"` (e.g. `blog:<objectId>:es-AR`). All per-locale steps

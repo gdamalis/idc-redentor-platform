@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
+import { DEFAULT_LOCALE, LOCALES } from "@idcr/content";
 import { buildLocaleAlternates, i18n, isValidLocale } from "@src/i18n/config";
 
 describe("i18n config", () => {
+  it("derives locales and defaultLocale from @idcr/content", () => {
+    expect(i18n.locales).toBe(LOCALES);
+    expect(i18n.defaultLocale).toBe(DEFAULT_LOCALE);
+  });
+
   it("declares es-AR as default and includes en-US", () => {
     expect(i18n.defaultLocale).toBe("es-AR");
     expect(i18n.locales).toContain("en-US");

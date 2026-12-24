@@ -1,9 +1,11 @@
-export const i18n = {
-  defaultLocale: "es-AR",
-  locales: ["es-AR", "en-US"],
-} as const;
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@idcr/content";
 
-export type Locale = (typeof i18n)["locales"][number];
+export type { Locale };
+
+export const i18n = {
+  defaultLocale: DEFAULT_LOCALE,
+  locales: LOCALES,
+} as const;
 
 // `locale` reaches the content readers and the preview route
 // (interpolated into a redirect path) from request input. Validate it against the configured
