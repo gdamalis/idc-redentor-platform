@@ -12,6 +12,11 @@ const RBAC_AUDIT_COLLECTION = "rbacAudit";
  */
 let indexesPromise: Promise<void> | null = null;
 
+/** Clears the memoized index-creation promise (for integration-test teardown). */
+export function resetRbacAuditIndexesCache(): void {
+  indexesPromise = null;
+}
+
 export function ensureRbacAuditIndexes(): Promise<void> {
   indexesPromise ??= (async () => {
     const rbacAudit = getAdminDb().collection(RBAC_AUDIT_COLLECTION);

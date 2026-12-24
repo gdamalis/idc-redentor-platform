@@ -16,6 +16,11 @@ const ROLES_COLLECTION = "roles";
  */
 let indexesPromise: Promise<void> | null = null;
 
+/** Clears the memoized index-creation promise (for integration-test teardown). */
+export function resetRbacIndexesCache(): void {
+  indexesPromise = null;
+}
+
 export function ensureRbacIndexes(): Promise<void> {
   indexesPromise ??= (async () => {
     const roles = getAdminDb().collection(ROLES_COLLECTION);

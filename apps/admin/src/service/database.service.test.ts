@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { MongoClientMock, startSessionMock, endSessionMock, withTransactionMock } =
+const {
+  MongoClientMock,
+  closeMock,
+  startSessionMock,
+  endSessionMock,
+  withTransactionMock,
+} =
   vi.hoisted(() => {
     /**
      * Mirrors the driver: `client.db()` resolves the URI's PATH database, and
@@ -17,6 +23,7 @@ const { MongoClientMock, startSessionMock, endSessionMock, withTransactionMock }
       return path || "test";
     }
 
+    const closeMock = vi.fn().mockResolvedValue(undefined);
     const endSessionMock = vi.fn().mockResolvedValue(undefined);
     const withTransactionMock = vi.fn(
       async (fn: (s: unknown) => Promise<unknown>) =>
@@ -31,12 +38,14 @@ const { MongoClientMock, startSessionMock, endSessionMock, withTransactionMock }
       const databaseName = resolveDbNameFromUri(uri);
       return {
         connect: vi.fn(),
+        close: closeMock,
         db: vi.fn(() => ({ databaseName })),
         startSession: startSessionMock,
       };
     });
     return {
       MongoClientMock,
+      closeMock,
       startSessionMock,
       endSessionMock,
       withTransactionMock,
@@ -314,6 +323,119 @@ describe("withContentTransaction", () => {
     await expect(
       withContentTransaction(async () => "never"),
     ).rejects.toThrow("ministry-admin-staging");
+
+    expect(startSessionMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("closeAdminClient", () => {
+  it("is a no-op when no admin client has been created", async () => {
+    const { closeAdminClient } = await loadService();
+
+    await expect(closeAdminClient()).resolves.toBeUndefined();
+    expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it("closes the cached admin client and clears closure state so the next call creates a fresh client", async () => {
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://localhost:27017/ministry-admin-test?authSource=admin",
+    );
+    const { getAdminDb, closeAdminClient } = await loadService();
+
+    getAdminDb();
+    getAdminDb();
+    expect(MongoClientMock).toHaveBeenCalledTimes(1);
+
+    await closeAdminClient();
+    expect(closeMock).toHaveBeenCalledTimes(1);
+
+    // Second close is a no-op after clearing the cache.
+    await closeAdminClient();
+    expect(closeMock).toHaveBeenCalledTimes(1);
+
+    getAdminDb();
+    expect(MongoClientMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears the development globalThis HMR cache when closing", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://localhost:27017/ministry-admin-test?authSource=admin",
+    );
+    const globalWithMongo = globalThis as typeof globalThis & {
+      _adminMongoClient?: unknown;
+    };
+    delete globalWithMongo._adminMongoClient;
+
+    try {
+      const { getAdminDb, closeAdminClient } = await loadService();
+
+      getAdminDb();
+      expect(globalWithMongo._adminMongoClient).toBeDefined();
+
+      await closeAdminClient();
+      expect(closeMock).toHaveBeenCalledTimes(1);
+      expect(globalWithMongo._adminMongoClient).toBeUndefined();
+
+      getAdminDb();
+      expect(MongoClientMock).toHaveBeenCalledTimes(2);
+    } finally {
+      delete globalWithMongo._adminMongoClient;
+    }
+  });
+});
+
+describe("withAdminTransaction", () => {
+  it("runs fn inside an admin-client session and always ends the session", async () => {
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://localhost:27017/ministry-admin-test?authSource=admin",
+    );
+    vi.stubEnv("WEBSITE_MONGODB_URI", "");
+    const { withAdminTransaction } = await loadService();
+
+    const result = await withAdminTransaction(async (session) => {
+      expect(session).toBeDefined();
+      return { ok: true as const, value: "committed" };
+    });
+
+    expect(result).toEqual({ ok: true, value: "committed" });
+    expect(startSessionMock).toHaveBeenCalledTimes(1);
+    expect(withTransactionMock).toHaveBeenCalledTimes(1);
+    expect(endSessionMock).toHaveBeenCalledTimes(1);
+    expect(MongoClientMock.mock.calls.map(([uri]) => uri)).toEqual([
+      "mongodb://localhost:27017/ministry-admin-test?authSource=admin",
+    ]);
+  });
+
+  it("ends the session even when the transaction callback rejects", async () => {
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://localhost:27017/ministry-admin-test?authSource=admin",
+    );
+    const { withAdminTransaction } = await loadService();
+
+    await expect(
+      withAdminTransaction(async () => {
+        throw new Error("tx-boom");
+      }),
+    ).rejects.toThrow("tx-boom");
+
+    expect(endSessionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed before starting a session when MONGODB_URI points to a disallowed DB", async () => {
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://localhost:27017/website-staging?authSource=admin",
+    );
+    const { withAdminTransaction } = await loadService();
+
+    await expect(
+      withAdminTransaction(async () => "never"),
+    ).rejects.toThrow("website-staging");
 
     expect(startSessionMock).not.toHaveBeenCalled();
   });

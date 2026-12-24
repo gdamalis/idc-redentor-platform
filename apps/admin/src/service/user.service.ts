@@ -31,6 +31,11 @@ export function isDuplicateKeyError(
  */
 let indexesPromise: Promise<void> | null = null;
 
+/** Clears the memoized index-creation promise (for integration-test teardown). */
+export function resetAuthIndexesCache(): void {
+  indexesPromise = null;
+}
+
 export function ensureAuthIndexes(): Promise<void> {
   indexesPromise ??= (async () => {
     const db = getAdminDb();

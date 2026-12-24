@@ -22,6 +22,11 @@ const MONGODB_OPTIONS = {
  */
 type MongoClientGlobalKey = "_adminMongoClient" | "_websiteMongoClient";
 
+interface ClientAccessor {
+  readonly getClient: () => MongoClient;
+  readonly closeClient: () => Promise<void>;
+}
+
 /**
  * Builds a cached client accessor bound to EXACTLY ONE env var. Binding the
  * variable name in the closure is the point: no accessor can read the other's
@@ -31,10 +36,10 @@ type MongoClientGlobalKey = "_adminMongoClient" | "_websiteMongoClient";
 function createClientAccessor(
   envVar: "MONGODB_URI" | "WEBSITE_MONGODB_URI",
   globalKey: MongoClientGlobalKey,
-): () => MongoClient {
+): ClientAccessor {
   let client: MongoClient | null = null;
 
-  return function getClient(): MongoClient {
+  function getClient(): MongoClient {
     if (client) return client;
 
     const uri = process.env[envVar];
@@ -61,14 +66,47 @@ function createClientAccessor(
     }
 
     return client;
-  };
+  }
+
+  async function closeClient(): Promise<void> {
+    const globalWithMongo = globalThis as typeof globalThis & {
+      _adminMongoClient?: MongoClient;
+      _websiteMongoClient?: MongoClient;
+    };
+    const active = client ?? globalWithMongo[globalKey] ?? null;
+    client = null;
+    if (globalWithMongo[globalKey] !== undefined) {
+      delete globalWithMongo[globalKey];
+    }
+    if (active) {
+      await active.close();
+    }
+  }
+
+  return { getClient, closeClient };
 }
 
-const getAdminClient = createClientAccessor("MONGODB_URI", "_adminMongoClient");
-const getWebsiteClient = createClientAccessor(
+const adminClientAccessor = createClientAccessor(
+  "MONGODB_URI",
+  "_adminMongoClient",
+);
+const websiteClientAccessor = createClientAccessor(
   "WEBSITE_MONGODB_URI",
   "_websiteMongoClient",
 );
+
+const getAdminClient = adminClientAccessor.getClient;
+const getWebsiteClient = websiteClientAccessor.getClient;
+
+/**
+ * Closes any cached Ministry Admin `MongoClient` and clears both the module
+ * closure and dev-HMR `globalThis` reference. Keeps `getAdminClient` private
+ * while allowing clean teardown in integration tests and scripts so Node exits
+ * with zero open handles.
+ */
+export async function closeAdminClient(): Promise<void> {
+  await adminClientAccessor.closeClient();
+}
 
 const ADMIN_DB_NAME_PATTERN = /^ministry-admin(-staging|-test|-qa|-e2e)?$/;
 const WEBSITE_DB_NAME_PATTERN = /^website(-staging|-test|-qa|-e2e)?$/;
@@ -204,7 +242,10 @@ export async function connect(): Promise<MongoClient | undefined> {
 
 /**
  * The ONE place transactions are created, so the MongoClient stays private to
- * this module (same reason `getAdminClient` is not exported).
+ * this module (same reason `getAdminClient` is not exported). Asserts the
+ * `MONGODB_URI` positive DB-name allowlist via `getAdminDb()` BEFORE opening a
+ * session (matching `withContentTransaction`), so a misconfigured URI fails
+ * closed before any transaction starts.
  *
  * CALLERS MUST pass the `session` into EVERY operation inside `fn` — an
  * un-sessioned operation silently runs OUTSIDE the transaction
@@ -214,6 +255,7 @@ export async function connect(): Promise<MongoClient | undefined> {
 export async function withAdminTransaction<T>(
   fn: (session: ClientSession) => Promise<T>,
 ): Promise<T> {
+  getAdminDb();
   const session = getAdminClient().startSession();
   try {
     return await session.withTransaction((s) => fn(s));
