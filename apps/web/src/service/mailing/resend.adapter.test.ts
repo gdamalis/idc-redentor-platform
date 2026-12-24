@@ -97,4 +97,21 @@ describe("createResendAdapter", () => {
     expect(result).toBe(false);
     expect(consoleErrorSpy).toHaveBeenCalled();
   });
+
+  it("throws synchronously without constructing Resend when RESEND_API_KEY is unset or empty", async () => {
+    const { createResendAdapter } = await import("./resend.adapter");
+
+    vi.stubEnv("RESEND_API_KEY", undefined);
+    expect(() => createResendAdapter()).toThrow(
+      "RESEND_API_KEY is not defined in environment variables",
+    );
+
+    vi.stubEnv("RESEND_API_KEY", "");
+    expect(() => createResendAdapter()).toThrow(
+      "RESEND_API_KEY is not defined in environment variables",
+    );
+
+    expect(ResendMock).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
 });
