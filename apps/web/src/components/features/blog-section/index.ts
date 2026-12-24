@@ -1,1 +1,1 @@
-export * from './BlogSection';
+export { BlogSection } from "./BlogSection";

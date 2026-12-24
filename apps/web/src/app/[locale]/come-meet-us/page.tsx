@@ -9,7 +9,7 @@ import {
 } from "@lib/metadata";
 import { CommunityEvent } from "@src/components/features/community-event";
 import { ContactForm } from "@src/components/features/contact-form";
-import { InfoConnect } from "@src/components/features/info-connect/InfoConnect";
+import { InfoConnect } from "@src/components/features/info-connect";
 import { Header } from "@src/components/shared/header";
 import { JsonLd } from "@src/components/shared/json-ld";
 import { Metadata } from "next";

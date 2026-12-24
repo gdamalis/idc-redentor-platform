@@ -1,1 +1,1 @@
-export * from "./OurMissionCta";
+export { OurMissionCta } from "./OurMissionCta";

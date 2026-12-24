@@ -76,7 +76,7 @@ vi.mock("@src/lib/draft-headers", () => ({
   isAlwaysDraftEnvironment: vi.fn(() => false),
 }));
 
-vi.mock("@src/components/shared/consent-banner/ConsentBanner", () => ({
+vi.mock("@src/components/shared/consent-banner", () => ({
   ConsentBanner: () => null,
 }));
 

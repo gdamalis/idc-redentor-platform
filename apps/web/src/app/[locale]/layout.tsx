@@ -5,7 +5,7 @@ import { getFooter } from "@lib/content/getFooter";
 import { getNavigationMenu } from "@lib/content/getNavigationMenu";
 import { getSingleEmailForm } from "@lib/content/getSingleEmailForm";
 import { buildOrganizationJsonLd, DEFAULT_OG_IMAGE } from "@lib/metadata";
-import { ConsentBanner } from "@src/components/shared/consent-banner/ConsentBanner";
+import { ConsentBanner } from "@src/components/shared/consent-banner";
 import { ConsentGatedVercelInsights } from "@src/components/shared/vercel-insights";
 import { Footer } from "@src/components/shared/footer";
 import { JsonLd } from "@src/components/shared/json-ld";
