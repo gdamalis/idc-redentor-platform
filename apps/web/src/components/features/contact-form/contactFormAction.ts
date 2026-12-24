@@ -1,15 +1,10 @@
 "use server";
 
-import { ContactDetails } from "@src/types/ContactDetails";
 import { sendContactForm } from "@src/service/contact.service";
 import { sendContactFormEmail } from "@src/service/contact-form-email.service";
 import { CONTACT_FORM_KEYS } from "@src/i18n/messageKeys/contactForm";
+import { parseContactForm } from "./contactFormSchema";
 import { ContactFormState } from "./types";
-
-function isValidEmail(email: string): boolean {
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  return emailRegex.test(email);
-}
 
 export async function handleContactFormSubmission(
   _: ContactFormState | null,
@@ -17,31 +12,15 @@ export async function handleContactFormSubmission(
   requiredFields: string[],
 ): Promise<ContactFormState> {
   try {
-    const formValues = Object.fromEntries(formData.entries());
-
-    for (const field of requiredFields) {
-      if (!formValues[field]) {
-        return {
-          success: false,
-          messageKey: CONTACT_FORM_KEYS.ERROR_REQUIRED_FIELDS,
-        };
-      }
-    }
-
-    const email = formValues.email as string;
-    if (email && !isValidEmail(email)) {
+    const parsed = parseContactForm(formData, requiredFields);
+    if (!parsed.ok) {
       return {
         success: false,
-        messageKey: CONTACT_FORM_KEYS.ERROR_INVALID_EMAIL,
+        messageKey: parsed.messageKey,
       };
     }
 
-    const contactDetails: ContactDetails = {
-      name: formValues.name as string,
-      email: email,
-      subject: formValues.subject as string,
-      message: formValues.message as string,
-    };
+    const contactDetails = parsed.data;
 
     try {
       // Save to database

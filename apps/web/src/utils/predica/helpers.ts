@@ -17,6 +17,9 @@
  */
 
 import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
+import { escapeHtml } from "@src/utils/escapeHtml";
+
+export { escapeHtml };
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -94,21 +97,6 @@ const LABELS = {
     bibleVersion: "NIV",
   },
 } as const satisfies Record<SupportedLocale, Record<string, string>>;
-
-// ── escapeHtml ────────────────────────────────────────────────────────────────
-
-/**
- * Escape all HTML special characters so dynamic sermon content cannot break
- * layout or introduce injection vectors when interpolated into the HTML template.
- */
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 // ── formatSermonDate ──────────────────────────────────────────────────────────
 

@@ -1,6 +1,7 @@
 import { renderTemplate } from "@src/templates/template-engine";
 import { POST_NOTIFICATION_COPY } from "@src/templates/post-notification.template";
 import type { BroadcastLocale } from "@src/service/broadcast/types";
+import { escapeHtml } from "@src/utils/escapeHtml";
 
 export interface PostNotificationContent {
   title: string;
@@ -24,7 +25,7 @@ export function buildPostNotificationEmail(input: {
   const base = process.env.NEXT_PUBLIC_BASE_URL ?? "";
   const ctaUrl = `${base}/${locale}/${SEGMENT[kind]}/${content.slug}`;
   const imageBlock = content.imageUrl
-    ? `<img src="${content.imageUrl}" alt="" style="max-width:100%;height:auto;border-radius:8px;margin:0 0 16px;" />`
+    ? `<img src="${escapeHtml(content.imageUrl)}" alt="" style="max-width:100%;height:auto;border-radius:8px;margin:0 0 16px;" />`
     : "";
   const subject = `${copy.subjectPrefix}: ${content.title}`;
   const html = renderTemplate("post-notification", {

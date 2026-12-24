@@ -5,7 +5,7 @@ import {
 } from "@src/service/visitor-cookie";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-
+import { likesBodySchema, likesQuerySchema } from "./schema";
 
 function generateVisitorId(): string {
   return crypto.randomUUID();
@@ -13,14 +13,15 @@ function generateVisitorId(): string {
 
 export async function GET(request: NextRequest) {
   try {
-    const slug = request.nextUrl.searchParams.get("slug");
+    const parsed = likesQuerySchema.safeParse({
+      slug: request.nextUrl.searchParams.get("slug"),
+    });
 
-    if (!slug) {
-      return NextResponse.json(
-        { error: "slug is required" },
-        { status: 400 },
-      );
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
     }
+
+    const { slug } = parsed.data;
 
     const cookieStore = await cookies();
     const visitorId = cookieStore.get(VISITOR_COOKIE)?.value;
@@ -49,14 +50,23 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { slug } = await request.json();
-
-    if (!slug || typeof slug !== "string") {
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
       return NextResponse.json(
-        { error: "slug is required" },
+        { error: "Invalid JSON body" },
         { status: 400 },
       );
     }
+
+    const parsed = likesBodySchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
+    }
+
+    const { slug } = parsed.data;
 
     const cookieStore = await cookies();
     let visitorId = cookieStore.get(VISITOR_COOKIE)?.value;

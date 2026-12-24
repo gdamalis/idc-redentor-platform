@@ -28,7 +28,7 @@ export async function sendContactFormEmail(
       name,
       email,
       subject,
-      message: message.replace(/\n/g, "<br>"),
+      message,
     });
 
     return await sendEmail({
