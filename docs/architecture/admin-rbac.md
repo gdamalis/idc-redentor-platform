@@ -570,6 +570,10 @@ Admin invite directly to Mongo, outside `requirePermission`'s reach entirely. Se
 
 ## Related docs
 
+- `docs/architecture/admin-integration-testing.md` — the ICR-184 `ministry-admin-test` real-Mongo
+  replica-set harness verifying `withAdminTransaction`, all five last-admin refusal paths,
+  `touchAdministrabilityGuard` concurrent-demotion serialization, and `createInvite` / partial
+  unique index behavior (`rbac-actions.integration.test.ts`, `invite.integration.test.ts`).
 - `docs/architecture/admin-bootstrap.md` — the ICR-155 `seed:admin` script that provisions the first
   Admin, closing the "nobody can invite the first Admin" gap noted above.
 - `docs/architecture/admin-auth.md` — the sign-in → session-cookie → invite-gate flow this ticket

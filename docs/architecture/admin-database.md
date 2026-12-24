@@ -81,6 +81,12 @@ getContentDb() -> websiteClient.db() -> assert /^website(-staging|-test|-qa|-e2e
   offending database; no `Error` subclass.
 - `connect()` warms the **admin** client only. The driver connects lazily on first
   operation, so the content client needs no warmup; a twin would be speculative.
+- `closeAdminClient()` (ICR-184) closes any cached admin client and clears both the
+  module closure and dev-HMR `globalThis` reference while keeping `getAdminClient`
+  private, so integration suites and scripts exit cleanly with zero open handles.
+- `withAdminTransaction()` calls `getAdminDb()` before opening a session (matching
+  `withContentTransaction()`), so a misconfigured `MONGODB_URI` fails closed before
+  starting any transaction.
 
 ## Fail-closed behavior
 
@@ -154,4 +160,6 @@ the code layer alone no longer catches that specific misconfiguration. Reserved 
 system databases (`test`/`admin`/`local`/`config`) and cross-tier names are still
 rejected — the widening only adds the four QA suffixes to each prefix's own allowlist.
 
-Design record: `tasks/specs/ICR-166-admin-per-db-connection-strings.md`.
+Design record: `tasks/specs/ICR-166-admin-per-db-connection-strings.md`. See also
+`docs/architecture/admin-integration-testing.md` for the local `ministry-admin-test`
+replica-set integration harness (`ICR-184`).

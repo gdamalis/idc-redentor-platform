@@ -45,7 +45,10 @@ starts to need a secret is a gap to record here. The design-system check (the en
 
 On a fresh worktree: `pnpm install --frozen-lockfile`, then `pnpm lint`, `pnpm type-check`,
 `pnpm test:local` and `pnpm build:local`. The browser for the predica smoke is shared from
-`~/.cache/ms-playwright` once installed. `pnpm build:local` also needs **Docker** (the catalog check
+`~/.cache/ms-playwright` once installed. `@idcr/admin`'s real-Mongo replica-set integration suites
+(`docs/architecture/admin-integration-testing.md`) download and cache the `mongod` binary once
+under `~/.cache/mongodb-binaries` on first run and run offline thereafter with zero Atlas
+credentials. `pnpm build:local` also needs **Docker** (the catalog check
 runs Playwright in the `mcr.microsoft.com/playwright` image, pulled on first use; on Ubuntu/WSL
 `sudo apt-get install -y docker.io`, then add the user to the `docker` group; on a Mac, Docker
 Desktop or Colima). Without Docker the check stops with a message; it never skips silently.
