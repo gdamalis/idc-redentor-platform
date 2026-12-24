@@ -73,13 +73,24 @@ describe("sitemap", () => {
     }
   });
 
-  it("always includes the static pages, even when the database returns nothing", async () => {
+  it("always includes the 5 active static pages and omits /who-is-jesus until ICR-24", async () => {
     const { default: sitemap } = await importSitemap();
-    const urls = (await sitemap()).map((entry) => entry.url);
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
 
     expect(urls).toContain(`${BASE_URL}/${i18n.defaultLocale}`);
-    expect(urls).toContain(`${BASE_URL}/${i18n.defaultLocale}/predicas`);
     expect(urls).toContain(`${BASE_URL}/${i18n.defaultLocale}/blog`);
+    expect(urls).toContain(`${BASE_URL}/${i18n.defaultLocale}/predicas`);
+    expect(urls).toContain(`${BASE_URL}/${i18n.defaultLocale}/community`);
+    expect(urls).toContain(`${BASE_URL}/${i18n.defaultLocale}/come-meet-us`);
+
+    const allEmittedUrls = entries.flatMap((entry) => [
+      entry.url,
+      ...Object.values(entry.alternates?.languages ?? {}),
+    ]);
+    for (const emittedUrl of allEmittedUrls) {
+      expect(emittedUrl).not.toContain("/who-is-jesus");
+    }
   });
 
   it.each([

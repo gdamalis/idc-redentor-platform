@@ -23,7 +23,7 @@ const staticPages = [
   "predicas",
   "community",
   "come-meet-us",
-  "who-is-jesus",
+  // "who-is-jesus" is intentionally omitted until ICR-24 lands its CMS-driven page.
 ];
 
 function buildAlternates(path: string) {

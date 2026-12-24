@@ -26,7 +26,7 @@ export async function generateMetadata({
   const topicData = await getChurchInfoTopic(topic, locale, isEnabled);
 
   if (!topicData) {
-    return { title: "Not found" };
+    notFound();
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;

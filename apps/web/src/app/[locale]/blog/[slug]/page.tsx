@@ -15,6 +15,7 @@ import { JsonLd } from "@src/components/shared/json-ld";
 import { getLikes } from "@src/service/like.service";
 import { Metadata } from "next";
 import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 type PostDetailsPageParams = {
@@ -35,9 +36,7 @@ export async function generateMetadata({
   const post = await getBlogPostPage(slug, locale, isEnabled);
 
   if (!post) {
-    return {
-      title: "Post not found",
-    };
+    notFound();
   }
 
   return buildArticleMetadata({
@@ -57,7 +56,7 @@ export default async function PostDetailsPage({
   const post = await getBlogPostPage(slug, locale, isEnabled);
 
   if (!post) {
-    return <div>Post not found</div>;
+    notFound();
   }
 
   const latestPosts = await getLatestBlogPostPages(locale, {

@@ -20,9 +20,31 @@ vi.mock("./lib/draft-headers", () => ({
 }));
 
 import { config, isSafeAssetPath, proxy } from "./proxy";
+import { PATHNAME_HEADER } from "./lib/route-not-found";
 
-const makeRequest = (path: string, method = "GET") =>
-  new NextRequest(`http://localhost:3000${path}`, { method });
+const makeRequest = (
+  path: string,
+  method = "GET",
+  headers?: Record<string, string>,
+) => new NextRequest(`http://localhost:3000${path}`, { method, headers });
+
+const simulateIntlPassThrough = (req: NextRequest): NextResponse => {
+  try {
+    decodeURI(req.nextUrl.pathname);
+  } catch {
+    // Mirrors next-intl/middleware: catches URIError and returns bare NextResponse.next()
+    return NextResponse.next();
+  }
+  const headers = new Headers(req.headers);
+  headers.set("x-next-intl-locale", "es-AR");
+  return NextResponse.next({ request: { headers } });
+};
+
+const getOverrideHeaders = (response: NextResponse): string[] =>
+  (response.headers.get("x-middleware-override-headers") ?? "")
+    .split(",")
+    .map((header) => header.trim().toLowerCase())
+    .filter(Boolean);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -87,6 +109,7 @@ describe("proxy", () => {
 
       expect(intlMiddlewareMock).toHaveBeenCalledTimes(1);
       expect(intlMiddlewareMock).toHaveBeenCalledWith(request);
+      expect(request.headers.get(PATHNAME_HEADER)).toBe(path);
       expect(applyDraftResponseHeadersMock).toHaveBeenCalledTimes(1);
       expect(applyDraftResponseHeadersMock).toHaveBeenCalledWith(
         request,
@@ -95,6 +118,173 @@ describe("proxy", () => {
       expect(response).toBe(intlResponse);
     },
   );
+
+  it("sets x-middleware request header overrides for normal locale routes", () => {
+    intlMiddlewareMock.mockImplementationOnce(simulateIntlPassThrough);
+
+    const request = makeRequest("/es-AR/blog/existing-post", "GET", {
+      cookie: "NEXT_LOCALE=es-AR",
+    });
+
+    const response = proxy(request);
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    const overrideHeaders = getOverrideHeaders(response);
+    expect(overrideHeaders).toContain(PATHNAME_HEADER);
+    expect(overrideHeaders).toContain("cookie");
+    expect(overrideHeaders).toContain("x-next-intl-locale");
+    expect(
+      response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+    ).toBe("/es-AR/blog/existing-post");
+    expect(response.headers.get("x-middleware-request-cookie")).toBe(
+      "NEXT_LOCALE=es-AR",
+    );
+  });
+
+  it("overwrites any client-supplied x-idcr-pathname header with the true request pathname on pass-through responses", () => {
+    intlMiddlewareMock.mockImplementationOnce(simulateIntlPassThrough);
+
+    const request = makeRequest("/es-AR/blog/missing-post", "GET", {
+      [PATHNAME_HEADER]: "/es-AR/blog",
+      cookie: "theme=dark",
+    });
+
+    const response = proxy(request);
+
+    expect(request.headers.get(PATHNAME_HEADER)).toBe(
+      "/es-AR/blog/missing-post",
+    );
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    const overrideHeaders = getOverrideHeaders(response);
+    expect(overrideHeaders).toContain(PATHNAME_HEADER);
+    expect(overrideHeaders).toContain("cookie");
+    expect(
+      response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+    ).toBe("/es-AR/blog/missing-post");
+    expect(response.headers.get("x-middleware-request-cookie")).toBe(
+      "theme=dark",
+    );
+  });
+
+  it.each([
+    "/es-AR/robots.txt",
+    "/es-AR/sitemap.xml",
+    "/es-AR/blog/missing.json",
+    "/en-US/predicas/missing.xml",
+  ])(
+    "forwards overwritten x-idcr-pathname override on safe-asset bypass path %s",
+    (path) => {
+      const request = makeRequest(path, "GET", {
+        [PATHNAME_HEADER]: "/es-AR/blog",
+        cookie: "theme=dark",
+      });
+
+      const response = proxy(request);
+
+      expect(intlMiddlewareMock).not.toHaveBeenCalled();
+      expect(applyDraftResponseHeadersMock).not.toHaveBeenCalled();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      const overrideHeaders = getOverrideHeaders(response);
+      expect(overrideHeaders).toContain(PATHNAME_HEADER);
+      expect(overrideHeaders).toContain("cookie");
+      expect(
+        response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+      ).toBe(path);
+      expect(response.headers.get("x-middleware-request-cookie")).toBe(
+        "theme=dark",
+      );
+    },
+  );
+
+  it("forwards overwritten x-idcr-pathname override when next-intl falls back to bare NextResponse.next() on malformed percent-encoding", () => {
+    intlMiddlewareMock.mockImplementationOnce(simulateIntlPassThrough);
+
+    const malformedPath = "/es-AR/blog/%E0%A4%A";
+    const request = makeRequest(malformedPath, "GET", {
+      [PATHNAME_HEADER]: "/es-AR/blog",
+      cookie: "theme=dark",
+    });
+
+    const response = proxy(request);
+
+    expect(intlMiddlewareMock).toHaveBeenCalledTimes(1);
+    expect(applyDraftResponseHeadersMock).toHaveBeenCalledTimes(1);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    const overrideHeaders = getOverrideHeaders(response);
+    expect(overrideHeaders).toContain(PATHNAME_HEADER);
+    expect(overrideHeaders).toContain("cookie");
+    expect(
+      response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+    ).toBe(malformedPath);
+    expect(response.headers.get("x-middleware-request-cookie")).toBe(
+      "theme=dark",
+    );
+  });
+
+  it("appends x-idcr-pathname when intl middleware returns partial request-header overrides", () => {
+    const partialHeaders = new Headers({ "x-next-intl-locale": "es-AR" });
+    intlMiddlewareMock.mockReturnValueOnce(
+      NextResponse.next({ request: { headers: partialHeaders } }),
+    );
+
+    const request = makeRequest("/es-AR/blog/missing-post", "GET", {
+      [PATHNAME_HEADER]: "/es-AR/blog",
+    });
+
+    const response = proxy(request);
+
+    const overrideHeaders = getOverrideHeaders(response);
+    expect(overrideHeaders).toContain("x-next-intl-locale");
+    expect(overrideHeaders).toContain(PATHNAME_HEADER);
+    expect(
+      response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+    ).toBe("/es-AR/blog/missing-post");
+    expect(
+      response.headers.get("x-middleware-request-x-next-intl-locale"),
+    ).toBe("es-AR");
+  });
+
+  it("preserves and ensures x-idcr-pathname override on rewrite responses", () => {
+    const rewriteHeaders = new Headers({ "x-next-intl-locale": "es-AR" });
+    intlMiddlewareMock.mockReturnValueOnce(
+      NextResponse.rewrite("http://localhost:3000/es-AR/blog/missing-post", {
+        request: { headers: rewriteHeaders },
+      }),
+    );
+
+    const request = makeRequest("/es-AR/blog/missing-post/", "GET", {
+      [PATHNAME_HEADER]: "/es-AR/blog",
+    });
+
+    const response = proxy(request);
+
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "http://localhost:3000/es-AR/blog/missing-post",
+    );
+    const overrideHeaders = getOverrideHeaders(response);
+    expect(overrideHeaders).toContain("x-next-intl-locale");
+    expect(overrideHeaders).toContain(PATHNAME_HEADER);
+    expect(
+      response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+    ).toBe("/es-AR/blog/missing-post/");
+  });
+
+  it("does not attach x-middleware override headers to redirect responses", () => {
+    const redirectResponse = NextResponse.redirect(
+      "http://localhost:3000/es-AR",
+    );
+    intlMiddlewareMock.mockReturnValueOnce(redirectResponse);
+
+    const response = proxy(makeRequest("/"));
+
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/es-AR",
+    );
+    expect(response.headers.get("x-middleware-override-headers")).toBeNull();
+    expect(
+      response.headers.get(`x-middleware-request-${PATHNAME_HEADER}`),
+    ).toBeNull();
+  });
 });
 
 describe("proxy matcher", () => {
