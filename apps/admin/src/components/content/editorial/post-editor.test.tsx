@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import type { PostFields } from "@idcr/content";
 import { loadMessages } from "@src/i18n/load-messages";
 import type { SerializedContentDoc } from "@src/app/[locale]/(app)/content/actions";
+import { resetToasts } from "@src/test-utils/toasts";
 import { PostEditor } from "./post-editor";
 
 const {
@@ -106,7 +107,25 @@ const FULL_PERMS = {
   canManageMedia: true,
 };
 
+const READY_POST_DOC: SerializedContentDoc<PostFields> = {
+  _id: "64b000000000000000000010",
+  draft: {
+    title: { "es-AR": "Artículo listo" },
+    slug: "articulo-listo",
+    category: "Events",
+  },
+  revision: 1,
+  createdAt: "2026-11-20T10:00:00.000Z",
+  updatedAt: "2026-11-20T10:00:00.000Z",
+  updatedBy: "u1",
+  updatedByLabel: "Ana",
+};
+
 describe("PostEditor", () => {
+  afterEach(() => {
+    resetToasts();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
@@ -154,38 +173,23 @@ describe("PostEditor", () => {
     });
   });
 
-  it("hides subscriber-email checkbox when CONTENT_PUBLISH_EMAILS is off and shows it checked when enabled (D18)", async () => {
+  it("hides subscriber-email checkbox when CONTENT_PUBLISH_EMAILS is off (D18)", async () => {
     const user = userEvent.setup();
-    const doc: SerializedContentDoc<PostFields> = {
-      _id: "64b000000000000000000010",
-      draft: {
-        title: { "es-AR": "Artículo listo" },
-        slug: "articulo-listo",
-        category: "Events",
-      },
-      revision: 1,
-      createdAt: "2026-11-20T10:00:00.000Z",
-      updatedAt: "2026-11-20T10:00:00.000Z",
-      updatedBy: "u1",
-      updatedByLabel: "Ana",
-    };
-
-    // Case 1: global switch OFF -> checkbox hidden
     mockPreparePostPublishAction.mockResolvedValueOnce({
       ok: true,
-      doc,
+      doc: READY_POST_DOC,
       status: "draft",
       isFirstPublish: true,
       isPublishEmailsEnabled: false,
       willCascade: [],
     });
 
-    const { unmount } = renderWithIntl(
+    renderWithIntl(
       <PostEditor
-        docId={doc._id}
-        initialDoc={doc}
+        docId={READY_POST_DOC._id}
+        initialDoc={READY_POST_DOC}
         initialStatus="draft"
-        initialValues={doc.draft}
+        initialValues={READY_POST_DOC.draft}
         initialFeaturedImage={null}
         initialAuthor={null}
         initialRelatedPosts={[]}
@@ -196,18 +200,23 @@ describe("PostEditor", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Publicar" }));
-    await waitFor(() => {
-      expect(screen.getByText("¿Publicar «Artículo listo»?")).toBeInTheDocument();
-    });
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("¿Publicar «Artículo listo»?"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText("Avisar por email a los suscriptores"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText("Avisar por email a los suscriptores"),
     ).not.toBeInTheDocument();
-    unmount();
+  });
 
-    // Case 2: global switch ON + first publish -> checkbox shown & checked, sends notify: true
+  it("shows subscriber-email checkbox checked by default on first publish when CONTENT_PUBLISH_EMAILS is on and sends notify: true (D18)", async () => {
+    const user = userEvent.setup();
     mockPreparePostPublishAction.mockResolvedValueOnce({
       ok: true,
-      doc,
+      doc: READY_POST_DOC,
       status: "draft",
       isFirstPublish: true,
       isPublishEmailsEnabled: true,
@@ -215,7 +224,12 @@ describe("PostEditor", () => {
     });
     mockConfirmPostPublishAction.mockResolvedValueOnce({
       ok: true,
-      doc: { ...doc, published: doc.draft, firstPublishedAt: "2026-11-22T15:00:00.000Z", revision: 2 },
+      doc: {
+        ...READY_POST_DOC,
+        published: READY_POST_DOC.draft,
+        firstPublishedAt: "2026-11-22T15:00:00.000Z",
+        revision: 2,
+      },
       status: "published",
       revalidated: true,
       notified: true,
@@ -223,10 +237,10 @@ describe("PostEditor", () => {
 
     renderWithIntl(
       <PostEditor
-        docId={doc._id}
-        initialDoc={doc}
+        docId={READY_POST_DOC._id}
+        initialDoc={READY_POST_DOC}
         initialStatus="draft"
-        initialValues={doc.draft}
+        initialValues={READY_POST_DOC.draft}
         initialFeaturedImage={null}
         initialAuthor={null}
         initialRelatedPosts={[]}
@@ -237,24 +251,29 @@ describe("PostEditor", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Publicar" }));
-    const emailBox = await screen.findByLabelText(
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("¿Publicar «Artículo listo»?"),
+    ).toBeInTheDocument();
+    const emailBox = within(dialog).getByLabelText(
       "Avisar por email a los suscriptores",
     );
     expect(emailBox).toBeChecked();
 
-    const confirmButtons = screen.getAllByRole("button", { name: "Publicar" });
-    await user.click(confirmButtons[confirmButtons.length - 1]!);
+    await user.click(within(dialog).getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => {
       expect(mockConfirmPostPublishAction).toHaveBeenCalledWith(
         expect.objectContaining({ notify: true }),
       );
     });
+  });
 
-    // Case 3 (C3 M23 / EC3): global switch ON + republish (isFirstPublish: false) -> checkbox hidden & notify: false
+  it("hides subscriber-email checkbox and sends notify: false on republish even when CONTENT_PUBLISH_EMAILS is on (D18, C3 M23 / EC3)", async () => {
+    const user = userEvent.setup();
     const changedDoc: SerializedContentDoc<PostFields> = {
-      ...doc,
-      published: doc.draft,
+      ...READY_POST_DOC,
+      published: READY_POST_DOC.draft,
       firstPublishedAt: "2026-11-22T15:00:00.000Z",
       revision: 2,
     };
@@ -290,19 +309,18 @@ describe("PostEditor", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Publicar cambios" }));
-    await waitFor(() => {
-      expect(
-        screen.getByText("¿Publicar los cambios de «Artículo listo»?"),
-      ).toBeInTheDocument();
-    });
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("¿Publicar los cambios de «Artículo listo»?"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText("Avisar por email a los suscriptores"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText("Avisar por email a los suscriptores"),
     ).not.toBeInTheDocument();
 
-    const republishConfirmBtns = screen.getAllByRole("button", {
-      name: "Publicar",
-    });
-    await user.click(republishConfirmBtns[republishConfirmBtns.length - 1]!);
+    await user.click(within(dialog).getByRole("button", { name: "Publicar" }));
     await waitFor(() => {
       expect(mockConfirmPostPublishAction).toHaveBeenLastCalledWith(
         expect.objectContaining({ notify: false }),
