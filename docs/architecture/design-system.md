@@ -717,9 +717,16 @@ updating the registry (or the reverse) fails the check.
 **The check.** `pnpm design-system:check` (needs Docker and a prior `pnpm --filter @idcr/web build`)
 starts two `next start` servers from that build (one normal, one with `VERCEL_ENV=production`) and
 runs `apps/web/e2e/design-system/` in the pinned `mcr.microsoft.com/playwright:v<version>-noble`
-image, forced to `linux/amd64` so every machine renders with the same Chromium. The tag comes from
-the root `@playwright/test` pin in code, and a unit test keeps `@idcr/web` on the same version. It
-runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, for each theme:
+image, forced to `linux/amd64` so every machine renders with the same Chromium. On each run the
+wrapper asks the OS for two distinct free ports (skipping privileged and reserved ports), verifies
+that its own `next start` child bound each port before probing HTTP (retrying with a fresh port on
+`EADDRINUSE` so a run never talks to another run's server), and prints the chosen ports to stdout
+(`design-system-check: using app port <app>, prod port <prod>`), so multiple worktrees can run the
+check at the same time without colliding. Set `DESIGN_SYSTEM_APP_PORT` / `DESIGN_SYSTEM_PROD_PORT`
+when you want explicit fixed ports (validated and rejected immediately if already in use). The tag
+comes from the root `@playwright/test` pin in code, and a unit test keeps `@idcr/web` on the same
+version. It runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, for each
+theme:
 
 - one element screenshot per section, one viewport screenshot per open overlay state, and one
   keyboard-focus screenshot, compared against the baselines in
