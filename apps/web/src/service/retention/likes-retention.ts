@@ -77,8 +77,10 @@ export function legacyVisitorEntries(
 }
 
 /**
- * Removes expired visitor ids and their entries. The only update operator is `$pull`: `count`
- * and `updatedAt` are never written.
+ * Removes expired visitor ids and every `visitorLikedAt` entry older than the cutoff — including
+ * orphaned entries (id no longer in `visitors`) and superseded entries (id also has a fresher
+ * entry). The only update operator is `$pull`: `visitors` is included only when at least one
+ * visitor id expired, and `count` and `updatedAt` are never written.
  */
 export async function pruneExpiredLikeVisitors(
   db: Db,
@@ -96,19 +98,23 @@ export async function pruneExpiredLikeVisitors(
   let docsModified = 0;
   let visitorsRemoved = 0;
   for (const doc of docs) {
+    const hasStaleEntry = (doc.visitorLikedAt ?? []).some(
+      (entry) => entry.at < cutoff,
+    );
+    if (!hasStaleEntry) continue;
     const ids = expiredVisitorIds(doc, cutoff);
-    if (ids.length === 0) continue;
     visitorsRemoved += ids.length;
     if (!apply) continue;
-    await collection.updateOne(
-      { _id: doc._id },
-      {
-        $pull: {
-          visitors: { $in: ids },
-          visitorLikedAt: { at: { $lt: cutoff } },
-        },
-      },
-    );
+    const pull: {
+      visitorLikedAt: { at: { $lt: Date } };
+      visitors?: { $in: string[] };
+    } = {
+      visitorLikedAt: { at: { $lt: cutoff } },
+    };
+    if (ids.length > 0) {
+      pull.visitors = { $in: ids };
+    }
+    await collection.updateOne({ _id: doc._id }, { $pull: pull });
     docsModified += 1;
   }
   return { docsScanned: docs.length, docsModified, visitorsRemoved };

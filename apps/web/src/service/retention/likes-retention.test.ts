@@ -165,6 +165,115 @@ describe("pruneExpiredLikeVisitors", () => {
     expect(updateOne).not.toHaveBeenCalled();
     expect(result.visitorsRemoved).toBe(0);
   });
+
+  it("removes orphaned old timestamps with a single $pull and no visitors key", async () => {
+    const orphanDoc = {
+      _id: "d-orphan",
+      visitors: ["a"],
+      visitorLikedAt: [
+        { id: "a", at: ago(1) },
+        { id: "zzz", at: ago(500) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([orphanDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    const [filter, update] = updateOne.mock.calls[0] as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(filter).toEqual({ _id: "d-orphan" });
+    expect(Object.keys(update)).toEqual(["$pull"]);
+    expect(update.$pull).toEqual({
+      visitorLikedAt: { at: { $lt: cutoff } },
+    });
+    expect("visitors" in (update.$pull as Record<string, unknown>)).toBe(false);
+    expect(JSON.stringify(update)).not.toMatch(/count|updatedAt|\$inc|\$set/);
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 1,
+      visitorsRemoved: 0,
+    });
+  });
+
+  it("removes superseded old timestamps with a single $pull and no visitors key", async () => {
+    const supersededDoc = {
+      _id: "d-superseded",
+      visitors: ["a"],
+      visitorLikedAt: [
+        { id: "a", at: ago(400) },
+        { id: "a", at: ago(2) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([supersededDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    const [filter, update] = updateOne.mock.calls[0] as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(filter).toEqual({ _id: "d-superseded" });
+    expect(Object.keys(update)).toEqual(["$pull"]);
+    expect(update.$pull).toEqual({
+      visitorLikedAt: { at: { $lt: cutoff } },
+    });
+    expect("visitors" in (update.$pull as Record<string, unknown>)).toBe(false);
+    expect(JSON.stringify(update)).not.toMatch(/count|updatedAt|\$inc|\$set/);
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 1,
+      visitorsRemoved: 0,
+    });
+  });
+
+  it("pulls only expired visitor ids alongside old timestamps in a mixed document", async () => {
+    const mixedDoc = {
+      _id: "d-mixed",
+      visitors: ["expired", "fresh"],
+      visitorLikedAt: [
+        { id: "expired", at: ago(400) },
+        { id: "fresh", at: ago(2) },
+        { id: "orphan", at: ago(500) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([mixedDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    const [filter, update] = updateOne.mock.calls[0] as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ];
+    expect(filter).toEqual({ _id: "d-mixed" });
+    expect(Object.keys(update)).toEqual(["$pull"]);
+    expect(update.$pull).toEqual({
+      visitors: { $in: ["expired"] },
+      visitorLikedAt: { at: { $lt: cutoff } },
+    });
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 1,
+      visitorsRemoved: 1,
+    });
+  });
+
+  it("writes nothing in a dry run for an orphan-only document", async () => {
+    const orphanDoc = {
+      _id: "d-orphan-dry",
+      visitors: ["a"],
+      visitorLikedAt: [
+        { id: "a", at: ago(1) },
+        { id: "zzz", at: ago(500) },
+      ],
+    };
+    const { db, updateOne } = fakeDb([orphanDoc]);
+    const result = await pruneExpiredLikeVisitors(db, { now, apply: false });
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      docsScanned: 1,
+      docsModified: 0,
+      visitorsRemoved: 0,
+    });
+  });
 });
 
 describe("legacyVisitorEntries", () => {
