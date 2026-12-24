@@ -5,6 +5,17 @@ import tailwindcss from "@tailwindcss/postcss";
 import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "@idcr/ui";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import {
+  ARBITRARY_FONT_SIZE,
+  BARE_WHITE_BLACK,
+  COLOR_LITERAL,
+  RAW_PALETTE_CLASS,
+  UNSAFE_TEXT_DESTRUCTIVE,
+  arbitraryColorsInFile,
+  matchesInFile,
+  stripBlockCommentsPreserveLines,
+  type ScanOptions,
+} from "../../../packages/ui/src/test-utils/design-guardrails";
 
 // ICR-240, ICR-37, ICR-247, ICR-249 & ICR-244 source-tree invariants
 // (docs/architecture/design-system.md):
@@ -25,20 +36,8 @@ const REPO_ROOT = path.resolve(WEB_DIR, "../..");
 const UI_PKG_SRC = path.join(REPO_ROOT, "packages/ui/src");
 const SELF = path.resolve(__filename);
 
-const UNSAFE_TEXT_DESTRUCTIVE =
-  /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
-const RAW_PALETTE_CLASS =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}(?:\/[0-9]+)?(?![\w-])/g;
-const BARE_WHITE_BLACK =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:white|black)(?:\/\d+)?(?![\w-])/g;
-const ARBITRARY_COLOR =
-  /(?<![\w-])(?:[\w-]+:)*(?:(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-\[(?:color:)?(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch|oklab|lch|lab|color)\([^[\]]*\))\]|\[(?:color|background(?:-color)?|border-color|fill|stroke|text-shadow|box-shadow):[^\]]*(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch)\()[^\]]*\])/g;
-const COLOR_LITERAL =
-  /(?:(?<![\w&])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?(?![0-9a-fA-F\w-])|(?<![a-zA-Z-])(?:rgba?|hsla?)\s*\()/g;
 const UNDEFINED_PRIMARY_UTILITY =
   /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via)-primary-(?:light|navy)(?:\/[0-9]+)?(?![\w-])/g;
-const ARBITRARY_FONT_SIZE =
-  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
 const RETIRED_UI_IMPORT =
   /@src\/components\/ui\/(?:typography|toast|toaster|loading-spinner|container|divider|section-header)|@src\/hooks\/use-toast/g;
 const LEGACY_IMPORT =
@@ -59,27 +58,6 @@ ${SOURCE_NOT_TEST_UTILS_LINE}
 const ALLOWED_LOCAL_UI_DIRS = ["icon-card", "motion"] as const;
 const COMPONENT_DECL =
   /(?:^|\n)\s*(?:export\s+(?:default\s+)?)?(?:(?:async\s+)?function|const)\s+([A-Z][A-Za-z0-9]*)\b/g;
-
-type AllowCategory = "media-overlay" | "brand-mark";
-
-function hasAllowMarker(
-  rawLines: readonly string[],
-  lineIndex: number,
-  categories: readonly AllowCategory[],
-): boolean {
-  const re = new RegExp(`\\bds-allow:\\s*(?:${categories.join("|")})\\s+—\\s+\\S`);
-  const curr = rawLines[lineIndex] ?? "";
-  const prev = lineIndex > 0 ? (rawLines[lineIndex - 1] ?? "") : "";
-  return re.test(curr) || re.test(prev);
-}
-
-function stripBlockCommentsPreserveLines(src: string): string {
-  return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
-}
-
-function stripLineComment(line: string): string {
-  return line.replace(/(?:^|\s)\/\/.*$/, "");
-}
 
 function sourceFiles(
   dir: string,
@@ -108,32 +86,8 @@ function nonTestAppFiles(): string[] {
   ];
 }
 
-function matchesIn(
-  file: string,
-  re: RegExp,
-  options?: {
-    readonly stripComments?: boolean;
-    readonly allowCategories?: readonly AllowCategory[];
-  },
-): string[] {
-  const raw = readFileSync(file, "utf8");
-  const rawLines = raw.split("\n");
-  const scanLines = options?.stripComments
-    ? stripBlockCommentsPreserveLines(raw).split("\n").map(stripLineComment)
-    : rawLines;
-  const hits: string[] = [];
-  scanLines.forEach((line, i) => {
-    if (
-      options?.allowCategories &&
-      hasAllowMarker(rawLines, i, options.allowCategories)
-    ) {
-      return;
-    }
-    for (const m of line.matchAll(re)) {
-      hits.push(`${path.relative(WEB_DIR, file)}:${i + 1}: ${m[0]}`);
-    }
-  });
-  return hits;
+function matchesIn(file: string, re: RegExp, options?: ScanOptions): string[] {
+  return matchesInFile(file, path.relative(WEB_DIR, file), re, options);
 }
 
 function extractUiPascalExports(): Set<string> {
@@ -224,7 +178,7 @@ describe("web design-system convergence & guardrails (ICR-37 / ICR-244)", () => 
   it("allows arbitrary color classes only with a ds-allow marker", () => {
     const files = nonTestAppFiles();
     const hits = files.flatMap((f) =>
-      matchesIn(f, ARBITRARY_COLOR, {
+      arbitraryColorsInFile(f, path.relative(WEB_DIR, f), {
         allowCategories: ["media-overlay", "brand-mark"],
       }),
     );
@@ -258,9 +212,10 @@ describe("web design-system convergence & guardrails (ICR-37 / ICR-244)", () => 
     const localEntries = readdirSync(localUiDir).sort();
     expect(localEntries).toEqual([...ALLOWED_LOCAL_UI_DIRS].sort());
     for (const entry of localEntries) {
-      expect(uiDirs.has(entry), `local ui dir ${entry} collides with @idcr/ui`).toBe(
-        false,
-      );
+      expect(
+        uiDirs.has(entry),
+        `local ui dir ${entry} collides with @idcr/ui`,
+      ).toBe(false);
     }
 
     const componentFiles = sourceFiles(path.join(SRC_DIR, "components"), {

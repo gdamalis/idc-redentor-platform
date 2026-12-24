@@ -4,6 +4,20 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ELEVATIONS, Z_LAYERS } from "./layers";
 import { MOTION_DURATIONS } from "./motion";
+import {
+  ARBITRARY_FONT_SIZE,
+  BARE_WHITE_BLACK,
+  COLOR_LITERAL,
+  CSS_NAMED_COLORS,
+  NEXT_INTL_IMPORT,
+  RAW_PALETTE_CLASS,
+  UNSAFE_TEXT_DESTRUCTIVE,
+  arbitraryColorsInFile,
+  arbitraryColorsInText,
+  matchesInFile,
+  scanText,
+  type ScanOptions,
+} from "./test-utils/design-guardrails";
 
 // Design-token invariants for @idcr/ui:
 // - `text-destructive` is a BACKGROUND colour and unsafe as foreground text;
@@ -14,42 +28,7 @@ import { MOTION_DURATIONS } from "./motion";
 
 const SRC_DIR = __dirname;
 const COMPONENTS_DIR = path.join(SRC_DIR, "components");
-const UNSAFE_TEXT_DESTRUCTIVE =
-  /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
-const NEXT_INTL_IMPORT =
-  /(?:from\s+["']next-intl[^"']*["']|\bimport\s*\(\s*["']next-intl[^"']*["']\s*\)|\brequire\s*\(\s*["']next-intl[^"']*["']\s*\))/g;
-const RAW_PALETTE_CLASS =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?:\/\d+)?(?![\w-])/g;
-const BARE_WHITE_BLACK =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-(?:white|black)(?:\/\d+)?(?![\w-])/g;
-const ARBITRARY_COLOR =
-  /(?<![\w-])(?:[\w-]+:)*(?:(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-\[(?:color:)?(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch|oklab|lch|lab|color)\([^[\]]*\))\]|\[(?:color|background(?:-color)?|border-color|fill|stroke|text-shadow|box-shadow):[^\]]*(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch)\()[^\]]*\])/g;
-const ARBITRARY_FONT_SIZE =
-  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
-const COLOR_LITERAL =
-  /(?:(?<![\w&])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?(?![0-9a-fA-F\w-])|(?<![a-zA-Z-])(?:rgba?|hsla?)\s*\()/g;
 const USE_CLIENT_DIRECTIVE = /^\s*["']use client["'];?/m;
-
-type AllowCategory = "media-overlay" | "brand-mark";
-
-function hasAllowMarker(
-  rawLines: readonly string[],
-  lineIndex: number,
-  categories: readonly AllowCategory[],
-): boolean {
-  const re = new RegExp(`\\bds-allow:\\s*(?:${categories.join("|")})\\s+—\\s+\\S`);
-  const curr = rawLines[lineIndex] ?? "";
-  const prev = lineIndex > 0 ? (rawLines[lineIndex - 1] ?? "") : "";
-  return re.test(curr) || re.test(prev);
-}
-
-function stripBlockCommentsPreserveLines(src: string): string {
-  return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
-}
-
-function stripLineComment(line: string): string {
-  return line.replace(/(?:^|\s)\/\/.*$/, "");
-}
 
 function componentDirs(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -69,39 +48,18 @@ function nonTestSourceFiles(dir: string): string[] {
     if (statSync(abs).isDirectory()) {
       if (entry === "test-utils" || entry === "__tests__") continue;
       out.push(...nonTestSourceFiles(abs));
-    } else if (/\.(ts|tsx)$/.test(entry) && !/\.(test|spec)\.(ts|tsx)$/.test(entry)) {
+    } else if (
+      /\.(ts|tsx)$/.test(entry) &&
+      !/\.(test|spec)\.(ts|tsx)$/.test(entry)
+    ) {
       out.push(abs);
     }
   }
   return out;
 }
 
-function matchesIn(
-  file: string,
-  re: RegExp,
-  options?: {
-    readonly stripComments?: boolean;
-    readonly allowCategories?: readonly AllowCategory[];
-  },
-): string[] {
-  const raw = readFileSync(file, "utf8");
-  const rawLines = raw.split("\n");
-  const scanLines = options?.stripComments
-    ? stripBlockCommentsPreserveLines(raw).split("\n").map(stripLineComment)
-    : rawLines;
-  const hits: string[] = [];
-  scanLines.forEach((line, i) => {
-    if (
-      options?.allowCategories &&
-      hasAllowMarker(rawLines, i, options.allowCategories)
-    ) {
-      return;
-    }
-    for (const m of line.matchAll(re)) {
-      hits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
-    }
-  });
-  return hits;
+function matchesIn(file: string, re: RegExp, options?: ScanOptions): string[] {
+  return matchesInFile(file, path.relative(SRC_DIR, file), re, options);
 }
 
 describe("@idcr/ui design-token invariants", () => {
@@ -134,7 +92,7 @@ describe("@idcr/ui design-token invariants", () => {
   it("allows arbitrary color classes only with a ds-allow marker", () => {
     const files = nonTestSourceFiles(SRC_DIR);
     const hits = files.flatMap((f) =>
-      matchesIn(f, ARBITRARY_COLOR, {
+      arbitraryColorsInFile(f, path.relative(SRC_DIR, f), {
         allowCategories: ["media-overlay", "brand-mark"],
       }),
     );
@@ -199,7 +157,9 @@ describe("@idcr/ui design-token invariants", () => {
 
   it("keeps next-intl out of the entire package source tree (including theme/ and fonts.ts)", () => {
     const files = nonTestSourceFiles(SRC_DIR);
-    const rels = files.map((f) => path.relative(SRC_DIR, f).split(path.sep).join("/"));
+    const rels = files.map((f) =>
+      path.relative(SRC_DIR, f).split(path.sep).join("/"),
+    );
     expect(rels).toContain("theme/ThemeToggle.tsx");
     expect(rels).toContain("fonts.ts");
     const hits = files.flatMap((f) =>
@@ -322,5 +282,138 @@ describe("@idcr/ui design-token invariants", () => {
         () => false,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("design-guardrails scanner regressions", () => {
+  const tw = (...parts: string[]) => parts.join("-");
+
+  it("detects every next-intl import form (side-effect, static from, dynamic import, require, subpaths)", () => {
+    const badSnippets = [
+      'import "next-intl";',
+      "import 'next-intl/server';",
+      'import"next-intl";',
+      'import { useTranslations } from "next-intl";',
+      "import type { Locale } from 'next-intl/routing';",
+      'export { useLocale } from "next-intl";',
+      'const mod = await import("next-intl");',
+      "const srv = await import( 'next-intl/server' );",
+      'const req = require("next-intl");',
+      "const nav = require('next-intl/navigation');",
+    ];
+    for (const snippet of badSnippets) {
+      expect(
+        scanText(snippet, "fixture.tsx", NEXT_INTL_IMPORT, {
+          stripComments: true,
+        }),
+        snippet,
+      ).not.toEqual([]);
+    }
+
+    const safeSnippets = [
+      'const note = "next-intl stays out of @idcr/ui";',
+      '// import "next-intl";',
+      "/* import 'next-intl/server'; */",
+      'import { Button } from "@idcr/ui";',
+    ];
+    for (const snippet of safeSnippets) {
+      expect(
+        scanText(snippet, "fixture.tsx", NEXT_INTL_IMPORT, {
+          stripComments: true,
+        }),
+        snippet,
+      ).toEqual([]);
+    }
+  });
+
+  it("detects named CSS colors, modern color functions, and color:-prefixed arbitrary utilities while allowing non-color arbitrary values", () => {
+    expect(CSS_NAMED_COLORS.size).toBe(148);
+    const badClasses = [
+      tw("bg", "[red]"),
+      tw("text", "[rebeccapurple]"),
+      tw("border", "[Crimson]"),
+      `hover:${tw("bg", "[tomato]")}/50`,
+      tw("border", "[hwb(0_0%_0%)]"),
+      tw("bg", "[color-mix(in_srgb,red,blue)]"),
+      tw("text", "[light-dark(black,white)]"),
+      tw("bg", "[oklch(0.6_0.2_240)]"),
+      tw("bg", "[oklab(0.5_-0.1_0.1)]"),
+      tw("bg", "[lch(50%_40_30)]"),
+      tw("bg", "[lab(50%_40_30)]"),
+      tw("bg", "[color(display-p3_1_0_0)]"),
+      tw("text", "[color:red]"),
+      tw("bg", "[color:#fff]"),
+      tw("text", "[color:hwb(0_0%_0%)]"),
+      tw("text", "[color:var(--primary,red)]"),
+      `[${["color", "red"].join(":")}]`,
+      `[${["background-color", "rebeccapurple"].join(":")}]`,
+      `[${["background", "hwb(0_0%_0%)"].join(":")}]`,
+      `[${["border-color", "color-mix(in_srgb,red,blue)"].join(":")}]`,
+      `[${["text-shadow", "0_1px_2px_oklch(0.5_0.1_200)"].join(":")}]`,
+      `[${["text-shadow", "0_1px_2px_#fff"].join(":")}]`,
+    ];
+    for (const cls of badClasses) {
+      expect(
+        arbitraryColorsInText(`className="${cls}"`, "fixture.tsx"),
+        cls,
+      ).not.toEqual([]);
+    }
+
+    const allowedClasses = [
+      tw("bg", "[url(/images/hero.jpg)]"),
+      tw("bg", "[length:0%_100%]"),
+      tw("border", "[1px]"),
+      tw("text", "[var(--foreground)]"),
+      tw("text", "[color:var(--primary)]"),
+      "[color:var(--foreground)]",
+      "[background:url(/images/red.png)]",
+      "[text-shadow:none]",
+      "[box-shadow:0_0_0_1px_var(--border)]",
+    ];
+    for (const cls of allowedClasses) {
+      expect(
+        arbitraryColorsInText(`className="${cls}"`, "fixture.tsx"),
+        cls,
+      ).toEqual([]);
+    }
+  });
+
+  it("detects modern CSS color-function literals in non-CSS templates without false positives on JS identifiers", () => {
+    const badTemplates = [
+      'const html = `<p style="color: oklch(0.62 0.21 255)">Hi</p>`;',
+      'const html = `<p style="color: oklab(0.5 -0.1 0.1)">Hi</p>`;',
+      'const html = `<p style="color: lch(52.2% 72.2 50)">Hi</p>`;',
+      'const html = `<p style="color: lab(52.2% 40.1 59.9)">Hi</p>`;',
+      'const html = `<p style="background: hwb(210 0% 30%)">Hi</p>`;',
+      'const html = `<p style="color: color(display-p3 1 0 0)">Hi</p>`;',
+      'const html = `<p style="border-color: color-mix(in srgb, #000 50%, white)">Hi</p>`;',
+      'const html = `<p style="color: light-dark(black, white)">Hi</p>`;',
+      'const html = `<p style="color: #ff00aa88">Hi</p>`;',
+      'const html = `<p style="color: #0f08">Hi</p>`;',
+    ];
+    for (const snippet of badTemplates) {
+      expect(
+        scanText(snippet, "email.template.ts", COLOR_LITERAL, {
+          stripComments: true,
+        }),
+        snippet,
+      ).not.toEqual([]);
+    }
+
+    const safeCode = [
+      "const value = getColor(theme);",
+      "const value = my_color(theme);",
+      "const value = theme.color(token);",
+      'const label = "Select a color (optional)";',
+      'const note = "Visit the lab (building 2)";',
+      "// background: oklch(0.62 0.21 255);",
+      "/* color: color(display-p3 1 0 0); */",
+    ];
+    for (const snippet of safeCode) {
+      expect(
+        scanText(snippet, "helper.ts", COLOR_LITERAL, { stripComments: true }),
+        snippet,
+      ).toEqual([]);
+    }
   });
 });

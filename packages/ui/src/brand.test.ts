@@ -56,9 +56,7 @@ function hslToRgb(h: number, s: number, l: number): Rgb {
 }
 
 function hslStringToHex(value: string): string {
-  const m = value
-    .trim()
-    .match(/^([\d.]+)\s+([\d.]+)%\s+([\d.]+)%$/);
+  const m = value.trim().match(/^([\d.]+)\s+([\d.]+)%\s+([\d.]+)%$/);
   if (!m) throw new Error(`not an opaque HSL triplet: "${value}"`);
   const rgb = hslToRgb(Number(m[1]), Number(m[2]), Number(m[3]));
   const hex = rgb
@@ -70,7 +68,11 @@ function hslStringToHex(value: string): string {
 function hexToRgb(hex: string): Rgb {
   const m = hex.match(/^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i);
   if (!m) throw new Error(`not a 6-digit hex color: "${hex}"`);
-  return [parseInt(m[1] ?? "0", 16), parseInt(m[2] ?? "0", 16), parseInt(m[3] ?? "0", 16)];
+  return [
+    parseInt(m[1] ?? "0", 16),
+    parseInt(m[2] ?? "0", 16),
+    parseInt(m[3] ?? "0", 16),
+  ];
 }
 
 function luminance([r, g, b]: Rgb): number {
@@ -130,26 +132,92 @@ describe("@idcr/ui BRAND_COLORS", () => {
     }
 
     const pairs: readonly ContrastPair[] = [
-      { label: "primaryForeground on primary (CTA / email header)", fg: "primaryForeground", bg: "primary", minRatio: 4.5 },
-      { label: "primary on card (links / PDF h2)", fg: "primary", bg: "card", minRatio: 4.5 },
-      { label: "primary on muted (footer unsubscribe link)", fg: "primary", bg: "muted", minRatio: 4.5 },
-      { label: "foreground on card (body text)", fg: "foreground", bg: "card", minRatio: 4.5 },
-      { label: "foreground on background (outer email canvas)", fg: "foreground", bg: "background", minRatio: 4.5 },
-      { label: "foreground on muted (contact message box)", fg: "foreground", bg: "muted", minRatio: 4.5 },
-      { label: "secondaryForeground on secondary", fg: "secondaryForeground", bg: "secondary", minRatio: 4.5 },
-      { label: "mutedForeground on card (invite footer / PDF meta)", fg: "mutedForeground", bg: "card", minRatio: 4.5 },
-      { label: "mutedForeground on background", fg: "mutedForeground", bg: "background", minRatio: 4.5 },
-      { label: "subtleForeground on muted (email footers)", fg: "subtleForeground", bg: "muted", minRatio: 4.5 },
-      { label: "subtleForeground on card (field labels / expiry note)", fg: "subtleForeground", bg: "card", minRatio: 4.5 },
-      { label: "gold on card (graphical accent)", fg: "gold", bg: "card", minRatio: 3.0 },
-      { label: "terracotta on card (PDF blockquote border)", fg: "terracotta", bg: "card", minRatio: 3.0 },
+      {
+        label: "primaryForeground on primary (CTA / email header)",
+        fg: "primaryForeground",
+        bg: "primary",
+        minRatio: 4.5,
+      },
+      {
+        label: "primary on card (links / PDF h2)",
+        fg: "primary",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "primary on muted (footer unsubscribe link)",
+        fg: "primary",
+        bg: "muted",
+        minRatio: 4.5,
+      },
+      {
+        label: "foreground on card (body text)",
+        fg: "foreground",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "foreground on background (outer email canvas)",
+        fg: "foreground",
+        bg: "background",
+        minRatio: 4.5,
+      },
+      {
+        label: "foreground on muted (contact message box)",
+        fg: "foreground",
+        bg: "muted",
+        minRatio: 4.5,
+      },
+      {
+        label: "secondaryForeground on secondary",
+        fg: "secondaryForeground",
+        bg: "secondary",
+        minRatio: 4.5,
+      },
+      {
+        label: "mutedForeground on card (invite footer / PDF meta)",
+        fg: "mutedForeground",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "mutedForeground on background",
+        fg: "mutedForeground",
+        bg: "background",
+        minRatio: 4.5,
+      },
+      {
+        label: "subtleForeground on muted (email footers)",
+        fg: "subtleForeground",
+        bg: "muted",
+        minRatio: 4.5,
+      },
+      {
+        label: "subtleForeground on card (field labels / expiry note)",
+        fg: "subtleForeground",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "gold on card (graphical accent)",
+        fg: "gold",
+        bg: "card",
+        minRatio: 3.0,
+      },
+      {
+        label: "terracotta on card (PDF blockquote border)",
+        fg: "terracotta",
+        bg: "card",
+        minRatio: 3.0,
+      },
     ];
 
     for (const pair of pairs) {
       const actual = contrastHex(BRAND_COLORS[pair.fg], BRAND_COLORS[pair.bg]);
-      expect(actual, `${pair.label} (${actual.toFixed(2)}:1)`).toBeGreaterThanOrEqual(
-        pair.minRatio,
-      );
+      expect(
+        actual,
+        `${pair.label} (${actual.toFixed(2)}:1)`,
+      ).toBeGreaterThanOrEqual(pair.minRatio);
     }
   });
 });
@@ -167,12 +235,22 @@ describe("@idcr/ui BRAND_FONTS", () => {
     expect(BRAND_FONTS.systemSerif).toContain("serif");
   });
 
-  it("uses single quotes only (safe inside inline style=\"...\" attributes) and bans legacy/generic fonts", () => {
+  it('uses single quotes only (safe inside inline style="..." attributes) and bans legacy/generic fonts', () => {
     for (const [key, stack] of Object.entries(BRAND_FONTS)) {
-      expect(stack, `BRAND_FONTS.${key} must not contain double quotes`).not.toContain('"');
-      expect(stack, `BRAND_FONTS.${key} must not contain Trebuchet MS`).not.toMatch(/Trebuchet MS/i);
-      expect(stack, `BRAND_FONTS.${key} must not contain Inter`).not.toMatch(/\bInter\b/i);
-      expect(stack, `BRAND_FONTS.${key} must not contain Roboto`).not.toMatch(/\bRoboto\b/i);
+      expect(
+        stack,
+        `BRAND_FONTS.${key} must not contain double quotes`,
+      ).not.toContain('"');
+      expect(
+        stack,
+        `BRAND_FONTS.${key} must not contain Trebuchet MS`,
+      ).not.toMatch(/Trebuchet MS/i);
+      expect(stack, `BRAND_FONTS.${key} must not contain Inter`).not.toMatch(
+        /\bInter\b/i,
+      );
+      expect(stack, `BRAND_FONTS.${key} must not contain Roboto`).not.toMatch(
+        /\bRoboto\b/i,
+      );
     }
   });
 });
@@ -211,19 +289,84 @@ describe("@idcr/ui BRAND_DARK_COLORS", () => {
     }
 
     const pairs: readonly DarkContrastPair[] = [
-      { label: "primaryForeground on primary (dark CTA)", fg: "primaryForeground", bg: "primary", minRatio: 4.5 },
-      { label: "primary on card (dark links)", fg: "primary", bg: "card", minRatio: 4.5 },
-      { label: "primary on background", fg: "primary", bg: "background", minRatio: 4.5 },
-      { label: "foreground on card", fg: "foreground", bg: "card", minRatio: 4.5 },
-      { label: "foreground on background", fg: "foreground", bg: "background", minRatio: 4.5 },
-      { label: "foreground on muted", fg: "foreground", bg: "muted", minRatio: 4.5 },
-      { label: "secondaryForeground on secondary", fg: "secondaryForeground", bg: "secondary", minRatio: 4.5 },
-      { label: "mutedForeground on card", fg: "mutedForeground", bg: "card", minRatio: 4.5 },
-      { label: "mutedForeground on background", fg: "mutedForeground", bg: "background", minRatio: 4.5 },
-      { label: "subtleForeground on card", fg: "subtleForeground", bg: "card", minRatio: 4.5 },
-      { label: "subtleForeground on background", fg: "subtleForeground", bg: "background", minRatio: 4.5 },
-      { label: "gold on card (graphical accent)", fg: "gold", bg: "card", minRatio: 3.0 },
-      { label: "gold on background (graphical accent)", fg: "gold", bg: "background", minRatio: 3.0 },
+      {
+        label: "primaryForeground on primary (dark CTA)",
+        fg: "primaryForeground",
+        bg: "primary",
+        minRatio: 4.5,
+      },
+      {
+        label: "primary on card (dark links)",
+        fg: "primary",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "primary on background",
+        fg: "primary",
+        bg: "background",
+        minRatio: 4.5,
+      },
+      {
+        label: "foreground on card",
+        fg: "foreground",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "foreground on background",
+        fg: "foreground",
+        bg: "background",
+        minRatio: 4.5,
+      },
+      {
+        label: "foreground on muted",
+        fg: "foreground",
+        bg: "muted",
+        minRatio: 4.5,
+      },
+      {
+        label: "secondaryForeground on secondary",
+        fg: "secondaryForeground",
+        bg: "secondary",
+        minRatio: 4.5,
+      },
+      {
+        label: "mutedForeground on card",
+        fg: "mutedForeground",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "mutedForeground on background",
+        fg: "mutedForeground",
+        bg: "background",
+        minRatio: 4.5,
+      },
+      {
+        label: "subtleForeground on card",
+        fg: "subtleForeground",
+        bg: "card",
+        minRatio: 4.5,
+      },
+      {
+        label: "subtleForeground on background",
+        fg: "subtleForeground",
+        bg: "background",
+        minRatio: 4.5,
+      },
+      {
+        label: "gold on card (graphical accent)",
+        fg: "gold",
+        bg: "card",
+        minRatio: 3.0,
+      },
+      {
+        label: "gold on background (graphical accent)",
+        fg: "gold",
+        bg: "background",
+        minRatio: 3.0,
+      },
     ];
 
     for (const pair of pairs) {
@@ -231,9 +374,10 @@ describe("@idcr/ui BRAND_DARK_COLORS", () => {
         BRAND_DARK_COLORS[pair.fg],
         BRAND_DARK_COLORS[pair.bg],
       );
-      expect(actual, `${pair.label} (${actual.toFixed(2)}:1)`).toBeGreaterThanOrEqual(
-        pair.minRatio,
-      );
+      expect(
+        actual,
+        `${pair.label} (${actual.toFixed(2)}:1)`,
+      ).toBeGreaterThanOrEqual(pair.minRatio);
     }
   });
 });
@@ -251,5 +395,22 @@ describe("@idcr/ui hexToRgba", () => {
     expect(() => hexToRgba("#fff", 0.5)).toThrow(/6-digit hex/i);
     expect(() => hexToRgba("not-a-hex", 0.5)).toThrow(/6-digit hex/i);
     expect(() => hexToRgba("#12345G", 0.5)).toThrow(/6-digit hex/i);
+  });
+
+  it("throws RangeError when alpha is outside [0, 1] or non-finite", () => {
+    for (const invalidAlpha of [
+      -0.01,
+      -1,
+      1.01,
+      2,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]) {
+      expect(
+        () => hexToRgba("#0059B3", invalidAlpha),
+        `alpha=${String(invalidAlpha)}`,
+      ).toThrow(RangeError);
+    }
   });
 });

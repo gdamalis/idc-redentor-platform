@@ -58,7 +58,10 @@ export const BRAND_COLOR_CSS_VARS = {
   subtleForeground: "--status-inactive-fg",
   border: "--border",
   gold: "--gold",
-} as const satisfies Record<Exclude<BrandColorKey, "terracotta">, `--${string}`>;
+} as const satisfies Record<
+  Exclude<BrandColorKey, "terracotta">,
+  `--${string}`
+>;
 
 /**
  * Dark-mode brand hex colors mirrored from `.dark` in `packages/ui/src/tokens.css`.
@@ -96,12 +99,17 @@ export type BrandDarkColorKey = keyof typeof BRAND_DARK_COLORS;
 
 /**
  * Convert a 6-digit hex color (`#RRGGBB` or `RRGGBB`) to a CSS `rgba(r, g, b, alpha)` string.
- * Throws if `hex` is not a valid 6-digit hexadecimal color.
+ * Throws if `hex` is not a valid 6-digit hexadecimal color or if `alpha` is outside `[0, 1]`.
  */
 export function hexToRgba(hex: string, alpha: number): string {
   const match = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
   if (!match) {
     throw new Error(`Expected a 6-digit hex color, received "${hex}"`);
+  }
+  if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) {
+    throw new RangeError(
+      `Expected alpha to be a finite number in [0, 1], received ${alpha}`,
+    );
   }
   const r = parseInt(match[1] ?? "0", 16);
   const g = parseInt(match[2] ?? "0", 16);
@@ -117,7 +125,8 @@ export function hexToRgba(hex: string, alpha: number): string {
 export const BRAND_FONTS = {
   sans: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
   serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
-  systemSans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
+  systemSans:
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
   systemSerif: "Georgia, 'Times New Roman', serif",
 } as const satisfies Record<string, string>;
 

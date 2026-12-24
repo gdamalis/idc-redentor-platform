@@ -5,6 +5,17 @@ import tailwindcss from "@tailwindcss/postcss";
 import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "@idcr/ui";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import {
+  ARBITRARY_FONT_SIZE,
+  BARE_WHITE_BLACK,
+  COLOR_LITERAL,
+  RAW_PALETTE_CLASS,
+  UNSAFE_TEXT_DESTRUCTIVE,
+  arbitraryColorsInFile,
+  matchesInFile,
+  stripBlockCommentsPreserveLines,
+  type ScanOptions,
+} from "../../../packages/ui/src/test-utils/design-guardrails";
 
 // ICR-240, ICR-247, ICR-249, ICR-250 & ICR-244 source-tree invariants
 // (docs/architecture/design-system.md):
@@ -23,18 +34,6 @@ const REPO_ROOT = path.resolve(ADMIN_DIR, "../..");
 const UI_PKG_SRC = path.join(REPO_ROOT, "packages/ui/src");
 const SELF = path.resolve(__filename);
 
-const UNSAFE_TEXT_DESTRUCTIVE =
-  /(?<![\w-])(?:[\w-]+:)*text-destructive(?![\w-])/g;
-const ARBITRARY_FONT_SIZE =
-  /(?<![\w-])(?:[\w-]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|\[font-size:[^\]]+\]/g;
-const RAW_PALETTE_STEP =
-  /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|divide|placeholder|caret|accent|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?:\/\d+)?(?![\w-])/g;
-const RAW_WHITE_BLACK =
-  /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|divide|placeholder|caret|accent|shadow)-(?:white|black)(?:\/\d+)?(?![\w-])/g;
-const ARBITRARY_COLOR =
-  /(?<![\w-])(?:[\w-]+:)*(?:(?:bg|text|border|ring|from|to|via|divide|placeholder|decoration|outline|fill|stroke|caret|accent|shadow)-\[(?:color:)?(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch|oklab|lch|lab|color)\([^[\]]*\))\]|\[(?:color|background(?:-color)?|border-color|fill|stroke|text-shadow|box-shadow):[^\]]*(?:#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch)\()[^\]]*\])/g;
-const COLOR_LITERAL =
-  /(?:(?<![\w&])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?(?![0-9a-fA-F\w-])|(?<![a-zA-Z-])(?:rgba?|hsla?)\s*\()/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 const SOURCE_NOT_TESTS_LINE =
   '@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx}";';
@@ -50,30 +49,11 @@ ${SOURCE_NOT_TEST_UTILS_LINE}
 
 // Sole documented feature-shell wrapper composing @idcr/ui's Sidebar with
 // NAV_ITEMS, permissions, and next-intl (design-system.md §4).
-const ALLOWED_PRIMITIVE_WRAPPERS = new Set(["components/shell/sidebar.tsx:Sidebar"]);
+const ALLOWED_PRIMITIVE_WRAPPERS = new Set([
+  "components/shell/sidebar.tsx:Sidebar",
+]);
 const COMPONENT_DECL =
   /(?:^|\n)\s*(?:export\s+(?:default\s+)?)?(?:(?:async\s+)?function|const)\s+([A-Z][A-Za-z0-9]*)\b/g;
-
-type AllowCategory = "media-overlay" | "brand-mark";
-
-function hasAllowMarker(
-  rawLines: readonly string[],
-  lineIndex: number,
-  categories: readonly AllowCategory[],
-): boolean {
-  const re = new RegExp(`\\bds-allow:\\s*(?:${categories.join("|")})\\s+—\\s+\\S`);
-  const curr = rawLines[lineIndex] ?? "";
-  const prev = lineIndex > 0 ? (rawLines[lineIndex - 1] ?? "") : "";
-  return re.test(curr) || re.test(prev);
-}
-
-function stripBlockCommentsPreserveLines(src: string): string {
-  return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
-}
-
-function stripLineComment(line: string): string {
-  return line.replace(/(?:^|\s)\/\/.*$/, "");
-}
 
 function sourceFiles(
   dir: string,
@@ -95,32 +75,8 @@ function sourceFiles(
   return out;
 }
 
-function matchesIn(
-  file: string,
-  re: RegExp,
-  options?: {
-    readonly stripComments?: boolean;
-    readonly allowCategories?: readonly AllowCategory[];
-  },
-): string[] {
-  const raw = readFileSync(file, "utf8");
-  const rawLines = raw.split("\n");
-  const scanLines = options?.stripComments
-    ? stripBlockCommentsPreserveLines(raw).split("\n").map(stripLineComment)
-    : rawLines;
-  const hits: string[] = [];
-  scanLines.forEach((line, i) => {
-    if (
-      options?.allowCategories &&
-      hasAllowMarker(rawLines, i, options.allowCategories)
-    ) {
-      return;
-    }
-    for (const m of line.matchAll(re)) {
-      hits.push(`${path.relative(SRC_DIR, file)}:${i + 1}: ${m[0]}`);
-    }
-  });
-  return hits;
+function matchesIn(file: string, re: RegExp, options?: ScanOptions): string[] {
+  return matchesInFile(file, path.relative(SRC_DIR, file), re, options);
 }
 
 function extractUiPascalExports(): Set<string> {
@@ -351,21 +307,21 @@ describe("shared admin UI & cross-tree guardrails (ICR-250 / ICR-244)", () => {
 
   it("uses zero raw Tailwind palette classes across all non-test source", () => {
     const hits = sourceFiles(SRC_DIR, { excludeTests: true }).flatMap((f) =>
-      matchesIn(f, RAW_PALETTE_STEP),
+      matchesIn(f, RAW_PALETTE_CLASS),
     );
     expect(hits).toEqual([]);
   });
 
   it("allows bare white/black classes only with a ds-allow: media-overlay marker", () => {
     const hits = sourceFiles(SRC_DIR, { excludeTests: true }).flatMap((f) =>
-      matchesIn(f, RAW_WHITE_BLACK, { allowCategories: ["media-overlay"] }),
+      matchesIn(f, BARE_WHITE_BLACK, { allowCategories: ["media-overlay"] }),
     );
     expect(hits).toEqual([]);
   });
 
   it("allows arbitrary color classes only with a ds-allow marker", () => {
     const hits = sourceFiles(SRC_DIR, { excludeTests: true }).flatMap((f) =>
-      matchesIn(f, ARBITRARY_COLOR, {
+      arbitraryColorsInFile(f, path.relative(SRC_DIR, f), {
         allowCategories: ["media-overlay", "brand-mark"],
       }),
     );

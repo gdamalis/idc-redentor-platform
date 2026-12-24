@@ -492,8 +492,7 @@ value plus its `@utility`), the name to `layers.ts`, mirror `:root` values into
 ## 5. Shipped primitive catalog (30 primitives in `@idcr/ui`)
 
 Every shared primitive lives in folder+barrel layout (`packages/ui/src/components/<name>/<Name>.tsx`
-
-- `index.ts`), per `code-patterns-and-conventions.md`'s folder-per-thing convention.
+and `index.ts`), per `code-patterns-and-conventions.md`'s folder-per-thing convention.
 
 | Primitive       | Path (`packages/ui/src/components/`)   | Shipped | Radix dep / Notes                                                |
 | --------------- | -------------------------------------- | ------- | ---------------------------------------------------------------- |
