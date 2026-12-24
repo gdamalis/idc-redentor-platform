@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { BRAND_COLORS, BRAND_DARK_COLORS } from "@idcr/ui";
 
 vi.mock("@idcr/ui/fonts", () => ({
   fontVariables: "--font-outfit --font-playfair",
@@ -52,8 +53,11 @@ describe("LocaleLayout PWA viewport and iOS metadata", () => {
     expect(viewport?.initialScale).toBe(1);
     expect(viewport?.viewportFit).toBe("cover");
     expect(viewport?.themeColor).toEqual([
-      { media: "(prefers-color-scheme: light)", color: "#0059b3" },
-      { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+      { media: "(prefers-color-scheme: light)", color: BRAND_COLORS.primary },
+      {
+        media: "(prefers-color-scheme: dark)",
+        color: BRAND_DARK_COLORS.background,
+      },
     ]);
   });
 

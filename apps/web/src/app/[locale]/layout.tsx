@@ -12,7 +12,7 @@ import { JsonLd } from "@src/components/shared/json-ld";
 import { NavbarWrapper } from "@src/components/shared/navbar";
 import { PreviewBanner } from "@src/components/shared/preview-banner";
 import { SubscribeBanner } from "@src/components/shared/subscribe-banner";
-import { Toaster } from "@idcr/ui";
+import { BRAND_COLORS, BRAND_DARK_COLORS, Toaster } from "@idcr/ui";
 import { routing } from "@src/i18n/routing";
 import { isAlwaysDraftEnvironment } from "@src/lib/draft-headers";
 import { GoogleTagManager } from "@next/third-parties/google";
@@ -45,8 +45,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0059b3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: light)", color: BRAND_COLORS.primary },
+    {
+      media: "(prefers-color-scheme: dark)",
+      color: BRAND_DARK_COLORS.background,
+    },
   ],
 };
 

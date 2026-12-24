@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
+import {
+  BRAND_COLORS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba as uiHexToRgba,
+} from "@idcr/ui";
 import {
   FEATURED_WIDTH,
   FEATURED_HEIGHT,
+  hexToRgba,
   deriveScripture,
   composeImageBrief,
   titleFontSize,
@@ -268,15 +274,22 @@ describe("buildFeaturedCardHtml", () => {
   });
 
   it("derives palette, fallback gradient, and typography from @idcr/ui brand tokens", () => {
+    expect(hexToRgba).toBe(uiHexToRgba);
+
     const html = buildFeaturedCardHtml(base, "es-AR");
     expect(html).toContain(BRAND_COLORS.primary);
     expect(html).toContain(BRAND_COLORS.secondary);
     expect(html).toContain(BRAND_COLORS.foreground);
     expect(html).toContain(BRAND_COLORS.terracotta);
     expect(html).toContain(BRAND_COLORS.card);
-    expect(html).toContain("rgba(0, 89, 179, 0.55)");
+    expect(html).toContain(BRAND_DARK_COLORS.card);
+    expect(html).toContain(uiHexToRgba(BRAND_COLORS.primary, 0.55));
+    expect(html).toContain(uiHexToRgba(BRAND_COLORS.foreground, 0.35));
+    expect(html).toContain(uiHexToRgba(BRAND_COLORS.card, 0.92));
     expect(html).toContain(BRAND_FONTS.sans);
     expect(html).toContain(BRAND_FONTS.serif);
+    expect(html).not.toContain("#0A2A44");
+    expect(html).not.toContain("rgba(0, 0, 0");
     expect(html).not.toContain("#0070B3");
     expect(html).not.toContain("rgba(0, 112, 179");
     expect(html).not.toContain("#EBE2D6");

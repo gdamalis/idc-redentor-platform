@@ -1,3 +1,4 @@
+import { BRAND_COLORS } from "@idcr/ui";
 import type { MetadataRoute } from "next";
 
 /**
@@ -17,8 +18,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Iglesia de Cristo Redentor - Comunidad cristiana reformada en Buenos Aires.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f9fafb",
-    theme_color: "#0059b3",
+    background_color: BRAND_COLORS.background,
+    theme_color: BRAND_COLORS.primary,
     icons: [
       {
         src: "/assets/img/icon-192.png",

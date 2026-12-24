@@ -1,3 +1,9 @@
+import {
+  BRAND_COLORS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba,
+} from "@idcr/ui";
 import esMessages from "../../../messages/es-AR.json";
 import enMessages from "../../../messages/en-US.json";
 
@@ -63,33 +69,33 @@ export function renderOfflineDocument(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0059b3" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="${BRAND_COLORS.primary}" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${BRAND_DARK_COLORS.background}" />
   <title>${safeTitle} | ${safeAppName}</title>
   <style>
     :root {
-      --bg: hsl(210 20% 98%);
-      --fg: hsl(222 47% 11%);
-      --card: hsl(0 0% 100%);
-      --muted-fg: hsl(215.4 16.3% 46.9%);
-      --primary: hsl(210 100% 35%);
-      --primary-hover: hsl(210 100% 30%);
-      --primary-fg: hsl(210 40% 98%);
-      --border: hsl(214.3 31.8% 91.4%);
-      --ring: hsl(210 100% 35%);
+      --bg: ${BRAND_COLORS.background};
+      --fg: ${BRAND_COLORS.foreground};
+      --card: ${BRAND_COLORS.card};
+      --muted-fg: ${BRAND_COLORS.mutedForeground};
+      --primary: ${BRAND_COLORS.primary};
+      --primary-hover: ${hexToRgba(BRAND_COLORS.primary, 0.9)};
+      --primary-fg: ${BRAND_COLORS.primaryForeground};
+      --border: ${BRAND_COLORS.border};
+      --ring: ${BRAND_COLORS.primary};
       --radius: 0.75rem;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: hsl(222 47% 11%);
-        --fg: hsl(210 40% 98%);
-        --card: hsl(222 47% 14%);
-        --muted-fg: hsl(215 20.2% 65.1%);
-        --primary: hsl(210 90% 60%);
-        --primary-hover: hsl(210 90% 54%);
-        --primary-fg: hsl(222 47.4% 11.2%);
-        --border: hsl(217.2 32.6% 17.5%);
-        --ring: hsl(210 90% 60%);
+        --bg: ${BRAND_DARK_COLORS.background};
+        --fg: ${BRAND_DARK_COLORS.foreground};
+        --card: ${BRAND_DARK_COLORS.card};
+        --muted-fg: ${BRAND_DARK_COLORS.mutedForeground};
+        --primary: ${BRAND_DARK_COLORS.primary};
+        --primary-hover: ${hexToRgba(BRAND_DARK_COLORS.primary, 0.9)};
+        --primary-fg: ${BRAND_DARK_COLORS.primaryForeground};
+        --border: ${BRAND_DARK_COLORS.border};
+        --ring: ${BRAND_DARK_COLORS.primary};
       }
     }
     *, *::before, *::after {
@@ -100,7 +106,7 @@ export function renderOfflineDocument(
       min-height: 100%;
       background-color: var(--bg);
       color: var(--fg);
-      font-family: "Outfit", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       -webkit-font-smoothing: antialiased;
     }
     body {
@@ -139,7 +145,7 @@ export function renderOfflineDocument(
       border-radius: 1rem;
       border: 1px solid var(--border);
       object-fit: contain;
-      background-color: #f9fafb;
+      background-color: ${BRAND_COLORS.background};
     }
     .brand-name {
       margin: 0;

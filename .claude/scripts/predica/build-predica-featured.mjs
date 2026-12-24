@@ -70,6 +70,10 @@ const BRAND_COLORS = {
   terracotta: "#C05A2A",
 };
 
+const BRAND_DARK_COLORS = {
+  card: "#131D34",
+};
+
 const BRAND_FONTS = {
   sans: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
   serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
@@ -243,7 +247,7 @@ export function buildFeaturedCardHtml(data, locale) {
     .bg--fallback {
       background:
         radial-gradient(120% 130% at 82% -10%, ${hexToRgba(BRAND.primary, 0.55)}, transparent 60%),
-        linear-gradient(135deg, ${BRAND.slate} 0%, #0A2A44 55%, ${BRAND.primary} 125%);
+        linear-gradient(135deg, ${BRAND.slate} 0%, ${BRAND_DARK_COLORS.card} 55%, ${BRAND.primary} 125%);
     }
 
     /* Scrim: left + bottom darkening so white text passes contrast on any image. */
@@ -291,7 +295,7 @@ export function buildFeaturedCardHtml(data, locale) {
       line-height: 1.08;
       margin: 0;
       color: ${BRAND_COLORS.card};
-      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+      text-shadow: 0 2px 24px ${hexToRgba(BRAND.slate, 0.35)};
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -310,7 +314,7 @@ export function buildFeaturedCardHtml(data, locale) {
     .meta {
       font-size: 22px;
       font-weight: 400;
-      color: rgba(255, 255, 255, 0.92);
+      color: ${hexToRgba(BRAND_COLORS.card, 0.92)};
       margin: 0;
     }
 

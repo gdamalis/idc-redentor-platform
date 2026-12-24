@@ -5,6 +5,7 @@
  * self-contained `@font-face` data URIs with zero outbound network requests).
  */
 import type { Locale } from "@idcr/content";
+import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
 import {
   OUTFIT_VARIABLE_LATIN_WOFF2_BASE64,
   PLAYFAIR_DISPLAY_ITALIC_400_LATIN_WOFF2_BASE64,
@@ -238,13 +239,13 @@ export function buildSelfContainedPdfHtml(
     }
 
     :root {
-      --color-primary:    #0070B3;
-      --color-sand:       #EBE2D6;
-      --color-slate:      #0F1729;
-      --color-bg:         #FFFFFF;
-      --color-muted:      #647488;
-      --color-border:     #E2E8F0;
-      --color-accent:     #C05A2A;
+      --color-primary:    ${BRAND_COLORS.primary};
+      --color-sand:       ${BRAND_COLORS.secondary};
+      --color-slate:      ${BRAND_COLORS.foreground};
+      --color-bg:         ${BRAND_COLORS.card};
+      --color-muted:      ${BRAND_COLORS.mutedForeground};
+      --color-border:     ${BRAND_COLORS.border};
+      --color-accent:     ${BRAND_COLORS.terracotta};
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -254,7 +255,7 @@ export function buildSelfContainedPdfHtml(
       padding: 0;
       background: var(--color-bg);
       color: var(--color-slate);
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       font-size: 10.5pt;
       line-height: 1.65;
       -webkit-print-color-adjust: exact;
@@ -262,7 +263,7 @@ export function buildSelfContainedPdfHtml(
     }
 
     h1, h2, h3 {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       margin: 0 0 0.5em;
       line-height: 1.2;
     }
@@ -287,14 +288,14 @@ export function buildSelfContainedPdfHtml(
     }
 
     .logo-fallback {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       font-size: 14pt;
       color: var(--color-primary);
       margin-bottom: 1.5em;
     }
 
     .eyebrow {
-      font-family: 'Outfit', Arial, sans-serif;
+      font-family: ${BRAND_FONTS.sans};
       font-size: 8pt;
       font-weight: 500;
       letter-spacing: 0.12em;
@@ -337,7 +338,7 @@ export function buildSelfContainedPdfHtml(
       margin: 0.8em 0;
       padding: 0.4em 0.95em;
       font-style: italic;
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: ${BRAND_FONTS.serif};
       color: var(--color-slate);
       break-inside: avoid;
     }
