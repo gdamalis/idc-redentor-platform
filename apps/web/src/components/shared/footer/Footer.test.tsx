@@ -39,6 +39,7 @@ vi.mock("@src/i18n/routing", () => ({
 }));
 
 import { Footer } from "./Footer";
+import packageJson from "../../../../package.json";
 
 const FOOTER_CONTENT: FooterView = {
   shortDescription: "Iglesia de Cristo Redentor en Buenos Aires.",
@@ -99,5 +100,20 @@ describe("Footer", () => {
     // Multi-line address wraps its content in a single child element so flex centering preserves <br /> breaks
     expect(addressLink.children.length).toBe(1);
     expect(addressLink.firstElementChild?.tagName).toBe("SPAN");
+  });
+
+  it("renders the copyright notice without a package version or trailing pipe separator", () => {
+    render(<Footer content={FOOTER_CONTENT} />);
+
+    const year = new Date().getFullYear();
+    const copyright = screen.getByText(/footer\.copyright/);
+
+    expect(copyright.textContent?.replace(/\s+/g, " ").trim()).toBe(
+      `© ${year} footer.copyright`,
+    );
+    expect(copyright.textContent).not.toContain("|");
+    expect(copyright.textContent).not.toContain(packageJson.version);
+    expect(copyright.textContent).not.toMatch(/\bv?\d+\.\d+\.\d+\b/i);
+    expect(screen.getByText("footer.poweredBy")).toBeInTheDocument();
   });
 });
