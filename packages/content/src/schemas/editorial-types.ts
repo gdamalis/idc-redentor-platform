@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { isEmptyValue, type Locale, type Localized } from "../model/localized";
+import {
+  isEmptyValue,
+  LOCALES,
+  type Locale,
+  type Localized,
+} from "../model/localized";
 import { RICH_TEXT_SCHEMAS } from "../rich-text/schema";
 import type { RichTextDoc } from "../rich-text/spec";
 import {
@@ -17,6 +22,10 @@ import {
   stringListSchema,
 } from "./common";
 import { localizedSchema } from "./localized";
+import {
+  hasUnfilledMonthPlaceholder,
+  UNFILLED_MONTH_PLACEHOLDER_CODE,
+} from "./unfilled-placeholders";
 
 // ── Blog Post (`posts`) ─────────────────────────────────────────────────────
 
@@ -272,45 +281,64 @@ export const topicPublishableSchema = z
     protected: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
-    if (!value.protected) return;
-    if (isEmptyValue(value.name["en-US"])) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["name", "en-US"],
-        message: "English (en-US) name is required for protected topics",
-      });
+    const placeholderFields = [
+      ["name", value.name],
+      ["shortDescription", value.shortDescription],
+      ["body", value.body],
+    ] as const;
+    for (const [field, localized] of placeholderFields) {
+      if (!localized) continue;
+      for (const locale of LOCALES) {
+        if (hasUnfilledMonthPlaceholder(localized[locale])) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field, locale],
+            message: UNFILLED_MONTH_PLACEHOLDER_CODE,
+          });
+        }
+      }
     }
-    if (isEmptyValue(value.slug["en-US"])) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["slug", "en-US"],
-        message: "English (en-US) slug is required for protected topics",
-      });
-    }
-    if (isEmptyValue(value.body["en-US"])) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["body", "en-US"],
-        message: "English (en-US) body is required for protected topics",
-      });
-    }
-    if (value.shortDescription !== undefined) {
-      const hasEs = !isEmptyValue(value.shortDescription["es-AR"]);
-      const hasEn = !isEmptyValue(value.shortDescription["en-US"]);
-      if (hasEs && !hasEn) {
+
+    if (value.protected) {
+      if (isEmptyValue(value.name["en-US"])) {
         ctx.addIssue({
           code: "custom",
-          path: ["shortDescription", "en-US"],
-          message:
-            "English (en-US) short description is required for protected topics",
+          path: ["name", "en-US"],
+          message: "English (en-US) name is required for protected topics",
         });
-      } else if (!hasEs && hasEn) {
+      }
+      if (isEmptyValue(value.slug["en-US"])) {
         ctx.addIssue({
           code: "custom",
-          path: ["shortDescription", "es-AR"],
-          message:
-            "Spanish (es-AR) short description is required for protected topics",
+          path: ["slug", "en-US"],
+          message: "English (en-US) slug is required for protected topics",
         });
+      }
+      if (isEmptyValue(value.body["en-US"])) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["body", "en-US"],
+          message: "English (en-US) body is required for protected topics",
+        });
+      }
+      if (value.shortDescription !== undefined) {
+        const hasEs = !isEmptyValue(value.shortDescription["es-AR"]);
+        const hasEn = !isEmptyValue(value.shortDescription["en-US"]);
+        if (hasEs && !hasEn) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["shortDescription", "en-US"],
+            message:
+              "English (en-US) short description is required for protected topics",
+          });
+        } else if (!hasEs && hasEn) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["shortDescription", "es-AR"],
+            message:
+              "Spanish (es-AR) short description is required for protected topics",
+          });
+        }
       }
     }
   });

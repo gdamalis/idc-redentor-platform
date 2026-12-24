@@ -724,4 +724,147 @@ describe("CONTENT_SCHEMAS — draft vs publishable, defaults, and {} tripwire", 
       }).success,
     ).toBe(false);
   });
+
+  describe("topicPublishableSchema unfilled month placeholder guard (ICR-246)", () => {
+    const protectedBase = {
+      name: { "es-AR": "Política de privacidad", "en-US": "Privacy policy" },
+      shortDescription: {
+        "es-AR": "Cómo cuidamos tus datos",
+        "en-US": "How we protect your data",
+      },
+      body: {
+        "es-AR": doc("Vigente desde enero de 2027."),
+        "en-US": doc("Effective January 2027."),
+      },
+      slug: { "es-AR": "privacidad", "en-US": "privacy" },
+      protected: true,
+    };
+
+    const splitEsPlaceholderDoc: RichTextDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Los me gusta previos a [MES Y AÑO " },
+            {
+              type: "text",
+              text: "DE ESTE CAMBIO]",
+              marks: [{ type: "bold" }],
+            },
+            { type: "text", text: " se eliminan en un año." },
+          ],
+        },
+      ],
+    };
+
+    it("refuses publish when es-AR body has the Spanish placeholder split across marks", () => {
+      const result = CONTENT_SCHEMAS.topic.publishable.safeParse({
+        ...protectedBase,
+        body: { ...protectedBase.body, "es-AR": splitEsPlaceholderDoc },
+      });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ["body", "es-AR"],
+          message: "unfilled-month-placeholder",
+        }),
+      );
+    });
+
+    it("refuses publish when en-US body of a protected topic has the English placeholder", () => {
+      const result = CONTENT_SCHEMAS.topic.publishable.safeParse({
+        ...protectedBase,
+        body: {
+          ...protectedBase.body,
+          "en-US": doc(
+            "Likes given before [MONTH AND YEAR OF THIS CHANGE] expire within a year.",
+          ),
+        },
+      });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ["body", "en-US"],
+          message: "unfilled-month-placeholder",
+        }),
+      );
+    });
+
+    it("refuses publish when name.es-AR or shortDescription.en-US contains a placeholder", () => {
+      const nameResult = CONTENT_SCHEMAS.topic.publishable.safeParse({
+        ...protectedBase,
+        name: {
+          ...protectedBase.name,
+          "es-AR": "Privacidad ([MES Y AÑO DE ESTE CAMBIO])",
+        },
+      });
+      expect(nameResult.success).toBe(false);
+      if (!nameResult.success) {
+        expect(nameResult.error.issues).toContainEqual(
+          expect.objectContaining({
+            path: ["name", "es-AR"],
+            message: "unfilled-month-placeholder",
+          }),
+        );
+      }
+
+      const descResult = CONTENT_SCHEMAS.topic.publishable.safeParse({
+        ...protectedBase,
+        shortDescription: {
+          ...protectedBase.shortDescription,
+          "en-US": "Updated [MONTH AND YEAR OF THIS CHANGE]",
+        },
+      });
+      expect(descResult.success).toBe(false);
+      if (!descResult.success) {
+        expect(descResult.error.issues).toContainEqual(
+          expect.objectContaining({
+            path: ["shortDescription", "en-US"],
+            message: "unfilled-month-placeholder",
+          }),
+        );
+      }
+    });
+
+    it("refuses publish for an unprotected topic containing a placeholder", () => {
+      const result = CONTENT_SCHEMAS.topic.publishable.safeParse({
+        ...FIXTURES.topic.validPublishable,
+        protected: false,
+        body: { "es-AR": splitEsPlaceholderDoc },
+      });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ["body", "es-AR"],
+          message: "unfilled-month-placeholder",
+        }),
+      );
+    });
+
+    it("allows placeholders in drafts and allows filled dates or unrelated brackets at publish", () => {
+      expect(
+        CONTENT_SCHEMAS.topic.draft.safeParse({
+          ...protectedBase,
+          body: {
+            "es-AR": splitEsPlaceholderDoc,
+            "en-US": doc("Before [MONTH AND YEAR OF THIS CHANGE]."),
+          },
+        }).success,
+      ).toBe(true);
+
+      expect(
+        CONTENT_SCHEMAS.topic.publishable.safeParse({
+          ...protectedBase,
+          body: {
+            "es-AR": doc("Vigente desde enero de 2027 [nota]."),
+            "en-US": doc("Effective January 2027 [note]."),
+          },
+        }).success,
+      ).toBe(true);
+    });
+  });
 });
