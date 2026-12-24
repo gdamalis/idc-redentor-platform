@@ -101,6 +101,17 @@ describe("InviteDialog — ICR-128 P1 outcome messaging", () => {
     expect(toastText.closest("li")?.className).toContain("bg-destructive");
   });
 
+  it("raises a destructive toast with users.errors.provisionFailed on Firebase reconciliation failure and keeps the dialog open for retry", async () => {
+    inviteUserAction.mockResolvedValueOnce({ ok: false, reason: "provision-failed" });
+
+    await openAndSubmit();
+
+    const toastText = await screen.findByText("users.errors.provisionFailed");
+    expect(toastText.closest("li")?.className).toContain("bg-destructive");
+    expect(screen.queryByText("users.invite.deliveryFailed")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("keeps an invalid refusal inline as an error notice, with no toast", async () => {
     inviteUserAction.mockResolvedValueOnce({ ok: false, reason: "invalid" });
 

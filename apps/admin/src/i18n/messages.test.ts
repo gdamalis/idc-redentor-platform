@@ -234,11 +234,11 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
     "resentSuccess",
     "deliveryFailed",
   ].sort();
-  // The `/users`-context override for the two `rbac.errors.*` keys whose
-  // shared copy is role-flavored (P2 fix) — `useUsersRbacErrorMessage`
-  // (`rbac-error-message.ts`) reads these instead of `rbac.errors.notFound`/
-  // `.conflict` on the users screens. Every other reason stays shared.
-  const usersErrorsKeys = ["notFound", "conflict"].sort();
+  // The `/users`-context error keys: overrides for the two `rbac.errors.*`
+  // keys whose shared copy is role-flavored (`notFound`/`conflict`), plus
+  // `/users`-only `provisionFailed` (ICR-182 Firebase reconciliation failure).
+  // Every other reason stays shared in `rbac.errors.*`.
+  const usersErrorsKeys = ["notFound", "conflict", "provisionFailed"].sort();
 
   it.each([
     ["es-AR", esAR],

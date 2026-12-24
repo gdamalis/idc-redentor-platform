@@ -53,6 +53,11 @@ vi.mock("@src/service/user.service", () => ({
 const createInvite = vi.fn();
 vi.mock("@src/service/invite.service", () => ({ createInvite }));
 
+const reconcileInvitedFirebaseAccount = vi.fn();
+vi.mock("@src/lib/auth/invite-firebase", () => ({
+  reconcileInvitedFirebaseAccount,
+}));
+
 const sendInviteEmail = vi.fn();
 vi.mock("@src/service/auth-email", () => ({ sendInviteEmail }));
 
@@ -65,6 +70,9 @@ vi.mock("@src/service/rbac-guard.service", () => ({ touchAdministrabilityGuard }
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
 
+const GENERATED_INVITE_URL =
+  "https://idcr-admin.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=xyz";
+
 async function loadActions() {
   vi.resetModules();
   return import("./actions");
@@ -73,6 +81,12 @@ async function loadActions() {
 beforeEach(() => {
   vi.clearAllMocks();
   sendInviteEmail.mockResolvedValue(true);
+  reconcileInvitedFirebaseAccount.mockResolvedValue({
+    ok: true,
+    action: "created",
+    firebaseUid: "uid-new",
+    inviteUrl: GENERATED_INVITE_URL,
+  });
 });
 
 const ACTOR = {
@@ -149,7 +163,7 @@ function formDataOf(entries: Record<string, string | string[]>): FormData {
 }
 
 describe("inviteUserAction", () => {
-  it("refuses without users:manage — forbidden shape, no write, no transaction", async () => {
+  it("refuses without users:manage — forbidden shape, no Firebase call, no write, no transaction", async () => {
     requirePermission.mockResolvedValueOnce(FORBIDDEN);
     const { inviteUserAction } = await loadActions();
 
@@ -159,12 +173,35 @@ describe("inviteUserAction", () => {
     );
 
     expect(result).toEqual({ ok: false, reason: "forbidden" });
+    expect(reconcileInvitedFirebaseAccount).not.toHaveBeenCalled();
+    expect(listRoles).not.toHaveBeenCalled();
     expect(createInvite).not.toHaveBeenCalled();
     expect(withAdminTransaction).not.toHaveBeenCalled();
     expect(sendInviteEmail).not.toHaveBeenCalled();
   });
 
-  it("rejects a roleId that doesn't exist — not-found, no write, no email", async () => {
+  it("refuses invalid input — invalid shape, no Firebase call, no write, no transaction", async () => {
+    requirePermission.mockResolvedValueOnce(AUTHORIZED);
+    const { inviteUserAction } = await loadActions();
+
+    const result = await inviteUserAction(
+      undefined,
+      formDataOf({ email: "not-an-email", roleIds: [] }),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "invalid",
+      fieldErrors: expect.any(Object),
+    });
+    expect(reconcileInvitedFirebaseAccount).not.toHaveBeenCalled();
+    expect(listRoles).not.toHaveBeenCalled();
+    expect(createInvite).not.toHaveBeenCalled();
+    expect(withAdminTransaction).not.toHaveBeenCalled();
+    expect(sendInviteEmail).not.toHaveBeenCalled();
+  });
+
+  it("rejects a roleId that doesn't exist before touching Firebase — not-found, no Firebase call, no write, no email", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValueOnce([LEADER_ROLE]);
     const { inviteUserAction } = await loadActions();
@@ -175,14 +212,49 @@ describe("inviteUserAction", () => {
     );
 
     expect(result).toEqual({ ok: false, reason: "not-found" });
+    expect(reconcileInvitedFirebaseAccount).not.toHaveBeenCalled();
+    expect(withAdminTransaction).not.toHaveBeenCalled();
     expect(createInvite).not.toHaveBeenCalled();
-    expect(abortTransaction).toHaveBeenCalledTimes(1);
     expect(sendInviteEmail).not.toHaveBeenCalled();
   });
 
-  it("creates the invite, audits it, revalidates, and sends the invitee email in the inviting admin's locale", async () => {
+  it("still aborts without sending email if a role is concurrently deleted before the transaction snapshot", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
-    listRoles.mockResolvedValueOnce([LEADER_ROLE]);
+    listRoles
+      .mockResolvedValueOnce([LEADER_ROLE]) // pre-transaction check passes
+      .mockResolvedValueOnce([]); // concurrently deleted by transaction snapshot
+    const { inviteUserAction } = await loadActions();
+
+    const result = await inviteUserAction(
+      undefined,
+      formDataOf({ email: "new@idcr.org", roleIds: [LEADER_ROLE_ID] }),
+    );
+
+    expect(result).toEqual({ ok: false, reason: "not-found" });
+    expect(reconcileInvitedFirebaseAccount).toHaveBeenCalledTimes(1);
+    expect(abortTransaction).toHaveBeenCalledTimes(1);
+    expect(createInvite).not.toHaveBeenCalled();
+    expect(appendAuditEntry).not.toHaveBeenCalled();
+    expect(sendInviteEmail).not.toHaveBeenCalled();
+  });
+
+  it("reconciles Firebase outside the transaction, creates the invite, audits firebaseAction, revalidates, and emails the generated link", async () => {
+    const callOrder: string[] = [];
+    requirePermission.mockResolvedValueOnce(AUTHORIZED);
+    listRoles.mockResolvedValue([LEADER_ROLE]);
+    reconcileInvitedFirebaseAccount.mockImplementationOnce(async () => {
+      callOrder.push("reconcileFirebase");
+      return {
+        ok: true,
+        action: "created",
+        firebaseUid: "uid-new",
+        inviteUrl: GENERATED_INVITE_URL,
+      };
+    });
+    withAdminTransaction.mockImplementationOnce(async (fn) => {
+      callOrder.push("withAdminTransaction");
+      return fn(session);
+    });
     createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
     const { inviteUserAction } = await loadActions();
 
@@ -192,6 +264,11 @@ describe("inviteUserAction", () => {
     );
 
     expect(result).toEqual({ ok: true, data: { emailSent: true, refreshed: false } });
+    expect(callOrder).toEqual(["reconcileFirebase", "withAdminTransaction"]);
+    expect(reconcileInvitedFirebaseAccount).toHaveBeenCalledWith({
+      email: "new@idcr.org",
+      locale: "es-AR",
+    });
     expect(createInvite).toHaveBeenCalledWith(
       expect.objectContaining({
         email: "new@idcr.org",
@@ -202,23 +279,95 @@ describe("inviteUserAction", () => {
       session,
     );
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.invite", targetId: "inv1", before: null }),
+      expect.objectContaining({
+        action: "user.invite",
+        targetId: "inv1",
+        before: null,
+        after: {
+          email: "new@idcr.org",
+          roleIds: [LEADER_ROLE_ID],
+          firebaseAction: "created",
+        },
+      }),
       session,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/users", "page");
-    expect(sendInviteEmail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: "new@idcr.org",
-        locale: "es-AR",
-        inviteUrl: expect.stringContaining("/es-AR/login"),
-      }),
-    );
+    expect(sendInviteEmail).toHaveBeenCalledWith({
+      to: "new@idcr.org",
+      locale: "es-AR",
+      inviteUrl: GENERATED_INVITE_URL,
+    });
     // Inviting can only ever ADD a prospective grantee, never reduce
     // administrability — it doesn't run `retainsAdministrability`, so it has
     // no reason to touch the guard document either (scope boundary, mirrors
     // createRoleAction's identical test in roles/actions.test.ts).
     expect(touchAdministrabilityGuard).not.toHaveBeenCalled();
   });
+
+  it.each(["reused", "recreated"] as const)(
+    "records firebaseAction: %s in rbacAudit when reconciliation reports it",
+    async (firebaseAction) => {
+      requirePermission.mockResolvedValueOnce(AUTHORIZED);
+      listRoles.mockResolvedValue([LEADER_ROLE]);
+      reconcileInvitedFirebaseAccount.mockResolvedValueOnce({
+        ok: true,
+        action: firebaseAction,
+        firebaseUid: `uid-${firebaseAction}`,
+        inviteUrl: GENERATED_INVITE_URL,
+      });
+      createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
+      const { inviteUserAction } = await loadActions();
+
+      const result = await inviteUserAction(
+        undefined,
+        formDataOf({ email: "member@idcr.org", roleIds: [LEADER_ROLE_ID] }),
+      );
+
+      expect(result).toEqual({ ok: true, data: { emailSent: true, refreshed: false } });
+      expect(appendAuditEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "user.invite",
+          after: {
+            email: "member@idcr.org",
+            roleIds: [LEADER_ROLE_ID],
+            firebaseAction,
+          },
+        }),
+        session,
+      );
+      expect(sendInviteEmail).toHaveBeenCalledWith({
+        to: "member@idcr.org",
+        locale: "es-AR",
+        inviteUrl: GENERATED_INVITE_URL,
+      });
+    },
+  );
+
+  it.each(["lookup-failed", "provision-failed", "link-generation-failed"] as const)(
+    "returns provision-failed with zero Mongo writes, audit entries, or emails when Firebase reconciliation fails (%s)",
+    async (failureReason) => {
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      requirePermission.mockResolvedValueOnce(AUTHORIZED);
+      listRoles.mockResolvedValueOnce([LEADER_ROLE]);
+      reconcileInvitedFirebaseAccount.mockResolvedValueOnce({
+        ok: false,
+        reason: failureReason,
+      });
+      const { inviteUserAction } = await loadActions();
+
+      const result = await inviteUserAction(
+        undefined,
+        formDataOf({ email: "new@idcr.org", roleIds: [LEADER_ROLE_ID] }),
+      );
+
+      expect(result).toEqual({ ok: false, reason: "provision-failed" });
+      expect(withAdminTransaction).not.toHaveBeenCalled();
+      expect(createInvite).not.toHaveBeenCalled();
+      expect(appendAuditEntry).not.toHaveBeenCalled();
+      expect(sendInviteEmail).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    },
+  );
 
   // ICR-128 P1 regression: createInvite() refreshes an expired-but-still-
   // pending invite instead of conflicting (see invite.service.test.ts for
@@ -227,7 +376,7 @@ describe("inviteUserAction", () => {
   // invite-dialog.tsx can show "re-sent" instead of "sent".
   it("reports refreshed: true when createInvite refreshed an existing (live or expired) pending invite", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
-    listRoles.mockResolvedValueOnce([LEADER_ROLE]);
+    listRoles.mockResolvedValue([LEADER_ROLE]);
     createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: true });
     const { inviteUserAction } = await loadActions();
 
@@ -246,9 +395,9 @@ describe("inviteUserAction", () => {
   // inviting the same brand-new address: the loser's first attempt loses the
   // race, the action re-runs the entire transaction fresh, and the retry
   // sees the winner's committed insert — taking the update branch.
-  it("retries the whole transaction (not the upsert) on an insert-race, and succeeds with refreshed: true", async () => {
+  it("retries the whole transaction (not the upsert) on an insert-race without repeating Firebase reconciliation, and succeeds with refreshed: true", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
-    listRoles.mockResolvedValue([LEADER_ROLE]); // read again on the retry's fresh transaction
+    listRoles.mockResolvedValue([LEADER_ROLE]); // pre-check + read again on the retry's fresh transaction
     createInvite.mockResolvedValueOnce({ ok: false, reason: "insert-race" });
     createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: true });
     const { inviteUserAction } = await loadActions();
@@ -259,6 +408,9 @@ describe("inviteUserAction", () => {
     );
 
     expect(result).toEqual({ ok: true, data: { emailSent: true, refreshed: true } });
+    // Firebase reconciliation ran strictly outside the retryable transaction
+    // callback and is NOT repeated on an insert-race retry.
+    expect(reconcileInvitedFirebaseAccount).toHaveBeenCalledTimes(1);
     expect(withAdminTransaction).toHaveBeenCalledTimes(2);
     expect(createInvite).toHaveBeenCalledTimes(2);
     // The losing first attempt aborts; the retry does not (it commits).
@@ -268,7 +420,15 @@ describe("inviteUserAction", () => {
     // never reached the audit write, must not produce a phantom entry).
     expect(appendAuditEntry).toHaveBeenCalledTimes(1);
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.invite", targetId: "inv1" }),
+      expect.objectContaining({
+        action: "user.invite",
+        targetId: "inv1",
+        after: {
+          email: "new@idcr.org",
+          roleIds: [LEADER_ROLE_ID],
+          firebaseAction: "created",
+        },
+      }),
       session,
     );
   });
@@ -289,6 +449,7 @@ describe("inviteUserAction", () => {
     );
 
     expect(result).toEqual({ ok: false, reason: "conflict" });
+    expect(reconcileInvitedFirebaseAccount).toHaveBeenCalledTimes(1);
     expect(withAdminTransaction).toHaveBeenCalledTimes(2); // exactly one retry, then stop
     expect(createInvite).toHaveBeenCalledTimes(2);
     expect(appendAuditEntry).not.toHaveBeenCalled();
@@ -302,7 +463,7 @@ describe("inviteUserAction", () => {
   // but must say so — the invite row is NOT rolled back on a failed send.
   it("still reports ok:true when sendInviteEmail resolves false, but surfaces data.emailSent === false", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
-    listRoles.mockResolvedValueOnce([LEADER_ROLE]);
+    listRoles.mockResolvedValue([LEADER_ROLE]);
     createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
     sendInviteEmail.mockResolvedValueOnce(false);
     const { inviteUserAction } = await loadActions();
@@ -322,7 +483,7 @@ describe("inviteUserAction", () => {
   it("still reports success (with emailSent: false) when the email send itself throws", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
-    listRoles.mockResolvedValueOnce([LEADER_ROLE]);
+    listRoles.mockResolvedValue([LEADER_ROLE]);
     createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
     sendInviteEmail.mockRejectedValueOnce(new Error("Resend outage"));
     const { inviteUserAction } = await loadActions();
