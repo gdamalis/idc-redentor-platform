@@ -1,6 +1,8 @@
+import { act } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getLocaleMock, getTranslationsMock } = vi.hoisted(() => ({
   getLocaleMock: vi.fn<() => Promise<string>>(),
@@ -51,16 +53,21 @@ vi.mock("next/link", () => ({
 import NotFound from "./not-found";
 
 describe("app/not-found.tsx", () => {
+  let root: Root | null = null;
+
   beforeEach(() => {
     getLocaleMock.mockReset();
     getTranslationsMock.mockReset();
     getTranslationsMock.mockResolvedValue((key: string) => `notFound.${key}`);
+    document.documentElement.className = "";
+    document.documentElement.style.colorScheme = "";
+    localStorage.clear();
 
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       writable: true,
       value: vi.fn().mockImplementation((query: string) => ({
-        matches: false,
+        matches: query === "(prefers-color-scheme: dark)",
         media: query,
         onchange: null,
         addListener: vi.fn(),
@@ -70,6 +77,18 @@ describe("app/not-found.tsx", () => {
         dispatchEvent: vi.fn(),
       })),
     });
+  });
+
+  afterEach(async () => {
+    if (root) {
+      await act(async () => {
+        root?.unmount();
+      });
+      root = null;
+    }
+    document.documentElement.className = "";
+    document.documentElement.style.colorScheme = "";
+    localStorage.clear();
   });
 
   it("renders <html lang='en-US'> without class/style props and wraps body in ThemeProvider for en-US", async () => {
@@ -92,5 +111,49 @@ describe("app/not-found.tsx", () => {
     expect(markup).toMatch(/^<html lang="es-AR">/);
     expect(markup).toContain("<script");
     expect(markup).toContain('href="/es-AR"');
+  });
+
+  it("restores pre-paint html class and color-scheme synchronously before paint when mounted over __next_error__", async () => {
+    getLocaleMock.mockResolvedValue("en-US");
+    document.documentElement.id = "__next_error__";
+    document.documentElement.classList.add("dark");
+    document.documentElement.style.colorScheme = "dark";
+
+    const observedClasses: string[] = [];
+    const observedColorSchemes: string[] = [];
+    const observer = new MutationObserver(() => {
+      observedClasses.push(document.documentElement.className);
+      observedColorSchemes.push(document.documentElement.style.colorScheme);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+
+    const tree = await NotFound();
+    const prevActEnv = (
+      globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT;
+    (
+      globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      root = createRoot(document);
+      root.render(tree);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    } finally {
+      (
+        globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = prevActEnv;
+    }
+    observer.disconnect();
+
+    expect(observedClasses.length).toBeGreaterThan(0);
+    for (const className of observedClasses) {
+      expect(className).toMatch(/\bdark\b/);
+    }
+    for (const colorScheme of observedColorSchemes) {
+      expect(colorScheme).toBe("dark");
+    }
   });
 });

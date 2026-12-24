@@ -104,4 +104,48 @@ describe("app/global-error.tsx", () => {
     fireEvent.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
     expect(reset).toHaveBeenCalledTimes(1);
   });
+
+  it("restores pre-paint html class and color-scheme synchronously before paint (never leaves html unclassed between commit and passive useEffect)", async () => {
+    document.documentElement.id = "__next_error__";
+    document.documentElement.classList.add("dark");
+    document.documentElement.style.colorScheme = "dark";
+
+    const observedClasses: string[] = [];
+    const observedColorSchemes: string[] = [];
+    const observer = new MutationObserver(() => {
+      observedClasses.push(document.documentElement.className);
+      observedColorSchemes.push(document.documentElement.style.colorScheme);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+
+    const error = new Error("Simulated layout failure");
+    const prevActEnv = (
+      globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT;
+    (
+      globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      root = createRoot(document);
+      root.render(<GlobalError error={error} reset={vi.fn()} />);
+      // Let React commit (microtask) and passive effects (MessageChannel) settle.
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    } finally {
+      (
+        globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+      ).IS_REACT_ACT_ENVIRONMENT = prevActEnv;
+    }
+    observer.disconnect();
+
+    expect(observedClasses.length).toBeGreaterThan(0);
+    for (const className of observedClasses) {
+      expect(className).toMatch(/\bdark\b/);
+    }
+    for (const colorScheme of observedColorSchemes) {
+      expect(colorScheme).toBe("dark");
+    }
+  });
 });

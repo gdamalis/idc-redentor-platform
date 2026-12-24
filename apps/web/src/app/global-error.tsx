@@ -6,6 +6,7 @@ import { ThemeProvider } from "@idcr/ui/theme";
 import * as Sentry from "@sentry/nextjs";
 import Image from "next/image";
 import { useEffect } from "react";
+import { PreserveHtmlTheme } from "./theme-head-bridge";
 import "./globals.css";
 
 interface GlobalErrorProps {
@@ -29,6 +30,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
         className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
         <ThemeProvider>
+          <PreserveHtmlTheme />
           <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
             <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-overlay">
               <div className="flex justify-center mb-8">
