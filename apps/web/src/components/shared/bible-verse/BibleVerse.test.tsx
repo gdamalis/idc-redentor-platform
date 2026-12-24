@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import BibleVerse from "./BibleVerse";
+import { BibleVerse } from "./BibleVerse";
 
 describe("BibleVerse", () => {
   it("renders a single verse cleanly when toVerse is null (never '1-null')", () => {

@@ -28,7 +28,7 @@ const AUDIO_LANGUAGE_KEYS = {
   bilingual: "audio-language.bilingual",
 } as const satisfies Record<Exclude<AudioLanguageNotice, null>, string>;
 
-export default async function SermonDetails({
+export async function SermonDetails({
   sermon,
   relatedSermons,
   locale,
@@ -79,9 +79,10 @@ export default async function SermonDetails({
         )}
 
         {/* 6. Scripture references */}
-        {sermon.scriptureReferences && sermon.scriptureReferences.length > 0 && (
-          <ScriptureReferences refs={sermon.scriptureReferences} />
-        )}
+        {sermon.scriptureReferences &&
+          sermon.scriptureReferences.length > 0 && (
+            <ScriptureReferences refs={sermon.scriptureReferences} />
+          )}
 
         {/* 7. Like + Share */}
         <PostActions

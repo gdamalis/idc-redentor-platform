@@ -6,7 +6,7 @@ import { mapContentCollection } from "@lib/content/mapContentCollection";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@lib/metadata";
 import { ComponentCta } from "@src/components/features/component-cta";
 import { CreedSection } from "@src/components/features/creed-section";
-import InfoCommunity from "@src/components/features/info-community/InfoCommunity";
+import { InfoCommunity } from "@src/components/features/info-community";
 import { OurMissionSection } from "@src/components/features/our-mission-section";
 import { PhotoGrid } from "@src/components/features/photo-grid";
 import { Header } from "@src/components/shared/header";

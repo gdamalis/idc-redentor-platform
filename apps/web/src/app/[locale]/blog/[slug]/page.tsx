@@ -9,7 +9,7 @@ import {
   buildArticleMetadata,
   buildBreadcrumbJsonLd,
 } from "@lib/metadata";
-import BlogPostDetails from "@src/components/features/blog-post-details/BlogPostDetails";
+import { BlogPostDetails } from "@src/components/features/blog-post-details";
 import { ComponentCta } from "@src/components/features/component-cta";
 import { JsonLd } from "@src/components/shared/json-ld";
 import { getLikes } from "@src/service/like.service";

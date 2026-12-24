@@ -18,7 +18,7 @@ export interface SocialLinksProps {
   readonly linkClassName?: string;
 }
 
-export default function SocialLinks({
+export function SocialLinks({
   className,
   links,
   variant = "default",

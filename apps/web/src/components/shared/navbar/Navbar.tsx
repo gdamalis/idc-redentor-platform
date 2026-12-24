@@ -7,7 +7,7 @@ import Image from "next/image";
 import { Menu, X } from "lucide-react";
 import { Button, cn, LOGO, Container } from "@idcr/ui";
 import { ThemeToggle } from "@idcr/ui/theme";
-import LanguageSwitcher from "@src/components/shared/language-switcher/LanguageSwitcher";
+import { LanguageSwitcher } from "@src/components/shared/language-switcher";
 import { trackEvent } from "@src/lib/analytics";
 import type { MenuItem } from "@src/types/MenuItem";
 
