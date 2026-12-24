@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { cn } from "@idcr/ui";
 import {
   MotionScope,
   m,
@@ -140,6 +141,12 @@ export function SermonAudioPlayer({
   }, [state.speed]);
 
   const { isPlaying, currentTime, duration, isBuffering, speed } = state;
+  const safeDuration =
+    Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const progressPercent =
+    safeDuration > 0
+      ? Math.min(100, Math.max(0, (currentTime / safeDuration) * 100))
+      : 0;
 
   // Animation variants: disabled when OS requests reduced motion
   const iconTransition = shouldReduceMotion
@@ -199,20 +206,41 @@ export function SermonAudioPlayer({
           </m.button>
 
           {/* Scrubber */}
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            value={currentTime}
-            step={1}
-            aria-label={t("seek")}
-            onChange={handleSeek}
-            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-border accent-primary"
-          />
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <div
+              aria-hidden="true"
+              data-slot="seek-track"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-muted-foreground dark:bg-muted-foreground/70"
+            >
+              <div
+                data-slot="seek-fill"
+                className="h-full bg-primary"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={safeDuration}
+              value={currentTime}
+              step={1}
+              aria-label={t("seek")}
+              aria-valuetext={`${formatTime(currentTime)} / ${formatTime(safeDuration)}`}
+              onChange={handleSeek}
+              className={cn(
+                "relative h-9 max-md:min-h-11 pointer-coarse:min-h-11 w-full cursor-pointer touch-pan-y appearance-none rounded-md bg-transparent",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                "[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-transparent",
+                "[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:border-0 [&::-moz-range-track]:bg-transparent",
+                "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:h-4.5 [&::-webkit-slider-thumb]:w-4.5 [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:transition-transform motion-reduce:[&::-webkit-slider-thumb]:transition-none active:[&::-webkit-slider-thumb]:scale-110",
+                "[&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:h-4.5 [&::-moz-range-thumb]:w-4.5 [&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:transition-transform motion-reduce:[&::-moz-range-thumb]:transition-none active:[&::-moz-range-thumb]:scale-110",
+              )}
+            />
+          </div>
 
           {/* Time readout */}
           <span className="shrink-0 tabular-nums text-xs text-foreground/80 dark:text-muted-foreground">
-            {formatTime(currentTime)} / {formatTime(duration)}
+            {formatTime(currentTime)} / {formatTime(safeDuration)}
           </span>
 
           {/* Speed cycle */}
