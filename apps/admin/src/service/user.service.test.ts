@@ -61,6 +61,65 @@ describe("findUserByFirebaseUid", () => {
   });
 });
 
+describe("findUserByEmail", () => {
+  it("normalizes the email before querying and returns null when no doc matches", async () => {
+    const { findUserByEmail } = await loadService();
+    findOne.mockResolvedValueOnce(null);
+
+    expect(await findUserByEmail("  User@IDCR.org  ")).toBeNull();
+    expect(findOne).toHaveBeenCalledWith({ email: "user@idcr.org" });
+  });
+
+  it("returns the parsed active user when a doc matches", async () => {
+    const { findUserByEmail } = await loadService();
+    const now = new Date();
+    findOne.mockResolvedValueOnce({
+      _id: { toHexString: () => "u-active" },
+      firebaseUid: "uid-active",
+      email: "active@idcr.org",
+      roleIds: ["r1"],
+      preferredLocale: "es-AR",
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const user = await findUserByEmail("Active@IDCR.org");
+    expect(findOne).toHaveBeenCalledWith({ email: "active@idcr.org" });
+    expect(user).toEqual(
+      expect.objectContaining({
+        firebaseUid: "uid-active",
+        email: "active@idcr.org",
+        status: "active",
+      }),
+    );
+  });
+
+  it("returns the parsed disabled user as well so linkage checks never break a disabled account", async () => {
+    const { findUserByEmail } = await loadService();
+    const now = new Date();
+    findOne.mockResolvedValueOnce({
+      _id: { toHexString: () => "u-disabled" },
+      firebaseUid: "uid-disabled",
+      email: "disabled@idcr.org",
+      roleIds: ["r1"],
+      preferredLocale: "en-US",
+      status: "disabled",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const user = await findUserByEmail("disabled@idcr.org");
+    expect(user).toEqual(
+      expect.objectContaining({
+        firebaseUid: "uid-disabled",
+        email: "disabled@idcr.org",
+        status: "disabled",
+      }),
+    );
+  });
+});
+
 describe("createUserFromInvite", () => {
   it("writes an active user seeded with roleIds + preferredLocale", async () => {
     const { createUserFromInvite } = await loadService();

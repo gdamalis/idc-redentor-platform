@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import type { ClientSession } from "mongodb";
 import { getAdminDb } from "@src/service/database.service";
+import { normalizeEmail } from "@src/lib/auth/email";
 import type { Locale } from "@src/i18n/config";
 import { adminUserSchema } from "./types";
 import type { AdminUser } from "./types";
@@ -68,6 +69,22 @@ export async function findUserByFirebaseUid(
   const doc = await getAdminDb()
     .collection(USERS_COLLECTION)
     .findOne({ firebaseUid });
+
+  return doc ? adminUserSchema.parse(doc) : null;
+}
+
+/**
+ * Looks up an `AdminUser` by normalized email regardless of status (`active`
+ * or `disabled`) so invite-time Firebase reconciliation never deletes a
+ * Firebase credential linked to an existing or disabled Mongo account.
+ */
+export async function findUserByEmail(
+  email: string,
+): Promise<AdminUser | null> {
+  await ensureAuthIndexes();
+  const doc = await getAdminDb()
+    .collection(USERS_COLLECTION)
+    .findOne({ email: normalizeEmail(email) });
 
   return doc ? adminUserSchema.parse(doc) : null;
 }
