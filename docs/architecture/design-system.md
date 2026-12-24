@@ -745,6 +745,13 @@ theme:
   with `null`. It also covers a Select inside a Dialog (the catalog's "Edit profile" dialog): the
   first Escape closes only the listbox, the second closes the Dialog, `body` pointer-events are
   restored and the page is clickable;
+- a tooltip interaction test (`tooltip.spec.ts`, ICR-259): verifies both hover (opens on hover,
+  closes on Escape) and real keyboard `Tab` focus from the top of the page across both projects and
+  both themes. Focusing an off-screen trigger scrolls it into view and delivers a deferred browser
+  `scroll` event on the next frame, which Radix's capture-phase `window` `scroll` listener would
+  otherwise treat as a dismissal; `packages/ui/src/components/tooltip/Tooltip.tsx` guards against
+  that single zero-movement focus-scroll (`< 1px` trigger rect delta while focused) so the tooltip
+  stays open on `Tab` while still closing on `Escape`, `Tab` blur, and genuine user scroll;
 - the production guard: the same build answers 200 normally and 404 with `VERCEL_ENV=production`.
 
 `pnpm build:local` ends with this check and is the authoritative merge check
@@ -767,8 +774,9 @@ extra Playwright arguments, for example `pnpm design-system:check --grep badge`.
 only: in dark those two tokens are the same colour, so their dark screenshots match by design.
 
 **Limits.** Hover is not shown (it has no static form); keyboard focus is shown on one button. The
-tooltip is opened by hover in the tests. Animations are off in the tests (`reducedMotion` plus
-Playwright's screenshot defaults).
+screenshot and axe baselines open the tooltip by hover, while `tooltip.spec.ts` exercises both hover
+and keyboard `Tab` focus. Animations are off in the tests (`reducedMotion` plus Playwright's
+screenshot defaults).
 
 ## See also
 
