@@ -58,7 +58,10 @@
       "lodash": "^4.18.1",
       "lodash-es": "^4.18.1",
       "@manypkg/get-packages>read-yaml-file": "^2.1.0",
-      "jwks-rsa>jose": "^5.10.0"
+      "jwks-rsa>jose": "^5.10.0",
+      "@playwright/test": "$@playwright/test",
+      "playwright": "$@playwright/test",
+      "playwright-core": "$@playwright/test"
     }
   }
 }
