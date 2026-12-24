@@ -24,6 +24,7 @@ import {
   arbitraryColorsInFile,
   collectSourceFiles,
   colorLiteralsInFile,
+  colorLiteralsInText,
   matchesInFile,
   stripBlockCommentsPreserveLines,
   type ScanOptions,
@@ -71,9 +72,11 @@ ${SOURCE_NOT_TEST_UTILS_LINE}
 `;
 
 const ALLOWED_LOCAL_UI_DIRS = ["icon-card", "motion"] as const;
-const PREDICA_RUNTIME_SCRIPTS = [
-  path.join(REPO_ROOT, ".claude/scripts/predica/build-predica-featured.mjs"),
-  path.join(REPO_ROOT, ".claude/scripts/predica/build-predica-pdf.mjs"),
+const PREDICA_SCRIPTS_DIR = path.join(REPO_ROOT, ".claude/scripts/predica");
+const EXPECTED_PREDICA_RENDER_SCRIPTS = [
+  ".claude/scripts/predica/build-predica-featured.mjs",
+  ".claude/scripts/predica/build-predica-pdf.mjs",
+  ".claude/scripts/predica/build-predica-segment-pdf.mjs",
 ] as const;
 const COMPONENT_DECL =
   /(?:^|\n)\s*(?:export\s+(?:default\s+)?)?(?:(?:async\s+)?function|const)\s+([A-Z][A-Za-z0-9]*)\b/g;
@@ -305,17 +308,41 @@ describe("web design-system convergence & guardrails (ICR-37 / ICR-244)", () => 
     expect(hits).toEqual([]);
   });
 
-  it("contains no hard-coded color literals in predica runtime scripts (build-predica-featured.mjs, build-predica-pdf.mjs)", () => {
-    for (const file of PREDICA_RUNTIME_SCRIPTS) {
-      expect(existsSync(file), file).toBe(true);
+  it("contains no hard-coded color literals in any predica script under .claude/scripts/predica/", () => {
+    const scripts = collectSourceFiles(PREDICA_SCRIPTS_DIR, {
+      excludeTests: true,
+    });
+    const rels = scripts.map((f) =>
+      path.relative(REPO_ROOT, f).split(path.sep).join("/"),
+    );
+    for (const expected of EXPECTED_PREDICA_RENDER_SCRIPTS) {
+      expect(rels).toContain(expected);
     }
-    const hits = PREDICA_RUNTIME_SCRIPTS.flatMap((f) =>
+
+    const hits = scripts.flatMap((f) =>
       colorLiteralsInFile(f, path.relative(REPO_ROOT, f), {
         stripComments: true,
         allowCategories: ["media-overlay", "brand-mark"],
       }),
     );
     expect(hits).toEqual([]);
+  });
+
+  it("catches a raw color literal added to build-predica-segment-pdf.mjs", () => {
+    const segmentScriptPath = path.join(
+      PREDICA_SCRIPTS_DIR,
+      "build-predica-segment-pdf.mjs",
+    );
+    const mutated = `${readFileSync(segmentScriptPath, "utf8")}\nconst leaked = "#0070B3";\n`;
+    const hits = colorLiteralsInText(
+      mutated,
+      ".claude/scripts/predica/build-predica-segment-pdf.mjs",
+      {
+        stripComments: true,
+        allowCategories: ["media-overlay", "brand-mark"],
+      },
+    );
+    expect(hits).toContainEqual(expect.stringContaining("#0070B3"));
   });
 
   it("uses zero undefined primary-light or primary-navy utilities in src/", () => {

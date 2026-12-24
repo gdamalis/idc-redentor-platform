@@ -39,6 +39,9 @@ const PDF_TWIN_URL = pathToFileURL(
 const FEATURED_TWIN_URL = pathToFileURL(
   path.join(REPO_ROOT, ".claude/scripts/predica/build-predica-featured.mjs"),
 ).href;
+const SEGMENT_TWIN_URL = pathToFileURL(
+  path.join(REPO_ROOT, ".claude/scripts/predica/build-predica-segment-pdf.mjs"),
+).href;
 
 interface ParityOutput {
   pdfEs: string;
@@ -46,6 +49,8 @@ interface ParityOutput {
   brief: string;
   cardEs: string;
   cardEn: string;
+  segmentEs: string;
+  segmentEn: string;
 }
 
 const COMMON_FIXTURE: SermonCommon = {
@@ -107,11 +112,44 @@ const CARD_FIXTURE: FeaturedCardData = {
   logoDataUri: "data:image/png;base64,LOGO",
 };
 
+const SEGMENT_PART_FIXTURE = {
+  order: 1,
+  preacher: "Jonathan Hanegan",
+  locales: {
+    "es-AR": {
+      miniTitle: "La paz que une",
+      lead: "Un llamado a la unidad en Cristo.",
+      keyScripture: "«Porque él es nuestra paz» — Efesios 2:14 (NVI)",
+      bodyBlocks: [
+        { type: "h3", text: "Un solo cuerpo" },
+        { type: "p", text: "Dios derriba todo muro de separación." },
+      ],
+    },
+    "en-US": {
+      miniTitle: "The peace that unites",
+      lead: "A call to unity in Christ.",
+      keyScripture: '"For he himself is our peace" — Ephesians 2:14 (NIV)',
+      bodyBlocks: [
+        { type: "h3", text: "One body" },
+        { type: "p", text: "God tears down every dividing wall." },
+      ],
+    },
+  },
+};
+
+const SEGMENT_COMMON_FIXTURE = {
+  sermonDate: "2026-06-07",
+  serviceLabel: { "es-AR": "Culto dominical", "en-US": "Sunday service" },
+  totalParts: 4,
+  logoDataUri: "data:image/png;base64,LOGO",
+};
+
 function runTwins(): ParityOutput {
   const script = `
     import { readFileSync } from "node:fs";
     import { buildPdfHtml } from ${JSON.stringify(PDF_TWIN_URL)};
     import { composeImageBrief, buildFeaturedCardHtml } from ${JSON.stringify(FEATURED_TWIN_URL)};
+    import { buildSegmentHtml } from ${JSON.stringify(SEGMENT_TWIN_URL)};
 
     const payload = JSON.parse(readFileSync(0, "utf8"));
     const out = {
@@ -120,6 +158,8 @@ function runTwins(): ParityOutput {
       brief: composeImageBrief(payload.briefInput),
       cardEs: buildFeaturedCardHtml(payload.cardData, "es-AR"),
       cardEn: buildFeaturedCardHtml(payload.cardData, "en-US"),
+      segmentEs: buildSegmentHtml(payload.segmentPart, payload.segmentCommon, "es-AR"),
+      segmentEn: buildSegmentHtml(payload.segmentPart, payload.segmentCommon, "en-US"),
     };
     process.stdout.write(JSON.stringify(out));
   `;
@@ -132,6 +172,8 @@ function runTwins(): ParityOutput {
       enData: EN_DATA,
       briefInput: BRIEF_INPUT,
       cardData: CARD_FIXTURE,
+      segmentPart: SEGMENT_PART_FIXTURE,
+      segmentCommon: SEGMENT_COMMON_FIXTURE,
     }),
     encoding: "utf8",
   });
@@ -182,5 +224,29 @@ describe("predica .mjs runtime twins match TS modules and @idcr/ui brand tokens"
     expect(twins.cardEs).not.toContain("#0070B3");
     expect(twins.cardEs).not.toContain("rgba(0, 112, 179");
     expect(twins.cardEs).not.toContain("#EBE2D6");
+  });
+
+  it("build-predica-segment-pdf.mjs derives all colors and fonts from @idcr/ui brand tokens", () => {
+    for (const html of [twins.segmentEs, twins.segmentEn]) {
+      expect(html).toContain(BRAND_COLORS.primary);
+      expect(html).toContain(BRAND_COLORS.secondary);
+      expect(html).toContain(BRAND_COLORS.foreground);
+      expect(html).toContain(BRAND_COLORS.card);
+      expect(html).toContain(BRAND_COLORS.mutedForeground);
+      expect(html).toContain(BRAND_COLORS.border);
+      expect(html).toContain(BRAND_COLORS.terracotta);
+      expect(html).toContain(hexToRgba(BRAND_COLORS.secondary, 0.35));
+      expect(html).toContain(BRAND_FONTS.sans);
+      expect(html).toContain(BRAND_FONTS.serif);
+      expect(html).not.toContain("#0070B3");
+      expect(html).not.toContain("#EBE2D6");
+      expect(html).not.toContain("#647488");
+      expect(html).not.toContain("#FBF7F2");
+      expect(html).not.toContain("#fff");
+      expect(html).not.toContain("'Outfit',Arial");
+      expect(html).not.toContain("'Playfair Display',Georgia,serif");
+    }
+    expect(twins.segmentEs).toContain("Parte 1 de 4");
+    expect(twins.segmentEn).toContain("Part 1 of 4");
   });
 });
