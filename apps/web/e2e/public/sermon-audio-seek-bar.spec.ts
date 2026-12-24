@@ -6,10 +6,38 @@
  * sermon on /es-AR/predicas that renders an audio player and skips cleanly if none exists.
  * Read-only — no writes (no likes, no forms).
  */
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+} from "@playwright/test";
 
 const LOCALE = "es-AR";
 const MAX_SERMONS_TO_SCAN = 10;
+const CONSENT_STORAGE_KEY = "analytics-consent";
+
+/**
+ * Opens a browser context with analytics consent pre-set to "denied" so the
+ * fixed bottom ConsentBanner does not overlap the scrolled seek bar on narrow
+ * viewports, while keeping zero third-party analytics requests and zero writes.
+ */
+async function createContextWithConsentDenied(
+  browser: Browser,
+  options: BrowserContextOptions,
+): Promise<BrowserContext> {
+  const context = await browser.newContext(options);
+  await context.addInitScript((storageKey) => {
+    try {
+      localStorage.setItem(storageKey, "denied");
+    } catch {
+      // Ignore storage errors on opaque origins (e.g. about:blank).
+    }
+  }, CONSENT_STORAGE_KEY);
+  return context;
+}
 
 interface Rect {
   x: number;
@@ -100,7 +128,7 @@ test.describe("Sermon audio seek bar — hit target & layout (AC 1)", () => {
     test(`${cfg.name}: >=44px hit box with zero overlap and full-box hit testing`, async ({
       browser,
     }) => {
-      const context = await browser.newContext({
+      const context = await createContextWithConsentDenied(browser, {
         viewport: cfg.viewport,
         hasTouch: cfg.hasTouch,
         isMobile: cfg.isMobile,
@@ -174,7 +202,7 @@ test.describe("Sermon audio seek bar — tap, drag, and keyboard stepping (AC 2)
   test("upper-band tap, horizontal drag (25% -> 75%), and ArrowRight/ArrowLeft update seek state", async ({
     browser,
   }) => {
-    const context = await browser.newContext({
+    const context = await createContextWithConsentDenied(browser, {
       viewport: { width: 375, height: 812 },
       hasTouch: true,
       isMobile: true,
@@ -274,7 +302,7 @@ test.describe("Sermon audio seek bar — WCAG 1.4.11 >=3:1 contrast (AC 3)", () 
     test(`${scheme} mode: unfilled track, progress fill, and thumb meet >=3:1 contrast`, async ({
       browser,
     }) => {
-      const context = await browser.newContext({
+      const context = await createContextWithConsentDenied(browser, {
         colorScheme: scheme,
         viewport: { width: 375, height: 812 },
       });
