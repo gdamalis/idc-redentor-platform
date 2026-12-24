@@ -717,8 +717,10 @@ that its own `next start` child bound each port before probing HTTP (retrying wi
 (`design-system-check: using app port <app>, prod port <prod>`), so multiple worktrees can run the
 check at the same time without colliding. Set `DESIGN_SYSTEM_APP_PORT` / `DESIGN_SYSTEM_PROD_PORT`
 when you want explicit fixed ports (validated and rejected immediately if already in use). The tag
-comes from the root `@playwright/test` pin in code, and a unit test keeps `@idcr/web` on the same
-version. It runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, for each
+comes from the root `@playwright/test` pin in code; root `pnpm.overrides` (`"$@playwright/test"`)
+and `apps/web/src/utils/__tests__/playwright-version.test.ts` (alongside `design-system-check.test.mjs`)
+keep `@playwright/test`, `playwright`, and `playwright-core` in exact lockstep across root,
+`@idcr/web`, and `@idcr/admin` (`ICR-162`). It runs two projects (`ds-desktop` 1440x900, `ds-mobile` 375x812 with touch) and, for each
 theme:
 
 - one element screenshot per section, one viewport screenshot per open overlay state, and one
