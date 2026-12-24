@@ -366,7 +366,7 @@
     "_forbiddenBranchesNote": "production-hold is the branch both Vercel projects deploy production from. A push there is a real production build that skips every release gate: never push, delete or merge into it."
   },
   "declarations": {
-    "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation (structured record, ICR-262): previews and staging use website-staging, ministry-admin-staging, and Firebase project idcr-admin-staging on a shared Atlas cluster bounded by per-tier single-database users and in-code DB-name assertions; production uses website, ministry-admin, and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md, admin-database.md).",
+    "_note": "Owner declarations read by doctor before autonomy: full. Production: both Vercel projects (idc-redentor-web, idc-redentor-admin) track production-hold as their production branch, verified 2026-11-21 (docs/architecture/deployments.md), so a merge to main builds staging and previews only. Staging isolation (structured record, ICR-262): previews and staging use website-staging, ministry-admin-staging, and Firebase project idcr-admin-staging on a shared Atlas cluster bounded by per-tier MongoDB Atlas users and in-code DB-name assertions; production uses website, ministry-admin, and idcr-admin (docs/architecture/admin-qa-account.md, likes-and-mongodb.md, admin-database.md).",
     "mergingDoesNotDeployProduction": true,
     "productionBranch": "production-hold",
     "stagingIsolatedFromProduction": {
@@ -375,7 +375,7 @@
         "production": ["website", "ministry-admin"]
       },
       "sharedCluster": true,
-      "accessLimitedBy": "Per-tier single-database MongoDB Atlas users (staging credentials have grants only on website-staging and ministry-admin-staging, never website or ministry-admin) plus fail-closed in-code URI database-name assertions",
+      "accessLimitedBy": "Per-tier MongoDB Atlas users (staging credentials have grants only on staging databases website-staging and ministry-admin-staging, with no grants on production website or ministry-admin) plus fail-closed in-code URI database-name assertions",
       "signInProjects": {
         "staging": "idcr-admin-staging",
         "production": "idcr-admin"
