@@ -16,9 +16,18 @@ const now = new Date("2026-12-10T12:00:00Z");
 const ago = (days: number) => new Date(now.getTime() - days * DAY);
 const cutoff = new Date(now.getTime() - VISITOR_RETENTION_MS);
 
-function fakeDb(docs: unknown[]) {
+function fakeDb(
+  docs: unknown[],
+  modifiedCount: number | readonly number[] = 1,
+) {
+  let callIndex = 0;
   const find = vi.fn(() => ({ toArray: async () => docs }));
-  const updateOne = vi.fn(async () => ({ modifiedCount: 1 }));
+  const updateOne = vi.fn(async () => {
+    const count = Array.isArray(modifiedCount)
+      ? (modifiedCount[callIndex++] ?? 1)
+      : modifiedCount;
+    return { modifiedCount: count };
+  });
   const collection = vi.fn(() => ({ find, updateOne }));
   return { db: { collection } as unknown as Db, find, updateOne, collection };
 }
@@ -241,5 +250,18 @@ describe("backfillLegacyLikeTimestamps", () => {
     });
     expect(updateOne).not.toHaveBeenCalled();
     expect(result).toEqual({ docsScanned: 1, docsUpdated: 0, entriesAdded: 2 });
+  });
+  it("counts nothing when a guarded write is skipped (modifiedCount === 0)", async () => {
+    const { db, updateOne } = fakeDb([legacy], 0);
+    const result = await backfillLegacyLikeTimestamps(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ docsScanned: 1, docsUpdated: 0, entriesAdded: 0 });
+  });
+  it("counts only modified documents and their entries across a mixed batch", async () => {
+    const second = { _id: "d2", visitors: ["c"], updatedAt: ago(15) };
+    const { db, updateOne } = fakeDb([legacy, second], [1, 0]);
+    const result = await backfillLegacyLikeTimestamps(db, { now, apply: true });
+    expect(updateOne).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ docsScanned: 2, docsUpdated: 1, entriesAdded: 2 });
   });
 });

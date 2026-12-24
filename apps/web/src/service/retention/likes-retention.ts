@@ -117,6 +117,9 @@ export async function pruneExpiredLikeVisitors(
 /**
  * Gives every legacy visitor an entry. Idempotent: the write is guarded by
  * `"visitorLikedAt.id": { $nin: ids }`, so a second run (or a concurrent like) adds nothing twice.
+ * When `apply` is true, `docsUpdated` and `entriesAdded` count only documents whose guarded write
+ * actually modified the document (`modifiedCount > 0`); a dry run reports `docsUpdated: 0` and
+ * the entries that would be added.
  */
 export async function backfillLegacyLikeTimestamps(
   db: Db,
@@ -132,13 +135,18 @@ export async function backfillLegacyLikeTimestamps(
   for (const doc of docs) {
     const entries = legacyVisitorEntries(doc, now);
     if (entries.length === 0) continue;
-    entriesAdded += entries.length;
-    if (!apply) continue;
-    await collection.updateOne(
+    if (!apply) {
+      entriesAdded += entries.length;
+      continue;
+    }
+    const result = await collection.updateOne(
       { _id: doc._id, "visitorLikedAt.id": { $nin: entries.map((e) => e.id) } },
       { $push: { visitorLikedAt: { $each: entries } } },
     );
-    docsUpdated += 1;
+    if (result.modifiedCount > 0) {
+      docsUpdated += 1;
+      entriesAdded += entries.length;
+    }
   }
   return { docsScanned: docs.length, docsUpdated, entriesAdded };
 }
