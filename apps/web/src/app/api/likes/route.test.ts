@@ -12,7 +12,7 @@ vi.mock("next/headers", () => ({
 
 import { VISITOR_COOKIE_MAX_AGE_SECONDS } from "@src/service/visitor-cookie";
 import { GET, POST } from "./route";
-import { likesBodySchema, likesQuerySchema } from "./schema";
+import { likeSlugSchema, likesBodySchema, likesQuerySchema } from "./schema";
 
 const getReq = (qs: string) => new NextRequest(`http://x/api/likes${qs}`);
 const postReq = (body: unknown) =>
@@ -35,6 +35,18 @@ const INVALID_SLUG_STRINGS = [
   "trailing-dash-",
   "double--dash",
   "a".repeat(257),
+  "predicas/",
+  "predicas/../etc/passwd",
+  "other/post-1",
+  "predicas/a/b",
+  "predicas/predicas/post-1",
+  "predicas/UPPER",
+  "PREDICAS/post-1",
+  "/predicas/post-1",
+  "predicas/post one",
+  "predicas/-leading",
+  "predicas/<script>alert(1)</script>",
+  `predicas/${"a".repeat(257)}`,
 ];
 
 beforeEach(() => {
@@ -42,14 +54,21 @@ beforeEach(() => {
   cookieGet.mockReturnValue({ value: "visitor-1" });
 });
 
-describe("likesQuerySchema & likesBodySchema", () => {
-  it("accepts valid lowercase kebab-case slugs up to 256 chars", () => {
+describe("likeSlugSchema, likesQuerySchema & likesBodySchema", () => {
+  it("accepts valid lowercase kebab-case slugs and predicas/<slug> keys up to 256 slug chars", () => {
     for (const slug of [
       "post-1",
       "predica-2026-07-12",
       "probe-health-check",
       "a".repeat(256),
+      "predicas/predica-2026-07-12",
+      "predicas/a",
+      `predicas/${"a".repeat(256)}`,
     ]) {
+      expect(likeSlugSchema.safeParse(slug)).toMatchObject({
+        success: true,
+        data: slug,
+      });
       expect(likesQuerySchema.safeParse({ slug })).toMatchObject({
         success: true,
         data: { slug },
@@ -70,6 +89,7 @@ describe("likesQuerySchema & likesBodySchema", () => {
       { $ne: "" },
       ["post-1"],
     ]) {
+      expect(likeSlugSchema.safeParse(bad).success).toBe(false);
       expect(likesQuerySchema.safeParse({ slug: bad }).success).toBe(false);
       expect(likesBodySchema.safeParse({ slug: bad }).success).toBe(false);
     }
@@ -91,6 +111,19 @@ describe("GET /api/likes", () => {
     const res = await GET(getReq("?slug=post-1"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ count: 7, hasLiked: true });
+  });
+
+  it("accepts sermon-prefixed predicas/<slug> keys and forwards them to getLikes", async () => {
+    getLikes.mockResolvedValue({ ok: true, count: 4, hasLiked: false });
+    const res = await GET(
+      getReq(`?slug=${encodeURIComponent("predicas/predica-2026-07-12")}`),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ count: 4, hasLiked: false });
+    expect(getLikes).toHaveBeenCalledWith(
+      "predicas/predica-2026-07-12",
+      "visitor-1",
+    );
   });
 
   it("returns 400 when slug is missing, without calling the service", async () => {
@@ -139,6 +172,17 @@ describe("POST /api/likes", () => {
     expect(await res.json()).toEqual({ count: 2, hasLiked: true });
   });
 
+  it("accepts sermon-prefixed predicas/<slug> keys and forwards them to toggleLike", async () => {
+    toggleLike.mockResolvedValue({ ok: true, count: 5, hasLiked: true });
+    const res = await POST(postReq({ slug: "predicas/predica-2026-07-12" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ count: 5, hasLiked: true });
+    expect(toggleLike).toHaveBeenCalledWith(
+      "predicas/predica-2026-07-12",
+      "visitor-1",
+    );
+  });
+
   it("mints the visitor cookie with the shared one-year lifetime", async () => {
     cookieGet.mockReturnValue(undefined);
     toggleLike.mockResolvedValue({ ok: true, count: 1, hasLiked: true });
@@ -161,14 +205,14 @@ describe("POST /api/likes", () => {
     },
   );
 
-  it.each<unknown>([
-    null,
-    [],
-    "post-1",
-    {},
-    { slug: 123 },
-    { slug: { $ne: "" } },
-    ...INVALID_SLUG_STRINGS.map((slug) => ({ slug })),
+  it.each<[unknown]>([
+    [null],
+    [[]],
+    ["post-1"],
+    [{}],
+    [{ slug: 123 }],
+    [{ slug: { $ne: "" } }],
+    ...INVALID_SLUG_STRINGS.map((slug): [unknown] => [{ slug }]),
   ])(
     "returns 400 without calling toggleLike or minting a cookie for invalid payload %j",
     async (payload) => {

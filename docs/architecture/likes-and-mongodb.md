@@ -210,7 +210,7 @@ Two consequences for anyone reading old material:
 
 ```ts
 interface LikesDocument {
-  slug: string; // blog post slug — the key
+  slug: string; // blog post slug (`<slug>`) or sermon key (`predicas/<slug>`) — the key
   count: number; // current like total (kept ≥ 0)
   visitors: string[]; // anonymous visitor ids that liked this post
   visitorLikedAt?: { id: string; at: Date }[]; // when each visitor liked (ICR-139); absent on old docs until backfilled
@@ -224,8 +224,8 @@ A like is **anonymous and per-visitor**, deduped by a `visitors` array rather th
 
 ### The API route (`src/app/api/likes/route.ts` & `src/app/api/likes/schema.ts`)
 
-- **`GET /api/likes?slug=…`** → validates `{ slug }` with `likesQuerySchema` (reusing `slugSchema` from `@idcr/content`: lowercase kebab-case, 1–256 chars) and returns `{ count, hasLiked }`. `hasLiked` reflects whether the request's `_visitor_id` cookie is in the post's `visitors`.
-- **`POST /api/likes`** with `{ slug }` → parses JSON defensively (returning `400` `{ error: "Invalid JSON body" }` on syntax/empty-body failures), validates the payload with `likesBodySchema` (reusing `slugSchema` from `@idcr/content`, rejecting non-strings, Mongo operator objects, uppercase, spaces, path traversal, markup, and >256-char strings), toggles the like for this visitor, and returns the new `{ count, hasLiked }`.
+- **`GET /api/likes?slug=…`** → validates `{ slug }` with `likesQuerySchema` (`likeSlugSchema`: either a bare `@idcr/content` `slugSchema` for blog posts or `predicas/<slug>` for sermons, with the slug segment lowercase kebab-case, 1–256 chars) and returns `{ count, hasLiked }`. `hasLiked` reflects whether the request's `_visitor_id` cookie is in the post's `visitors`.
+- **`POST /api/likes`** with `{ slug }` → parses JSON defensively (returning `400` `{ error: "Invalid JSON body" }` on syntax/empty-body failures), validates the payload with `likesBodySchema` (`likeSlugSchema`: bare `slugSchema` or `predicas/<slug>`, rejecting non-strings, Mongo operator objects, unknown/empty prefixes, extra path segments, uppercase, spaces, path traversal, markup, and >256-char slug segments), toggles the like for this visitor, and returns the new `{ count, hasLiked }`.
 - The visitor id lives in the **`_visitor_id` cookie**: `httpOnly`, `sameSite: "lax"`, `secure` in production, `maxAge` one year, `path: "/"`. If a POSTing visitor has no cookie yet, the route mints a UUID (`crypto.randomUUID()`) and sets the cookie on the response — never on a `400` or `503` response.
 - Both handlers `await cookies()` (per the always-await-runtime-APIs convention) and return structured JSON: `400` for malformed JSON or a missing/invalid slug, **`503`** when the likes DB is unavailable, and `500` only for a genuinely unexpected runtime throw (not malformed input). See [The fail-soft likes contract](#the-fail-soft-likes-contract-icr-111) below.
 
