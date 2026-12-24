@@ -6,7 +6,6 @@ import Image from "next/image";
 import { Mail, MapPin } from "lucide-react";
 
 import SocialLinks from "../social-links/SocialLinks";
-import packageJson from "../../../../package.json";
 
 interface FooterProps {
   readonly content: FooterView;
@@ -138,8 +137,7 @@ export const Footer = ({ content }: FooterProps) => {
         <div className="border-t border-border pt-8 text-center text-muted-foreground text-sm">
           <div className="flex flex-col md:flex-row justify-between items-center gap-2">
             <p>
-              &copy; {new Date().getFullYear()} {t("footer.copyright")} | v
-              {packageJson.version}
+              &copy; {new Date().getFullYear()} {t("footer.copyright")}
             </p>
             <p>{t("footer.poweredBy")}</p>
           </div>
