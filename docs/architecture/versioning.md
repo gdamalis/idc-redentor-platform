@@ -124,6 +124,24 @@ but `@v2` is unreleased — the latest stable is `v1.9.0` with camelCase inputs.
   `idc-redentor-platform` (`idc-redentor-platform/YYYY.M.N`), each shipping both apps from one commit
   and usually spanning several package versions. See [`deployments.md`](./deployments.md).
 
+## Why package versions are not shown in UI
+
+Neither `apps/web` nor `apps/admin` renders `package.json` versions in user-facing UI (removed from
+the website footer in ICR-168). Because `release.yml` commits version bumps with `[skip ci]`, Vercel
+skips rebuilding on the release commit, so any version string read from `package.json` at build time
+lags behind the latest release until the next non-release push. Package versions also do not map
+one-to-one to batched production releases.
+
+Package and deployed-build traceability live in three places instead:
+
+- **Package versions & history:** Changesets per-package git tags (`@idcr/web@x.y.z`, etc.) and
+  per-app `CHANGELOG.md` files.
+- **Deployed commit traceability:** Vercel deployment metadata (Git integration for previews and
+  staging; `scripts/deploy-prod.sh` uploading `git archive HEAD` with
+  `--meta githubCommitSha=<sha>` for production).
+- **Production release lineage:** Linear releases in the `idc-redentor-platform` pipeline
+  (`idc-redentor-platform/YYYY.M.N`); see [`deployments.md`](./deployments.md).
+
 ## First-bump baselines
 
 `@idcr/admin`, `@idcr/config`, `@idcr/ui` stay at `0.0.0` until their first real changeset. Do not
