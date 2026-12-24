@@ -1,7 +1,6 @@
 import { LOGO } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
 import { ThemeProvider } from "@idcr/ui/theme";
-import { routing } from "@src/i18n/routing";
 import { getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +11,7 @@ export default async function NotFound() {
   const t = await getTranslations("notFound");
 
   return (
-    <html lang={routing.defaultLocale} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body
         className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
