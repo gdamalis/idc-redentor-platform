@@ -23,7 +23,7 @@ The **public website** (`apps/web`) is a **content-managed informational site**,
 | `ANALYZE=true pnpm build`              | Production build plus the Turbopack bundle analyzer report in `apps/web/.next/diagnostics/analyze/` (`docs/architecture/bundle-size.md`)   |
 | `pnpm --filter @idcr/web bundle:stats` | First-load JS per route (raw + gzip) from the last build; `--compare <before.json>` diffs two runs                                         |
 | `pnpm start`                           | Serve the production build                                                                                                                 |
-| `pnpm lint`                            | ESLint (`eslint .`)                                                                                                                        |
+| `pnpm lint`                            | ESLint across workspace packages (`turbo run lint`) plus `.claude/scripts/**/*.mjs` (`lint:claude-scripts`)                                |
 | `pnpm type-check`                      | TypeScript check (`tsc --noEmit`)                                                                                                          |
 | `pnpm test`                            | Vitest, single run (`vitest run`)                                                                                                          |
 | `pnpm test:watch`                      | Vitest in watch mode                                                                                                                       |

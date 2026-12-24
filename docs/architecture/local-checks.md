@@ -1,6 +1,6 @@
 # Local checks and the hosted pull-request pipeline
 
-> **Last reviewed:** 2026-12-24 (ICR-244).
+> **Last reviewed:** 2026-12-24 (ICR-190).
 
 Merges rest on checks run on the workstation (the commands in `yoke.config.json` → `commands`), not
 on hosted GitHub Actions runs, whose allowance is small. Per Yoke Spec DL-627 (ICR-262), **all 6
@@ -12,7 +12,7 @@ is added or changed, update this table and the matching local script in the same
 
 | Hosted step (workflow → job)                                                      | Local command (`commands.*`)             | Notes                                                                                                                                                                                                                             |
 | --------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pr.yml` → `eslint-tsc`: `pnpm run lint`                                          | `pnpm lint` (`commands.lint`)            | Same command.                                                                                                                                                                                                                     |
+| `pr.yml` → `eslint-tsc`: `pnpm run lint`                                          | `pnpm lint` (`commands.lint`)            | Same command: runs `turbo run lint` across workspace packages plus `pnpm run lint:claude-scripts` (`.claude/scripts/eslint.config.mjs` over `.claude/scripts/**/*.mjs`).                                                          |
 | `pr.yml` → `eslint-tsc`: `pnpm run type-check`                                    | `pnpm type-check` (`commands.typecheck`) | Same command.                                                                                                                                                                                                                     |
 | `pr.yml` → `eslint-tsc`: `pnpm test`                                              | `pnpm test:local` (`commands.test`)      | `turbo run test`, the first part of `test:local`.                                                                                                                                                                                 |
 | _(local-only, ICR-244)_ Design-system guardrails (`pnpm verify:design-system`)    | `pnpm test:local` (`commands.test`)      | Runs `tasks/specs/design-system/verify-artifacts.mjs` (static + `tokens.css` parity + rendered Chromium hit targets) and the code-level Vitest guardrails in `@idcr/ui`, `@idcr/web`, and `@idcr/admin` (`design-system.md` §11). |
