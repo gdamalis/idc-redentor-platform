@@ -1,10 +1,10 @@
 import { LOGO } from "@idcr/ui";
 import { fontVariables } from "@idcr/ui/fonts";
 import { ThemeProvider } from "@idcr/ui/theme";
-import { routing } from "@src/i18n/routing";
 import { getLocale, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
+import { PreserveHtmlTheme } from "./theme-head-bridge";
 import "./globals.css";
 
 export default async function NotFound() {
@@ -12,11 +12,12 @@ export default async function NotFound() {
   const t = await getTranslations("notFound");
 
   return (
-    <html lang={routing.defaultLocale} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body
         className={`${fontVariables} font-sans antialiased bg-background text-foreground`}
       >
         <ThemeProvider>
+          <PreserveHtmlTheme />
           <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background text-foreground">
             <div className="max-w-lg w-full p-8 rounded-xl border border-border bg-card text-card-foreground shadow-overlay">
               <div className="flex justify-center mb-8">

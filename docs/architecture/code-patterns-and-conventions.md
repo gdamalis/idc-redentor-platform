@@ -283,9 +283,9 @@ export default async function CommunityPage({
 
 ### 5.3 Layout composition
 
-✅ **Root layout is deliberately empty** (`return children`); the **locale layout owns `<html>`/`<body>`**, fonts (`fontVariables` from `@idcr/ui/fonts`), providers (`ThemeProvider` from `@idcr/ui/theme` wrapping `NextIntlClientProvider`), GTM/consent/analytics, and all chrome (`Navbar → children → SubscribeBanner → Footer → ConsentBanner → Toaster`). Chrome content (nav/footer/subscribe) is fetched **once in the layout**, never re-fetched by pages. Clean ownership.
+✅ **Root layout renders no `<html>`/`<body>`** — it mounts only `ThemeHeadBridge` (`useServerInsertedHTML` + `@idcr/ui/theme` `ThemeProvider`) before `{children}` so Next.js 16 `<html id="__next_error__">` recovery shells (from `notFound()` and root layout crashes) execute the pre-hydration theme script before first paint, paired with `PreserveHtmlTheme` (`useLayoutEffect`) in `not-found.tsx` and `global-error.tsx` to preserve `<html>`'s theme attributes across React 19's `createRoot(document)` commit. The **locale layout owns `<html>`/`<body>`**, fonts (`fontVariables` from `@idcr/ui/fonts`), providers (`ThemeProvider` from `@idcr/ui/theme` wrapping `NextIntlClientProvider`), GTM/consent/analytics, and all chrome (`Navbar → children → SubscribeBanner → Footer → ConsentBanner → Toaster`). Chrome content (nav/footer/subscribe) is fetched **once in the layout**, never re-fetched by pages. Clean ownership.
 
-> **Status 2026-07-20:** HOLDS.
+> **Status 2026-07-20:** HOLDS. **Updated ICR-254 (2026-12-24):** `app/layout.tsx` now mounts `ThemeHeadBridge` alongside `{children}` (still no `<html>`/`<body>`) so Next.js 16 `__next_error__` recovery shells inherit the pre-hydration theme script before first paint.
 
 ### 5.4 Route handlers
 
@@ -490,7 +490,7 @@ Promote these — they're already consistent and worth enforcing on new code:
 2. ✅ RSC-by-default; `'use client'` only for a hook/browser API; push the boundary to the leaf.
 3. ✅ Content getter skeleton (`apps/web/lib/content/`): `requireContentDb()` + `COLLECTIONS` (`@idcr/content`) + `get*(name, locale, isDraftMode=false)` + `createCachedReader()` (`SITE_CONTENT_CACHE_TAG = "site-content"`).
 4. ✅ SEO via `lib/metadata.ts` builders; no inline metadata in pages; hreflang via `buildLocaleAlternates`. _(Watch the §5.2 inline-metadata regression.)_
-5. ✅ Locale layout owns `<html>`/`<body>`/providers/chrome; root layout stays bare; chrome fetched once in the layout.
+5. ✅ Locale layout owns `<html>`/`<body>`/providers/chrome; root layout renders no `<html>`/`<body>` (mounting only `ThemeHeadBridge` for `__next_error__` pre-paint theme); chrome fetched once in the layout.
 6. ✅ Mailing-style factory+adapter+`interface`+env-switch for any pluggable integration.
 7. ✅ `useSyncExternalStore` for SSR-safe browser-value reads (no hydration flash).
 8. ✅ `cn()` for _all_ class composition; framer-motion scroll-reveal with `viewport={{ once: true }}` + `delay: index*0.1`. _(Reconcile the §3.5 delay drift + verify `animate-in` renders under Tailwind v4.)_
