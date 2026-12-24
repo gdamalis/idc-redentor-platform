@@ -712,4 +712,95 @@ describe("design-guardrails scanner regressions", () => {
       ).toEqual([]);
     }
   });
+
+  it("inspects var(...) fallbacks recursively in both arbitrary-color and color-literal scanners while allowing token-only and keyword fallbacks", () => {
+    const badArbitraryVarClasses = [
+      tw("bg", "[var(--custom,red)]"),
+      tw("bg", "[var(--custom,_red)]"),
+      tw("text", "[var(--custom,#ff0000)]"),
+      tw("bg", "[var(--custom,_#ff0000)]"),
+      tw("border", "[var(--x,oklch(0.6_0.2_20))]"),
+      tw("bg", "[var(--a,var(--b,navy))]"),
+      tw("text", "[color:var(--a,var(--b,crimson))]"),
+      tw("bg", "[linear-gradient(var(--a,red),var(--b))]"),
+      `[${["color", "var(--custom,rebeccapurple)"].join(":")}]`,
+      `[${["background", "var(--a,var(--b,navy))"].join(":")}]`,
+      `[${["border", "1px_solid_var(--custom,red)"].join(":")}]`,
+    ];
+    for (const cls of badArbitraryVarClasses) {
+      expect(
+        arbitraryColorsInText(`className="${cls}"`, "fixture.tsx"),
+        `arbitrary:${cls}`,
+      ).not.toEqual([]);
+    }
+
+    const badColorLiteralSnippets = [
+      'const html = `<p style="color: var(--custom, red)">Hi</p>`;',
+      'const html = `<div style="background: var(--custom, #fff)">Hi</div>`;',
+      'const html = `<div style="border: 1px solid var(--x, oklch(0.6 0.2 20))">Hi</div>`;',
+      'const html = `<p style="color: var(--a, var(--b, navy))">Hi</p>`;',
+      ".box { --accent: var(--custom, red); }",
+      'const svg = `<svg><path fill="var(--a, var(--b, crimson))" /></svg>`;',
+      'const style = { color: "var(--a, var(--b, navy))" };',
+      'const style2 = { border: "1px solid var(--custom, red)" };',
+      `className="${tw("bg", "[var(--custom,red)]")}"`,
+      `className="${tw("bg", "[var(--custom,_#ff0000)]")}"`,
+      `className="${tw("border", "[var(--x,oklch(0.6_0.2_20))]")}"`,
+      `className="[${["color", "var(--custom,rebeccapurple)"].join(":")}]"`,
+      `className="[${["background", "var(--a,var(--b,navy))"].join(":")}]"`,
+    ];
+    for (const snippet of badColorLiteralSnippets) {
+      expect(
+        colorLiteralsInText(snippet, "fixture.ts", { stripComments: true }),
+        `literal:${snippet}`,
+      ).not.toEqual([]);
+    }
+
+    const allowedArbitraryVarClasses = [
+      tw("bg", "[var(--primary)]"),
+      tw("bg", "[var(--a,var(--b))]"),
+      tw("bg", "[var(--my_red_token)]"),
+      tw("bg", "[var(--custom,inherit)]"),
+      tw("bg", "[var(--custom,currentColor)]"),
+      tw("bg", "[var(--custom,transparent)]"),
+      tw("text", "[color:var(--primary)]"),
+      tw("text", "[color:var(--a,var(--b))]"),
+      tw("text", "[color:var(--custom,currentColor)]"),
+      tw("border", "[var(--bw,1px)]"),
+      tw("top", "[var(--preview-banner-height,2.5rem)]"),
+      "[color:var(--foreground)]",
+      "[color:var(--a,var(--b))]",
+      "[background:var(--a,var(--b,transparent))]",
+      "[border:1px_solid_var(--border)]",
+    ];
+    for (const cls of allowedArbitraryVarClasses) {
+      expect(
+        arbitraryColorsInText(`className="${cls}"`, "fixture.tsx"),
+        `allowed-arbitrary:${cls}`,
+      ).toEqual([]);
+      expect(
+        colorLiteralsInText(`className="${cls}"`, "fixture.tsx", {
+          stripComments: true,
+        }),
+        `allowed-literal-cls:${cls}`,
+      ).toEqual([]);
+    }
+
+    const allowedCssSnippets = [
+      'const html = `<p style="color: var(--foreground)">Hi</p>`;',
+      'const html = `<p style="color: var(--a, var(--b))">Hi</p>`;',
+      'const html = `<p style="color: var(--custom, inherit)">Hi</p>`;',
+      'const html = `<p style="color: var(--custom, currentColor)">Hi</p>`;',
+      'const html = `<p style="color: var(--custom, transparent)">Hi</p>`;',
+      'const html = `<p style="color: var(--a, var(--b, currentColor))">Hi</p>`;',
+      'const html = `<p style="color: var(--a, ${BRAND_COLORS.gold})">Hi</p>`;',
+      'const style = { color: "var(--a, var(--b))" };',
+    ];
+    for (const snippet of allowedCssSnippets) {
+      expect(
+        colorLiteralsInText(snippet, "fixture.ts", { stripComments: true }),
+        `allowed-css:${snippet}`,
+      ).toEqual([]);
+    }
+  });
 });

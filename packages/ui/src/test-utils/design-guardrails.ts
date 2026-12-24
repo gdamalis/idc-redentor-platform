@@ -239,7 +239,7 @@ const ARBITRARY_COLOR_UTILITY = new RegExp(
 );
 
 const ARBITRARY_COLOR_PROPERTY =
-  /(?<![\w-])(?:[\w-]+:)*\[(?:color|background(?:-color)?|border(?:-(?:top|right|bottom|left|inline|block))?-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color|text-shadow|box-shadow):([^[\]]+)\]/g;
+  /(?<![\w-])(?:[\w-]+:)*\[(?:color|background(?:-color)?|border(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?(?:-color)?|outline(?:-color)?|fill|stroke|caret-color|accent-color|text-decoration-color|text-shadow|box-shadow):([^[\]]+)\]/g;
 
 const HEX_EXACT = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const HEX_INLINE =
@@ -250,17 +250,92 @@ const CSS_COLOR_FN_INLINE =
   /(?<![a-zA-Z0-9_$.-])(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color|color-mix|light-dark)\(/i;
 const CSS_GRADIENT_START =
   /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
-const PURE_CSS_VAR = /^var\(\s*--[\w-]+\s*\)$/i;
+const SAFE_CSS_COLOR_KEYWORDS: ReadonlySet<string> = new Set([
+  "currentcolor",
+  "transparent",
+  "inherit",
+  "initial",
+  "unset",
+  "revert",
+  "revert-layer",
+]);
 
-function containsCssColorValue(rawValue: string): boolean {
-  const scrubbed = rawValue
+function findMatchingParen(text: string, openIdx: number): number {
+  let depth = 0;
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findTopLevelComma(inner: string): number {
+  let depth = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      if (depth > 0) depth--;
+    } else if (ch === "," && depth === 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Strips custom-property names from `var(...)` calls while recursively
+ * unwrapping any fallback expressions after the top-level comma.
+ */
+function unwrapCssVars(rawValue: string): string {
+  const re = /\bvar\(/gi;
+  let out = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(rawValue)) !== null) {
+    const start = match.index;
+    if (start < cursor) continue;
+    const openIdx = start + match[0].length - 1;
+    const closeIdx = findMatchingParen(rawValue, openIdx);
+    const end = closeIdx === -1 ? rawValue.length : closeIdx + 1;
+    const inner = rawValue.slice(
+      openIdx + 1,
+      closeIdx === -1 ? rawValue.length : closeIdx,
+    );
+    const commaIdx = findTopLevelComma(inner);
+    out += rawValue.slice(cursor, start);
+    if (commaIdx === -1) {
+      out += " ";
+    } else {
+      out += ` ${unwrapCssVars(inner.slice(commaIdx + 1))} `;
+    }
+    cursor = end;
+    re.lastIndex = end;
+  }
+  out += rawValue.slice(cursor);
+  return out;
+}
+
+function containsCssColorValue(
+  rawValue: string,
+  options?: { readonly stripTemplateExprs?: boolean },
+): boolean {
+  const withoutTemplates = options?.stripTemplateExprs
+    ? rawValue.replace(/\$\{[^}]*\}/g, " ")
+    : rawValue;
+  const scrubbed = unwrapCssVars(withoutTemplates)
     .replace(/\burl\([^)]*\)/gi, " ")
-    .replace(/\bvar\(\s*--[\w-]+\s*\)/gi, " ")
     .replace(/_/g, " ");
   if (HEX_INLINE.test(scrubbed) || CSS_COLOR_FN_INLINE.test(scrubbed)) {
     return true;
   }
-  for (const token of scrubbed.split(/[\s,/()]+/)) {
+  for (const token of scrubbed.split(/[\s,/()!]+/)) {
     if (token && CSS_NAMED_COLORS.has(token.toLowerCase())) {
       return true;
     }
@@ -272,7 +347,13 @@ function isArbitraryColorValue(rawValue: string): boolean {
   const value = rawValue.trim();
   if (/^color:/i.test(value)) {
     const inner = value.slice(6).trim();
-    return !PURE_CSS_VAR.test(inner);
+    const unwrapped = unwrapCssVars(inner).replace(/_/g, " ").trim();
+    return (
+      unwrapped !== "" && !SAFE_CSS_COLOR_KEYWORDS.has(unwrapped.toLowerCase())
+    );
+  }
+  if (/^var\(/i.test(value)) {
+    return containsCssColorValue(value);
   }
   if (HEX_EXACT.test(value) || CSS_COLOR_FN_START.test(value)) {
     return true;
@@ -302,16 +383,42 @@ export function findArbitraryColorMatches(line: string): string[] {
 }
 
 function containsNamedCssColor(rawValue: string): boolean {
-  const scrubbed = rawValue
-    .replace(/\$\{[^}]*\}/g, " ")
-    .replace(/\burl\([^)]*\)/gi, " ")
-    .replace(/\bvar\(\s*--[\w-]+\s*\)/gi, " ");
+  const scrubbed = unwrapCssVars(rawValue.replace(/\$\{[^}]*\}/g, " ")).replace(
+    /\burl\([^)]*\)/gi,
+    " ",
+  );
   for (const token of scrubbed.split(/[\s,/()!]+/)) {
     if (token && CSS_NAMED_COLORS.has(token.toLowerCase())) {
       return true;
     }
   }
   return false;
+}
+
+function findVarCallsWithColorFallback(line: string): string[] {
+  const hits: string[] = [];
+  const re = /\bvar\(/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(line)) !== null) {
+    const start = match.index;
+    const openIdx = start + match[0].length - 1;
+    const closeIdx = findMatchingParen(line, openIdx);
+    const end = closeIdx === -1 ? line.length : closeIdx + 1;
+    const rawCall = line.slice(start, end);
+    const inner = line.slice(
+      openIdx + 1,
+      closeIdx === -1 ? line.length : closeIdx,
+    );
+    const commaIdx = findTopLevelComma(inner);
+    if (commaIdx !== -1) {
+      const fallback = inner.slice(commaIdx + 1);
+      if (containsCssColorValue(fallback, { stripTemplateExprs: true })) {
+        hits.push(rawCall);
+      }
+    }
+    re.lastIndex = end;
+  }
+  return hits;
 }
 
 export function findColorLiteralMatches(line: string): string[] {
@@ -345,6 +452,11 @@ export function findColorLiteralMatches(line: string): string[] {
   for (const m of line.matchAll(JS_COLOR_SHORTHAND_PROP)) {
     if (containsNamedCssColor(m[2] ?? "")) {
       hits.push(m[0]);
+    }
+  }
+  for (const rawCall of findVarCallsWithColorFallback(line)) {
+    if (!hits.some((h) => h.includes(rawCall) || rawCall.includes(h))) {
+      hits.push(rawCall);
     }
   }
   return hits;

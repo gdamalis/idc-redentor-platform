@@ -20,7 +20,7 @@ import {
 
 // ICR-240, ICR-247, ICR-249, ICR-250 & ICR-244 source-tree invariants
 // (docs/architecture/design-system.md):
-// - `text-destructive` is a BACKGROUND colour and unsafe as foreground text;
+// - The bare destructive background token is unsafe as foreground text;
 //   foreground text uses `text-destructive-text` (any variant prefix).
 // - Feedback/status colour uses semantic tokens; zero raw palette classes,
 //   unmarked bare white/black, unmarked arbitrary colors, arbitrary font sizes,
@@ -37,7 +37,9 @@ const SELF = path.resolve(__filename);
 
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 const SOURCE_NOT_TESTS_LINE =
-  '@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx}";';
+  '@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";';
+const SOURCE_NOT_TESTS_DIR_LINE =
+  '@source not "../../../../packages/ui/**/__tests__";';
 const SOURCE_NOT_TEST_UTILS_LINE =
   '@source not "../../../../packages/ui/src/test-utils";';
 const GLOBALS_CSS = `@import "tailwindcss";
@@ -45,6 +47,7 @@ const GLOBALS_CSS = `@import "tailwindcss";
 @import "@idcr/ui/base.css";
 ${SOURCE_LINE}
 ${SOURCE_NOT_TESTS_LINE}
+${SOURCE_NOT_TESTS_DIR_LINE}
 ${SOURCE_NOT_TEST_UTILS_LINE}
 `;
 
@@ -102,7 +105,7 @@ describe("admin design-token usage (ICR-240 / ICR-244)", () => {
     expect(rels).toContain("app/globals.css");
   });
 
-  it("never uses text-destructive as foreground text", () => {
+  it("never uses the background-only destructive token as foreground text", () => {
     const hits = sourceFiles(SRC_DIR, { excludeTests: true }).flatMap((f) =>
       matchesIn(f, UNSAFE_TEXT_DESTRUCTIVE),
     );
@@ -134,6 +137,7 @@ describe("admin design-token usage (ICR-240 / ICR-244)", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toContain(SOURCE_LINE);
     expect(globals).toContain(SOURCE_NOT_TESTS_LINE);
+    expect(globals).toContain(SOURCE_NOT_TESTS_DIR_LINE);
     expect(globals).toContain(SOURCE_NOT_TEST_UTILS_LINE);
   });
 

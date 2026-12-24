@@ -1,5 +1,16 @@
 // @vitest-environment node
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/postcss";
 import { ELEVATIONS, MOTION_DURATIONS, Z_LAYERS } from "@idcr/ui";
@@ -20,7 +31,7 @@ import {
 
 // ICR-240, ICR-37, ICR-247, ICR-249 & ICR-244 source-tree invariants
 // (docs/architecture/design-system.md):
-// - `text-destructive` is a BACKGROUND colour and unsafe as foreground text
+// - The bare destructive background token is unsafe as foreground text
 //   (use `text-destructive-text`)
 // - Tailwind v4 scans @idcr/ui through `@source` and excludes test/test-utils
 //   via `@source not` in globals.css (compiled CSS verified via @tailwindcss/postcss)
@@ -45,7 +56,9 @@ const LEGACY_IMPORT =
   /from\s+["'](?:@headlessui\/react|@heroicons\/react(?:\/[^"']*)?|sonner)["']/g;
 const SOURCE_LINE = '@source "../../../../packages/ui";';
 const SOURCE_NOT_TESTS_LINE =
-  '@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx}";';
+  '@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";';
+const SOURCE_NOT_TESTS_DIR_LINE =
+  '@source not "../../../../packages/ui/**/__tests__";';
 const SOURCE_NOT_TEST_UTILS_LINE =
   '@source not "../../../../packages/ui/src/test-utils";';
 const GLOBALS_CSS = `@import "tailwindcss";
@@ -53,6 +66,7 @@ const GLOBALS_CSS = `@import "tailwindcss";
 @import "@idcr/ui/base.css";
 ${SOURCE_LINE}
 ${SOURCE_NOT_TESTS_LINE}
+${SOURCE_NOT_TESTS_DIR_LINE}
 ${SOURCE_NOT_TEST_UTILS_LINE}
 `;
 
@@ -117,7 +131,7 @@ function uiPrimitiveDirNames(): Set<string> {
 }
 
 describe("web design-token usage (ICR-240)", () => {
-  it("never uses text-destructive as foreground text", () => {
+  it("never uses the background-only destructive token as foreground text", () => {
     const files = nonTestAppFiles();
     expect(files.length).toBeGreaterThan(50);
     const hits = files.flatMap((f) => matchesIn(f, UNSAFE_TEXT_DESTRUCTIVE));
@@ -128,7 +142,100 @@ describe("web design-token usage (ICR-240)", () => {
     const globals = readFileSync(path.join(SRC_DIR, "app/globals.css"), "utf8");
     expect(globals).toContain(SOURCE_LINE);
     expect(globals).toContain(SOURCE_NOT_TESTS_LINE);
+    expect(globals).toContain(SOURCE_NOT_TESTS_DIR_LINE);
     expect(globals).toContain(SOURCE_NOT_TEST_UTILS_LINE);
+  });
+
+  it("empirically excludes .test.js/.spec.mjs/.test.cjs/.spec.jsx, __tests__/, and test-utils/ under packages/ui when compiled by Tailwind v4", async () => {
+    const tw = (...parts: string[]) => parts.join("-");
+    const realCls = tw("bg", "emerald", "500");
+    const testJsCls = tw("bg", "red", "500");
+    const specMjsCls = tw("bg", "pink", "500");
+    const testCjsCls = tw("bg", "amber", "500");
+    const specJsxCls = tw("bg", "cyan", "500");
+    const testsDirCls = tw("bg", "lime", "500");
+    const nestedTestsDirCls = tw("bg", "fuchsia", "500");
+    const testUtilsCls = tw("bg", "violet", "500");
+
+    const require = createRequire(import.meta.url);
+    const tailwindCssPath = require.resolve("tailwindcss/index.css");
+    const sourceDirectives = readFileSync(
+      path.join(SRC_DIR, "app/globals.css"),
+      "utf8",
+    )
+      .split("\n")
+      .filter((line) => line.startsWith("@source"));
+
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "idcr-tw-source-not-"));
+    try {
+      const appDir = path.join(tmp, "apps/web/src/app");
+      const uiSrc = path.join(tmp, "packages/ui/src");
+      mkdirSync(appDir, { recursive: true });
+      mkdirSync(path.join(uiSrc, "__tests__"), { recursive: true });
+      mkdirSync(path.join(uiSrc, "components/sample/__tests__"), {
+        recursive: true,
+      });
+      mkdirSync(path.join(uiSrc, "test-utils"), { recursive: true });
+
+      writeFileSync(
+        path.join(uiSrc, "real.tsx"),
+        `export const cls = "${realCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "sample.test.js"),
+        `export const cls = "${testJsCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "sample.spec.mjs"),
+        `export const cls = "${specMjsCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "sample.test.cjs"),
+        `export const cls = "${testCjsCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "sample.spec.jsx"),
+        `export const cls = "${specJsxCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "__tests__/helper.js"),
+        `export const cls = "${testsDirCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "components/sample/__tests__/nested.ts"),
+        `export const cls = "${nestedTestsDirCls}";\n`,
+      );
+      writeFileSync(
+        path.join(uiSrc, "test-utils/fixture.ts"),
+        `export const cls = "${testUtilsCls}";\n`,
+      );
+
+      const css = [`@import "${tailwindCssPath}";`, ...sourceDirectives].join(
+        "\n",
+      );
+      const globalsPath = path.join(appDir, "globals.css");
+      writeFileSync(globalsPath, css);
+
+      const result = await postcss([
+        tailwindcss({ base: path.join(tmp, "apps/web") }),
+      ]).process(css, { from: globalsPath });
+      const compiled = result.css;
+
+      expect(compiled).toContain(`.${realCls}`);
+      for (const excludedCls of [
+        testJsCls,
+        specMjsCls,
+        testCjsCls,
+        specJsxCls,
+        testsDirCls,
+        nestedTestsDirCls,
+        testUtilsCls,
+      ]) {
+        expect(compiled, excludedCls).not.toContain(`.${excludedCls}`);
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("compiles globals.css via @tailwindcss/postcss with semantic layers and zero leaked ui test utilities", async () => {

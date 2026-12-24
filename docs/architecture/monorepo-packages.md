@@ -332,23 +332,24 @@ ship that background image at the same path, or override the token after importi
 Tailwind v4's automatic content scanning starts from each app's own directory, so it never walks
 into `packages/ui`. Both `apps/web/src/app/globals.css` and `apps/admin/src/app/globals.css`
 (byte-identical) therefore declare an explicit `@source` right after the `@import` lines, followed
-by two `@source not` lines excluding `packages/ui` tests and `test-utils` (ICR-244). The whole file
-is these six lines (the `@layer base` block lives in `@idcr/ui/base.css`; Tailwind inlines package
-`@import`s before it runs `@apply`, as it already does for `tokens.css`):
+by three `@source not` lines excluding `packages/ui` tests/specs, `__tests__`, and `test-utils`
+(ICR-244). The whole file is these seven lines (the `@layer base` block lives in `@idcr/ui/base.css`;
+Tailwind inlines package `@import`s before it runs `@apply`, as it already does for `tokens.css`):
 
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
 @import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
-@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx}";
+@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+@source not "../../../../packages/ui/**/__tests__";
 @source not "../../../../packages/ui/src/test-utils";
 ```
 
 The paths resolve relative to the stylesheet: four `../` levels from `apps/<app>/src/app/` reach the
 repo root (three would point at the non-existent `apps/packages/ui`). Without `@source`, a utility
 used only inside `packages/ui` is never generated and renders unstyled with **no error and no
-warning**. Without the two `@source not` lines, Tailwind scans `packages/ui` unit tests (such as
+warning**. Without the three `@source not` lines, Tailwind scans `packages/ui` unit tests (such as
 `cn.test.ts`) and emits test-only rules like `.z-50` and `.shadow-black/20` into both apps'
 production CSS bundles. `apps/{admin,web}/src/design-tokens.test.ts` (pre-build via
 `@tailwindcss/postcss`) and `scripts/verify-built-css.mjs` (post-build in `pnpm build:local`)

@@ -36,25 +36,26 @@ headless-Chromium ≥44px non-overlapping hit targets on the artifacts.
 ## 2. The token contract
 
 The palette lives in exactly one place: `packages/ui/src/tokens.css`. Both `apps/web/src/app/globals.css`
-and `apps/admin/src/app/globals.css` are **byte-identical** — six lines importing the shared tokens
-and base layer, pointing Tailwind v4's class scanner at `@idcr/ui`, and excluding `@idcr/ui`'s
-test files and `test-utils` so test-only utilities never leak into production CSS (ICR-240,
-ICR-248, ICR-244; see §6):
+and `apps/admin/src/app/globals.css` are **byte-identical** — seven lines importing the shared
+tokens and base layer, pointing Tailwind v4's class scanner at `@idcr/ui`, and excluding
+`@idcr/ui`'s test files, `__tests__` directories, and `test-utils` so test-only utilities never
+leak into production CSS (ICR-240, ICR-248, ICR-244; see §6):
 
 ```css
 @import "tailwindcss";
 @import "@idcr/ui/tokens.css";
 @import "@idcr/ui/base.css";
 @source "../../../../packages/ui";
-@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx}";
+@source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+@source not "../../../../packages/ui/**/__tests__";
 @source not "../../../../packages/ui/src/test-utils";
 ```
 
 `base.css` holds the shared `@layer base` rules (ICR-248), including the reduce-motion rule (§4b).
 `layers.ts` and `motion.ts` sit next to `brand.ts` as RSC-safe mirrors of the layer and duration
-tokens. `apps/{admin,web}/src/design-tokens.test.ts` assert each `globals.css` is exactly these six
-lines and compile it via `@tailwindcss/postcss` to verify semantic classes are emitted with zero
-leaked test-only utilities (§11).
+tokens. `apps/{admin,web}/src/design-tokens.test.ts` assert each `globals.css` is exactly these
+seven lines and compile it via `@tailwindcss/postcss` to verify semantic classes are emitted with
+zero leaked test-only utilities (§11).
 
 **Non-CSS hex/font mirror (ICR-243, extended in ICR-244).** Email clients, PWA manifests,
 `<meta name="theme-color">`, offline HTML, and headless-Chromium print/image templates cannot
@@ -545,7 +546,8 @@ In `apps/web/src/components/ui/`, legacy `form.tsx`, `content/`, and Headless-UI
 
   ```css
   @source "../../../../packages/ui";
-  @source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx}";
+  @source not "../../../../packages/ui/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}";
+  @source not "../../../../packages/ui/**/__tests__";
   @source not "../../../../packages/ui/src/test-utils";
   ```
 
@@ -553,10 +555,11 @@ In `apps/web/src/components/ui/`, legacy `form.tsx`, `content/`, and Headless-UI
   sit at `apps/<app>/src/app/`, so reaching repo-root `packages/ui` takes **four** `../` levels
   (`app` → `src` → `web`/`admin` → `apps` → repo root). Without `@source`, Tailwind v4's automatic
   scanner never walks into `packages/ui`, so any utility class referenced only there renders
-  unstyled with no error or warning. Without the two `@source not` lines, Tailwind also scans
-  `packages/ui`'s unit tests (such as `cn.test.ts`), leaking test-only utilities like `.z-50` and
-  `.shadow-black/20` into both apps' production CSS bundles. Both apps' `design-tokens.test.ts`
-  and post-build `scripts/verify-built-css.mjs` enforce these lines (§11; `monorepo-packages.md` §8).
+  unstyled with no error or warning. Without the three `@source not` lines, Tailwind also scans
+  `packages/ui`'s unit tests (such as `cn.test.ts`, `.test.js`/`.spec.mjs`, `__tests__/`, or
+  `test-utils/`), leaking test-only utilities like `.z-50` and `.shadow-black/20` into both apps'
+  production CSS bundles. Both apps' `design-tokens.test.ts` and post-build
+  `scripts/verify-built-css.mjs` enforce these lines (§11; `monorepo-packages.md` §8).
 
 - **`transpilePackages` and tree-shaking.** Both `apps/web/next.config.ts` and
   `apps/admin/next.config.ts` set `transpilePackages: ["@idcr/content", "@idcr/ui"]` and
@@ -774,16 +777,16 @@ All design-system checks run locally as part of `pnpm test:local` and `pnpm buil
 automatic triggers in `.github/workflows/*.yml`, guarded by `workflow-triggers.test.ts` — see
 `docs/architecture/local-checks.md`).
 
-| Command / Script                                                                                    | Wired into             | What it enforces                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm verify:design-system`                                                                         | `pnpm test:local`      | Runs `tasks/specs/design-system/verify-artifacts.mjs` (static contrast, `tokens.css` ↔ `styles.css` parity, rendered Chromium hit targets) followed by the Vitest design-system guardrails across all 3 packages                                                                                                                              |
-| `packages/ui/src/design-tokens.test.ts`                                                             | `verify:design-system` | Full `packages/ui/src` scan (incl. `theme/` & `fonts.ts`): `next-intl` ban, `text-destructive` ban, raw palette ban, bare white/black (`ds-allow: media-overlay`), arbitrary color/font-size bans, color literals outside `brand.ts`, RSC safety, layers/shadows/motion                                                                       |
-| `packages/ui/src/brand.test.ts`                                                                     | `verify:design-system` | `BRAND_COLORS` & `BRAND_DARK_COLORS` hex parity against `:root` and `.dark` in `tokens.css`, WCAG AA contrast on light/dark pairs, `BRAND_FONTS` (no Inter/Roboto), `hexToRgba`                                                                                                                                                               |
-| `apps/web/src/design-tokens.test.ts`                                                                | `verify:design-system` | 6-line `globals.css` + real `@tailwindcss/postcss` compile check (`.z-modal`/`.shadow-card` present, zero `.z-50`/`.shadow-black\/20`/`.z-\d+`), cross-tree `src/` + `lib/` token & color-literal scans (`ds-allow:`), dynamic `@idcr/ui` duplicate-primitive check (`components/ui` limited to `icon-card`, `motion`), layers/shadows/motion |
-| `apps/admin/src/design-tokens.test.ts`                                                              | `verify:design-system` | 6-line `globals.css` + real `@tailwindcss/postcss` compile check, cross-tree `src/` token & color-literal scans (`ds-allow:` for Google "G" mark), dynamic `@idcr/ui` duplicate-primitive check (no `components/ui`, sole wrapper `shell/sidebar.tsx:Sidebar`), `PageHeader`/loading/`Spinner` invariants                                     |
-| `apps/web/src/templates/templates.brand.test.ts` & `registry.test.ts` & `verify-built-css.test.mjs` | `verify:design-system` | Email brand-token assertions, `/design-system` catalog completeness against `@idcr/ui` + `@idcr/ui/theme` exports, and unit tests for `scripts/verify-built-css.mjs`                                                                                                                                                                          |
-| `node scripts/verify-built-css.mjs`                                                                 | `pnpm build:local`     | Post-build scan of every compiled `.css` bundle under `apps/web/.next/static/` and `apps/admin/.next/static/` asserting `.z-modal` + `.shadow-card` present and zero `.z-50` / `.shadow-black\/20` / numeric `.z-\d+`                                                                                                                         |
-| `pnpm design-system:check`                                                                          | `pnpm build:local`     | Live `/design-system` catalog screenshots, axe WCAG 2.0/2.1/2.2 A/AA, popup lifecycle, tooltip focus, and production 404 guard in the pinned Playwright Docker image (§10)                                                                                                                                                                    |
+| Command / Script                                                                                    | Wired into             | What it enforces                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm verify:design-system`                                                                         | `pnpm test:local`      | Runs `tasks/specs/design-system/verify-artifacts.mjs` (static contrast, `tokens.css` ↔ `styles.css` parity, rendered Chromium hit targets) followed by the Vitest design-system guardrails across all 3 packages                                                                                                                                                                                       |
+| `packages/ui/src/design-tokens.test.ts`                                                             | `verify:design-system` | Full `packages/ui/src` scan (incl. `theme/` & `fonts.ts`): `next-intl` ban, `text-destructive` ban, raw palette ban, bare white/black (`ds-allow: media-overlay`), arbitrary color/font-size bans, color literals outside `brand.ts`, RSC safety, layers/shadows/motion                                                                                                                                |
+| `packages/ui/src/brand.test.ts`                                                                     | `verify:design-system` | `BRAND_COLORS` & `BRAND_DARK_COLORS` hex parity against `:root` and `.dark` in `tokens.css`, WCAG AA contrast on light/dark pairs, `BRAND_FONTS` (no Inter/Roboto), `hexToRgba`                                                                                                                                                                                                                        |
+| `apps/web/src/design-tokens.test.ts`                                                                | `verify:design-system` | 7-line `globals.css` + real `@tailwindcss/postcss` compile check (`.z-modal`/`.shadow-card` present, zero `.z-50`/`.shadow-black\/20`/`.z-\d+`, empirical `.test.js`/`__tests__`/`test-utils` exclusion), cross-tree `src/` + `lib/` token & color-literal scans (`ds-allow:`), dynamic `@idcr/ui` duplicate-primitive check (`components/ui` limited to `icon-card`, `motion`), layers/shadows/motion |
+| `apps/admin/src/design-tokens.test.ts`                                                              | `verify:design-system` | 7-line `globals.css` + real `@tailwindcss/postcss` compile check, cross-tree `src/` token & color-literal scans (`ds-allow:` for Google "G" mark), dynamic `@idcr/ui` duplicate-primitive check (no `components/ui`, sole wrapper `shell/sidebar.tsx:Sidebar`), `PageHeader`/loading/`Spinner` invariants                                                                                              |
+| `apps/web/src/templates/templates.brand.test.ts` & `registry.test.ts` & `verify-built-css.test.mjs` | `verify:design-system` | Email brand-token assertions, `/design-system` catalog completeness against `@idcr/ui` + `@idcr/ui/theme` exports, and unit tests for `scripts/verify-built-css.mjs`                                                                                                                                                                                                                                   |
+| `node scripts/verify-built-css.mjs`                                                                 | `pnpm build:local`     | Post-build scan of every compiled `.css` bundle under `apps/web/.next/static/` and `apps/admin/.next/static/` asserting `.z-modal` + `.shadow-card` present, zero `.z-50` / `.shadow-black\/20` / numeric `.z-\d+`, and zero dynamically computed `packages/ui` test-only utility classes                                                                                                              |
+| `pnpm design-system:check`                                                                          | `pnpm build:local`     | Live `/design-system` catalog screenshots, axe WCAG 2.0/2.1/2.2 A/AA, popup lifecycle, tooltip focus, and production 404 guard in the pinned Playwright Docker image (§10)                                                                                                                                                                                                                             |
 
 ## See also
 
