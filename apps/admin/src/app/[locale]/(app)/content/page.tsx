@@ -128,7 +128,10 @@ export default async function ContentHubPage({
           {t("hub.groups.needsReview")}
         </h2>
         {topReview.length === 0 ? (
-          <EmptyState size="sm" description={t("hub.groups.needsReviewEmpty")} />
+          <EmptyState
+            size="sm"
+            description={t("hub.groups.needsReviewEmpty")}
+          />
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border bg-background">
             {topReview.map((item) => (

@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLECTIONS, GLOBAL_KIND, type RichTextDoc } from "@idcr/content";
 import { ObjectId } from "mongodb";
-import {
-  createMockContentDb,
-  createNextCacheHarness,
-} from "./test-helpers";
+import { createMockContentDb, createNextCacheHarness } from "./test-helpers";
 
 const state = vi.hoisted(() => ({
   cache: null as ReturnType<typeof createNextCacheHarness> | null,
@@ -28,13 +25,10 @@ vi.mock("next/cache", () => ({
   ) => {
     const fixedKey = `${keyParts?.join(",") ?? ""}`;
     const tags = options?.tags ?? [];
-    return (...args: never[]) =>
-      state.cache!.invoke(fixedKey, tags, cb, args);
+    return (...args: never[]) => state.cache!.invoke(fixedKey, tags, cb, args);
   },
-  revalidateTag: (
-    tag: string,
-    profile: string | { expire?: number },
-  ) => state.cache!.revalidateTag(tag, profile),
+  revalidateTag: (tag: string, profile: string | { expire?: number }) =>
+    state.cache!.revalidateTag(tag, profile),
 }));
 
 vi.mock("@src/service/database.service", () => ({
@@ -72,11 +66,15 @@ const ID_COLLECTION = new ObjectId("650000000000000000000028");
 const NOW = new Date("2026-06-01T12:00:00.000Z");
 const SIMPLE_DOC_ES: RichTextDoc = {
   type: "doc",
-  content: [{ type: "paragraph", content: [{ type: "text", text: "Hola mundo" }] }],
+  content: [
+    { type: "paragraph", content: [{ type: "text", text: "Hola mundo" }] },
+  ],
 };
 const SIMPLE_DOC_EN: RichTextDoc = {
   type: "doc",
-  content: [{ type: "paragraph", content: [{ type: "text", text: "Hello world" }] }],
+  content: [
+    { type: "paragraph", content: [{ type: "text", text: "Hello world" }] },
+  ],
 };
 
 function baseSeed() {
@@ -221,13 +219,18 @@ function baseSeed() {
         draft: {
           kind: GLOBAL_KIND.navigationMenu,
           machineName: "main-menu",
-          menuItems: [{ groupName: { "es-AR": "Borrador" }, groupLink: "blog" }],
+          menuItems: [
+            { groupName: { "es-AR": "Borrador" }, groupLink: "blog" },
+          ],
         },
         published: {
           kind: GLOBAL_KIND.navigationMenu,
           machineName: "main-menu",
           menuItems: [
-            { groupName: { "es-AR": "Comunidad", "en-US": "Community" }, groupLink: "community" },
+            {
+              groupName: { "es-AR": "Comunidad", "en-US": "Community" },
+              groupLink: "community",
+            },
             { groupName: { "es-AR": "Blog" }, groupLink: "blog" },
           ],
         },
@@ -276,14 +279,18 @@ function baseSeed() {
           machineName: "footer",
           logo: ID_IMG_1.toHexString(),
           shortDescription: { "es-AR": "Pie borrador" },
-          socialLinks: [{ platform: "youtube", url: "https://youtube.com/@idcr" }],
+          socialLinks: [
+            { platform: "youtube", url: "https://youtube.com/@idcr" },
+          ],
         },
         published: {
           kind: GLOBAL_KIND.footer,
           machineName: "footer",
           logo: ID_IMG_1.toHexString(),
           shortDescription: { "es-AR": "Iglesia en Buenos Aires" },
-          socialLinks: [{ platform: "instagram", url: "https://instagram.com/idcr" }],
+          socialLinks: [
+            { platform: "instagram", url: "https://instagram.com/idcr" },
+          ],
         },
       },
       {
@@ -464,8 +471,18 @@ describe("fixed-entry & global readers", () => {
       image: { url: "https://blob.example/hero.jpg", title: "Hero image" },
       imagesCollection: {
         items: [
-          { url: "https://blob.example/hero.jpg", title: "Hero image", width: 1600, height: 900 },
-          { url: "https://blob.example/photo2.jpg", title: "Foto comunidad", width: 800, height: 600 },
+          {
+            url: "https://blob.example/hero.jpg",
+            title: "Hero image",
+            width: 1600,
+            height: 900,
+          },
+          {
+            url: "https://blob.example/photo2.jpg",
+            title: "Foto comunidad",
+            width: 800,
+            height: 600,
+          },
         ],
       },
       sys: { id: ID_SECTION.toHexString() },
@@ -473,12 +490,19 @@ describe("fixed-entry & global readers", () => {
     });
 
     expect(await getCtaComponent("our-mission", "en-US")).toEqual(section);
-    expect(await getHeroBannerComponent("our-mission", "en-US")).toEqual(section);
-    expect(await getTextBlockComponent("our-mission", "en-US")).toEqual(section);
+    expect(await getHeroBannerComponent("our-mission", "en-US")).toEqual(
+      section,
+    );
+    expect(await getTextBlockComponent("our-mission", "en-US")).toEqual(
+      section,
+    );
 
     // Decorative image emits empty string alt (`title: ""`)
     const draft = await getSection("our-mission", "es-AR", true);
-    expect(draft?.image).toEqual({ url: "https://blob.example/deco.png", title: "" });
+    expect(draft?.image).toEqual({
+      url: "https://blob.example/deco.png",
+      title: "",
+    });
   });
 
   it("getNavigationMenu unwraps items with locale fallback and draft support", async () => {
@@ -496,7 +520,9 @@ describe("fixed-entry & global readers", () => {
     expect(pub).toEqual({
       logo: { url: "https://blob.example/hero.jpg", title: "Hero image" },
       shortDescription: "Iglesia en Buenos Aires",
-      socialLinks: [{ platform: "instagram", url: "https://instagram.com/idcr" }],
+      socialLinks: [
+        { platform: "instagram", url: "https://instagram.com/idcr" },
+      ],
       location: {
         addressLine1: "Perón 4385",
         neighborhood: "Almagro",
@@ -513,21 +539,26 @@ describe("fixed-entry & global readers", () => {
 
     state.mockDb!.setCollection(COLLECTIONS.globals, []);
     state.cache!.reset();
-    await expect(getFooter("es-AR")).rejects.toThrow(/Footer document not found/);
+    await expect(getFooter("es-AR")).rejects.toThrow(
+      /Footer document not found/,
+    );
   });
 
   it("getSingleEmailForm returns localized copy and draft copy", async () => {
-    expect(await getSingleEmailForm("single-email-subscribe", "en-US")).toEqual({
-      title: "Subscribe",
-      shortDescription: "Recibí novedades",
-      ctaText: "Enviar",
-      inputPlaceholder: "tu@email.com",
-      successMessage: "¡Gracias!",
-      sys: { id: ID_EMAIL_FORM.toHexString() },
-      __typename: "SingleEmailForm",
-    });
+    expect(await getSingleEmailForm("single-email-subscribe", "en-US")).toEqual(
+      {
+        title: "Subscribe",
+        shortDescription: "Recibí novedades",
+        ctaText: "Enviar",
+        inputPlaceholder: "tu@email.com",
+        successMessage: "¡Gracias!",
+        sys: { id: ID_EMAIL_FORM.toHexString() },
+        __typename: "SingleEmailForm",
+      },
+    );
     expect(
-      (await getSingleEmailForm("single-email-subscribe", "es-AR", true))?.title,
+      (await getSingleEmailForm("single-email-subscribe", "es-AR", true))
+        ?.title,
     ).toBe("Boletín borrador");
   });
 

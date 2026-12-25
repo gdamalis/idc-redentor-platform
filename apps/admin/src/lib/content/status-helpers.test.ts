@@ -41,7 +41,9 @@ describe("status-helpers", () => {
       content: {
         "es-AR": {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Texto" }] }],
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Texto" }] },
+          ],
         },
       },
       slug: "hola",

@@ -242,9 +242,10 @@ export const eventBannerService = createFixedService<
   EventBannerFields,
   "event_banners"
 >("event_banners");
-export const seoEntryService = createFixedService<SeoEntryFields, "seo_entries">(
-  "seo_entries",
-);
+export const seoEntryService = createFixedService<
+  SeoEntryFields,
+  "seo_entries"
+>("seo_entries");
 export const globalService = createFixedService<GlobalFields, "globals">(
   "globals",
 );

@@ -58,9 +58,7 @@ describe("CommunityEvent", () => {
     expect(link.getAttribute("href")).toBe(GOOGLE_MAPS_URL);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(
-      screen.getAllByText(/Av\. Ejemplo 1234/).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Av\. Ejemplo 1234/).length).toBeGreaterThan(0);
   });
 
   it("shows the placeholder and no iframe when consent was denied", async () => {

@@ -25,7 +25,8 @@ export const PERMISSIONS = {
   "content:read": "View content",
   "content:write": "Create/edit content drafts",
   "content:publish": "Publish/unpublish content",
-  "content:publish-protected": "Publish protected content (legal and doctrinal)",
+  "content:publish-protected":
+    "Publish protected content (legal and doctrinal)",
   "media:manage": "Upload/edit/delete media",
 } as const satisfies Record<string, string>;
 

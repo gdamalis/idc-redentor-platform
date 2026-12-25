@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLECTIONS, type RichTextDoc } from "@idcr/content";
 import { ObjectId } from "mongodb";
-import {
-  createMockContentDb,
-  createNextCacheHarness,
-} from "./test-helpers";
+import { createMockContentDb, createNextCacheHarness } from "./test-helpers";
 
 const state = vi.hoisted(() => ({
   cache: null as ReturnType<typeof createNextCacheHarness> | null,
@@ -28,13 +25,10 @@ vi.mock("next/cache", () => ({
   ) => {
     const fixedKey = `${keyParts?.join(",") ?? ""}`;
     const tags = options?.tags ?? [];
-    return (...args: never[]) =>
-      state.cache!.invoke(fixedKey, tags, cb, args);
+    return (...args: never[]) => state.cache!.invoke(fixedKey, tags, cb, args);
   },
-  revalidateTag: (
-    tag: string,
-    profile: string | { expire?: number },
-  ) => state.cache!.revalidateTag(tag, profile),
+  revalidateTag: (tag: string, profile: string | { expire?: number }) =>
+    state.cache!.revalidateTag(tag, profile),
 }));
 
 vi.mock("@src/service/database.service", () => ({
@@ -384,7 +378,10 @@ function makeSeed() {
           body: { "es-AR": PLAIN_DOC },
         },
         published: {
-          name: { "es-AR": "Política de Privacidad", "en-US": "Privacy Policy" },
+          name: {
+            "es-AR": "Política de Privacidad",
+            "en-US": "Privacy Policy",
+          },
           slug: { "es-AR": "privacidad", "en-US": "privacy" },
           shortDescription: { "es-AR": "Cómo usamos tus datos." },
           featuredImageId: ID_MEDIA_IMG.toHexString(),
@@ -429,10 +426,7 @@ function makeSeed() {
           preacherId: ID_AUTHOR_1.toHexString(),
           additionalPreacherIds: [ID_AUTHOR_2.toHexString()],
           interpreterId: ID_AUTHOR_INT.toHexString(),
-          scriptureRefIds: [
-            ID_VERSE_2.toHexString(),
-            ID_VERSE_1.toHexString(),
-          ],
+          scriptureRefIds: [ID_VERSE_2.toHexString(), ID_VERSE_1.toHexString()],
           seoTitle: { "es-AR": "La Gracia | IDC" },
           seoDescription: { "es-AR": "SEO desc" },
           keywords: { "es-AR": ["gracia"] },
@@ -604,9 +598,9 @@ describe("blog post readers", () => {
 
     // Draft-only post is not found in published mode, found in draft mode
     expect(await getBlogPostPage("solo-borrador", "es-AR")).toBeUndefined();
-    expect(
-      (await getBlogPostPage("solo-borrador", "es-AR", true))?.title,
-    ).toBe("Solo Borrador");
+    expect((await getBlogPostPage("solo-borrador", "es-AR", true))?.title).toBe(
+      "Solo Borrador",
+    );
   });
 
   it("getBlogPostPageById & getBlogPostPage reject invalid ids/slugs without querying MongoDB", async () => {
@@ -654,11 +648,15 @@ describe("blog post readers", () => {
     // Query error MUST throw
     state.dbAvailable = true;
     state.mockDb!.failQueriesWith(new Error("socket timeout"));
-    await expect(getAllBlogPostSlugs("es-AR")).rejects.toThrow("socket timeout");
+    await expect(getAllBlogPostSlugs("es-AR")).rejects.toThrow(
+      "socket timeout",
+    );
   });
 
   it("returns fresh content on very next read after revalidateSiteContent()", async () => {
-    expect((await getBlogPostPage("post-uno", "es-AR"))?.title).toBe("Post Uno");
+    expect((await getBlogPostPage("post-uno", "es-AR"))?.title).toBe(
+      "Post Uno",
+    );
 
     // Mutate underlying DB directly
     const updatedSeed = makeSeed();
@@ -667,7 +665,9 @@ describe("blog post readers", () => {
     state.mockDb!.setCollection(COLLECTIONS.posts, posts);
 
     // Still cached prior to invalidation
-    expect((await getBlogPostPage("post-uno", "es-AR"))?.title).toBe("Post Uno");
+    expect((await getBlogPostPage("post-uno", "es-AR"))?.title).toBe(
+      "Post Uno",
+    );
 
     revalidateSiteContent();
     expect((await getBlogPostPage("post-uno", "es-AR"))?.title).toBe(
@@ -852,7 +852,9 @@ describe("sermon readers", () => {
     state.mockDb!.resetQueryCount();
     expect(await getSermon("Bad Slug", "es-AR")).toBeUndefined();
     expect(await getSermonById("123456789012", "es-AR")).toBeUndefined();
-    expect(await getSermonById("zzzzzzzzzzzzzzzzzzzzzzzz", "es-AR")).toBeUndefined();
+    expect(
+      await getSermonById("zzzzzzzzzzzzzzzzzzzzzzzz", "es-AR"),
+    ).toBeUndefined();
     expect(state.mockDb!.getQueryCount()).toBe(0);
   });
 });

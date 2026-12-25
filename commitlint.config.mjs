@@ -9,7 +9,19 @@ const config = {
     "type-enum": [
       2,
       "always",
-      ["feat", "fix", "perf", "docs", "chore", "refactor", "style", "test", "build", "ci", "revert"],
+      [
+        "feat",
+        "fix",
+        "perf",
+        "docs",
+        "chore",
+        "refactor",
+        "style",
+        "test",
+        "build",
+        "ci",
+        "revert",
+      ],
     ],
   },
 };

@@ -37,7 +37,10 @@ describe("omitPii", () => {
   });
 
   it("omits only phone when email is absent but phone is present", () => {
-    const result = omitPii({ id: "p3", firstName: "Cata", phone: "+5412" }, without);
+    const result = omitPii(
+      { id: "p3", firstName: "Cata", phone: "+5412" },
+      without,
+    );
     expect(result).not.toHaveProperty("phone");
     expect(result).toEqual({ id: "p3", firstName: "Cata" });
   });

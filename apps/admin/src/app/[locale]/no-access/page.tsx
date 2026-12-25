@@ -6,14 +6,19 @@ import { SignOutButton } from "@src/components/shell/sign-out-button";
 // was correctly refused admin access (signing out already returns them to
 // /login, so a second "back to sign in" link is redundant). Falls back to the
 // production site so an unset env var can never break the page.
-const CHURCH_WEBSITE_URL = process.env.NEXT_PUBLIC_WEBSITE_URL ?? "https://www.idcredentor.org";
+const CHURCH_WEBSITE_URL =
+  process.env.NEXT_PUBLIC_WEBSITE_URL ?? "https://www.idcredentor.org";
 
 export default async function NoAccessPage() {
   const t = await getTranslations("auth.noAccess");
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-8 text-center">
-      <PageHeader title={t("title")} description={t("description")} align="center" />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        align="center"
+      />
       <div className="flex items-center gap-4">
         <a
           href={CHURCH_WEBSITE_URL}

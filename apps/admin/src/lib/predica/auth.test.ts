@@ -9,10 +9,13 @@ import {
 import { createPredicaRateLimiters } from "./rate-limit";
 
 function makeRequest(headers: Record<string, string> = {}): Request {
-  return new Request("https://staging.ministerio.idcredentor.org/api/predica/health", {
-    method: "GET",
-    headers,
-  });
+  return new Request(
+    "https://staging.ministerio.idcredentor.org/api/predica/health",
+    {
+      method: "GET",
+      headers,
+    },
+  );
 }
 
 describe("predica auth & service identity", () => {
@@ -22,7 +25,9 @@ describe("predica auth & service identity", () => {
     expect(PREDICA_INGEST_CALLER.permissions.has("content:read")).toBe(true);
     expect(PREDICA_INGEST_CALLER.permissions.has("content:write")).toBe(true);
     expect(PREDICA_INGEST_CALLER.permissions.has("media:manage")).toBe(true);
-    expect(PREDICA_INGEST_CALLER.permissions.has("content:publish")).toBe(false);
+    expect(PREDICA_INGEST_CALLER.permissions.has("content:publish")).toBe(
+      false,
+    );
     expect(
       PREDICA_INGEST_CALLER.permissions.has("content:publish-protected"),
     ).toBe(false);
@@ -68,7 +73,9 @@ describe("predica auth & service identity", () => {
     // Wrong / other-environment token
     expect(
       authorizePredicaRequest(
-        makeRequest({ Authorization: "Bearer prod-secret-token-different-999" }),
+        makeRequest({
+          Authorization: "Bearer prod-secret-token-different-999",
+        }),
         baseDeps(),
       ),
     ).toMatchObject({ ok: false, status: 401 });
@@ -113,7 +120,11 @@ describe("predica auth & service identity", () => {
         }),
         deps,
       ),
-    ).toMatchObject({ ok: true, environment: "staging", caller: PREDICA_INGEST_CALLER });
+    ).toMatchObject({
+      ok: true,
+      environment: "staging",
+      caller: PREDICA_INGEST_CALLER,
+    });
   });
 
   it("enforces failed-auth IP lockout (429) with Retry-After", () => {

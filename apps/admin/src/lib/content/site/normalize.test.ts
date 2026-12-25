@@ -52,7 +52,9 @@ describe("site content normalization helpers", () => {
     expect(normalizeLocalizedText({ "es-AR": "Hola", "en-US": "   " })).toEqual(
       { "es-AR": "Hola" },
     );
-    expect(normalizeLocalizedText({ "es-AR": " ", "en-US": "" })).toBeUndefined();
+    expect(
+      normalizeLocalizedText({ "es-AR": " ", "en-US": "" }),
+    ).toBeUndefined();
 
     expect(
       normalizeLocalizedRichText({
@@ -62,9 +64,12 @@ describe("site content normalization helpers", () => {
     ).toEqual({ "es-AR": sampleDoc("Bienvenidos") });
 
     // Null-prototype ProseMirror mark attrs become plain Object.prototype objects (Flight serialization)
-    const nullProtoAttrs = Object.assign(Object.create(null) as Record<string, unknown>, {
-      href: "https://example.org/privacidad",
-    });
+    const nullProtoAttrs = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      {
+        href: "https://example.org/privacidad",
+      },
+    );
     const nullProtoDoc = {
       type: "doc",
       content: [
@@ -150,7 +155,10 @@ describe("site content normalization helpers", () => {
         type: "Long text",
         required: false,
         name: { "es-AR": "Motivo" },
-        values: { "es-AR": ["Consulta", "Oración"], "en-US": ["Inquiry", "Prayer"] },
+        values: {
+          "es-AR": ["Consulta", "Oración"],
+          "en-US": ["Inquiry", "Prayer"],
+        },
       },
       {
         inputId: "extra",
@@ -174,7 +182,10 @@ describe("site content normalization helpers", () => {
       type: "Dropdown",
       required: true,
       name: { "es-AR": "Motivo" },
-      values: { "es-AR": ["Consulta", "Oración"], "en-US": ["Inquiry", "Prayer"] },
+      values: {
+        "es-AR": ["Consulta", "Oración"],
+        "en-US": ["Inquiry", "Prayer"],
+      },
     });
   });
 
@@ -238,13 +249,18 @@ describe("site content normalization helpers", () => {
       layout: "hero",
       headline: { "es-AR": "Bienvenidos", "en-US": "" },
       subHeadline: { "es-AR": "A casa" },
-      body: { "es-AR": sampleDoc("Somos iglesia"), "en-US": EMPTY_RICH_TEXT_DOC },
+      body: {
+        "es-AR": sampleDoc("Somos iglesia"),
+        "en-US": EMPTY_RICH_TEXT_DOC,
+      },
       ctaText: { "es-AR": "Conocenos" },
       targetPage: "come-meet-us",
       urlParameters: "   ",
       image: "67a000000000000000000001",
     });
-    expect(CONTENT_SCHEMAS.section.publishable.safeParse(hero).success).toBe(true);
+    expect(CONTENT_SCHEMAS.section.publishable.safeParse(hero).success).toBe(
+      true,
+    );
     expect(hero.urlParameters).toBeUndefined();
     expect(hero.headline?.["en-US"]).toBeUndefined();
 
@@ -297,7 +313,9 @@ describe("site content normalization helpers", () => {
     const menu = normalizeNavigationMenuDraft({
       kind: "navigationMenu",
       machineName: "main-menu",
-      menuItems: [{ groupName: { "es-AR": "Comunidad" }, groupLink: "community" }],
+      menuItems: [
+        { groupName: { "es-AR": "Comunidad" }, groupLink: "community" },
+      ],
     });
     expect(
       CONTENT_SCHEMAS.navigationMenu.publishable.safeParse(menu).success,
@@ -344,7 +362,9 @@ describe("site content normalization helpers", () => {
       lat: Number.NaN,
     });
     expect(Number.isNaN(badLoc.lat)).toBe(true);
-    expect(CONTENT_SCHEMAS.location.draft.safeParse(badLoc).success).toBe(false);
+    expect(CONTENT_SCHEMAS.location.draft.safeParse(badLoc).success).toBe(
+      false,
+    );
 
     const sub = normalizeSingleEmailFormDraft({
       kind: "singleEmailForm",

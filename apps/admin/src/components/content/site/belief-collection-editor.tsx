@@ -132,26 +132,33 @@ export function BeliefCollectionEditor({
   const tContent = useTranslations("content");
   const tSite = useTranslations("contentSite");
 
-  const [versesById, setVersesById] = React.useState<
-    Readonly<Record<string, BibleVersePickerItem>>
-  >(initialVersesById);
+  const [versesById, setVersesById] =
+    React.useState<Readonly<Record<string, BibleVersePickerItem>>>(
+      initialVersesById,
+    );
 
   const itemKeysRef = React.useRef<WeakMap<BeliefItemFields, string>>(
     new WeakMap(),
   );
   const keySeqRef = React.useRef(0);
 
-  const getStableItemKey = React.useCallback((item: BeliefItemFields): string => {
-    const existing = itemKeysRef.current.get(item);
-    if (existing) return existing;
-    keySeqRef.current += 1;
-    const assigned = `belief-item-${keySeqRef.current}`;
-    itemKeysRef.current.set(item, assigned);
-    return assigned;
-  }, []);
+  const getStableItemKey = React.useCallback(
+    (item: BeliefItemFields): string => {
+      const existing = itemKeysRef.current.get(item);
+      if (existing) return existing;
+      keySeqRef.current += 1;
+      const assigned = `belief-item-${keySeqRef.current}`;
+      itemKeysRef.current.set(item, assigned);
+      return assigned;
+    },
+    [],
+  );
 
   const preserveItemKey = React.useCallback(
-    (oldItem: BeliefItemFields, nextItem: BeliefItemFields): BeliefItemFields => {
+    (
+      oldItem: BeliefItemFields,
+      nextItem: BeliefItemFields,
+    ): BeliefItemFields => {
       const key = getStableItemKey(oldItem);
       itemKeysRef.current.set(nextItem, key);
       return nextItem;
@@ -203,7 +210,13 @@ export function BeliefCollectionEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countBeliefCollectionMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const titleEs = values.title?.["es-AR"] ?? "";
         const titleVal = values.title?.[activeLocale] ?? "";
         const descEsDoc = values.description?.["es-AR"];

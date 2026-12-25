@@ -3,14 +3,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const generatePasswordResetLink = vi.fn();
 const sendPasswordResetEmail = vi.fn();
 const tryAcquireResetThrottle = vi.fn();
-const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+const consoleErrorSpy = vi
+  .spyOn(console, "error")
+  .mockImplementation(() => undefined);
 
 vi.mock("@src/lib/firebase/admin", () => ({
   getAdminAuth: () => ({ generatePasswordResetLink }),
 }));
 
 vi.mock("@src/service/auth-email", () => ({ sendPasswordResetEmail }));
-vi.mock("@src/service/reset-throttle.service", () => ({ tryAcquireResetThrottle }));
+vi.mock("@src/service/reset-throttle.service", () => ({
+  tryAcquireResetThrottle,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();

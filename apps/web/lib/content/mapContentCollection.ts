@@ -1,7 +1,4 @@
-import type {
-  ContentCollectionView,
-  RawContentCollectionView,
-} from "./types";
+import type { ContentCollectionView, RawContentCollectionView } from "./types";
 
 /**
  * Pure mapper that partitions a `ContentCollection` into creed, mission, and value items.

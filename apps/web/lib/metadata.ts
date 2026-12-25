@@ -4,11 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { buildLocaleAlternates } from "@src/i18n/config";
 import { shouldUseDraftMode } from "./content/draft-mode";
 import { getSeo } from "./content/getSeo";
-import type {
-  BlogPostView,
-  EventBannerView,
-  SeoView,
-} from "./content/types";
+import type { BlogPostView, EventBannerView, SeoView } from "./content/types";
 
 interface BuildPageMetadataOptions {
   readonly machineName: string;
@@ -208,7 +204,8 @@ const DAY_OF_WEEK_MAP = {
 const TIME_12H_RE =
   /(?:^|[^\d:])(\d{1,2})(?::(\d{2})(?::(\d{2}))?)?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i;
 const TIME_24H_COLON_RE = /(?:^|[^\d:])(\d{1,2}):(\d{2})(?::(\d{2}))?(?![\d:])/;
-const TIME_24H_COMPACT_RE = /(?:^|[^\d:])(\d{1,2})\s*(?:hs?\.?|hrs?\.?)(?![a-z])/i;
+const TIME_24H_COMPACT_RE =
+  /(?:^|[^\d:])(\d{1,2})\s*(?:hs?\.?|hrs?\.?)(?![a-z])/i;
 const TIME_RANGE_SEP_RE = /\s*[-–—]\s*|\s+(?:a|to|hasta)\s+(?=\d)/i;
 const BARE_HOUR_RE = /^(?:(?:de|from|a\s+las)\s+)?(\d{1,2})$/i;
 const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/;
@@ -230,7 +227,11 @@ function formatArIsoDateTime(
   return `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}T${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}${AR_OFFSET}`;
 }
 
-function isValidCalendarDate(year: number, month: number, day: number): boolean {
+function isValidCalendarDate(
+  year: number,
+  month: number,
+  day: number,
+): boolean {
   if (month < 1 || month > 12 || day < 1 || day > 31) {
     return false;
   }

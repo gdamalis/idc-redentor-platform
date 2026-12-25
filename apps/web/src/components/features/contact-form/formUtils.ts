@@ -5,6 +5,6 @@ import { Field } from "./formFields";
  */
 export function getRequiredFields(formFields: Field[]): string[] {
   return formFields
-    .filter(field => field.required)
-    .map(field => field.inputId);
-} 
+    .filter((field) => field.required)
+    .map((field) => field.inputId);
+}

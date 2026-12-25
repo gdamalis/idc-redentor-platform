@@ -54,28 +54,31 @@ export function renderTemplate(
       ? MULTILINE_PLACEHOLDERS[templateName]
       : undefined;
 
-    return templateContent.replace(PLACEHOLDER_PATTERN, (match, key: string) => {
-      if (!Object.hasOwn(resolvedVariables, key)) {
-        return match;
-      }
-
-      const value = resolvedVariables[key] ?? "";
-
-      if (rawKeys?.has(key)) {
-        if (templateName === "broadcast" && key === "footer") {
-          return value.replace(CURRENT_YEAR_PATTERN, () =>
-            escapeHtml(currentYear),
-          );
+    return templateContent.replace(
+      PLACEHOLDER_PATTERN,
+      (match, key: string) => {
+        if (!Object.hasOwn(resolvedVariables, key)) {
+          return match;
         }
-        return value;
-      }
 
-      if (multilineKeys?.has(key)) {
-        return escapeHtml(value).replace(/\r?\n/g, "<br>");
-      }
+        const value = resolvedVariables[key] ?? "";
 
-      return escapeHtml(value);
-    });
+        if (rawKeys?.has(key)) {
+          if (templateName === "broadcast" && key === "footer") {
+            return value.replace(CURRENT_YEAR_PATTERN, () =>
+              escapeHtml(currentYear),
+            );
+          }
+          return value;
+        }
+
+        if (multilineKeys?.has(key)) {
+          return escapeHtml(value).replace(/\r?\n/g, "<br>");
+        }
+
+        return escapeHtml(value);
+      },
+    );
   } catch (error) {
     console.error(`Error rendering template ${templateName}:`, error);
     throw new Error(`Failed to render email template: ${templateName}`);

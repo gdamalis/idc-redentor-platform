@@ -235,11 +235,16 @@ describe("buildFeaturedCardHtml", () => {
   });
 
   it("renders the logo image when a data URI is given", () => {
-    expect(buildFeaturedCardHtml(base, "es-AR")).toContain('src="data:image/png;base64,LOGO"');
+    expect(buildFeaturedCardHtml(base, "es-AR")).toContain(
+      'src="data:image/png;base64,LOGO"',
+    );
   });
 
   it("falls back to the wordmark when no logo is given", () => {
-    const html = buildFeaturedCardHtml({ ...base, logoDataUri: undefined }, "es-AR");
+    const html = buildFeaturedCardHtml(
+      { ...base, logoDataUri: undefined },
+      "es-AR",
+    );
     expect(html).toContain("logo-fallback");
     expect(html).toContain("Iglesia de Cristo Redentor");
   });

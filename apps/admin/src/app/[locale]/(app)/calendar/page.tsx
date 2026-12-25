@@ -22,5 +22,9 @@ export default async function CalendarPage({
   const tNav = await getTranslations("nav");
   const tPages = await getTranslations("pages");
 
-  return <PlaceholderPage heading={`${tNav("calendar")} — ${tPages("comingSoon")}`} />;
+  return (
+    <PlaceholderPage
+      heading={`${tNav("calendar")} — ${tPages("comingSoon")}`}
+    />
+  );
 }

@@ -32,7 +32,8 @@ function cloneDoc<T>(val: T): T {
     return new ObjectId(val.toHexString()) as unknown as T;
   }
   if (val instanceof Date) return new Date(val.getTime()) as unknown as T;
-  if (Array.isArray(val)) return val.map((item) => cloneDoc(item)) as unknown as T;
+  if (Array.isArray(val))
+    return val.map((item) => cloneDoc(item)) as unknown as T;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
     out[k] = cloneDoc(v);
@@ -262,7 +263,11 @@ describe("ICR-198 service-level guard integration tests", () => {
 
   it("refuses mutating contactForm field id, type, required, count, or order (AC3)", async () => {
     const env = createFakeEnv();
-    const admin = makeCaller(["content:read", "content:write", "content:publish"]);
+    const admin = makeCaller([
+      "content:read",
+      "content:write",
+      "content:publish",
+    ]);
     const docId = new ObjectId();
     const initial: ContactFormFields = {
       kind: "contactForm",
@@ -363,7 +368,11 @@ describe("ICR-198 service-level guard integration tests", () => {
 
   it("refuses headings/lists in inline rich text and out-of-list page targets / social platforms (AC4, AC7)", async () => {
     const env = createFakeEnv();
-    const admin = makeCaller(["content:read", "content:write", "content:publish"]);
+    const admin = makeCaller([
+      "content:read",
+      "content:write",
+      "content:publish",
+    ]);
     const secId = new ObjectId();
     const secInitial: SectionFields = {
       machineName: "our-mission",

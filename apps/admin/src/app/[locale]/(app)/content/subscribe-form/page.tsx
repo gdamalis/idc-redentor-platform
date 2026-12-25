@@ -24,7 +24,9 @@ export default async function SubscribeFormGlobalPage({
 
   return (
     <SingleEmailFormEditor
-      initialDoc={data.initialDoc as SerializedContentDoc<SingleEmailFormFields>}
+      initialDoc={
+        data.initialDoc as SerializedContentDoc<SingleEmailFormFields>
+      }
       initialStatus={data.initialStatus}
       initialValues={data.initialValues}
       backHref={data.backHref}

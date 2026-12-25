@@ -30,7 +30,9 @@ describe("SegmentedToggle", () => {
     expect(month.className).toContain("pointer-coarse:min-h-11");
     expect(month.className).toContain("pointer-coarse:min-w-11");
     expect(month.className).toContain("data-[state=on]:bg-primary");
-    expect(month.className).toContain("data-[state=on]:text-primary-foreground");
+    expect(month.className).toContain(
+      "data-[state=on]:text-primary-foreground",
+    );
 
     expect(list).toHaveAttribute("aria-checked", "false");
     expect(list.className).toContain("h-8");

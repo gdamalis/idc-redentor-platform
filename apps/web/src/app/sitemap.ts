@@ -31,10 +31,7 @@ function buildAlternates(path: string) {
   const suffix = path ? `/${path}` : "";
   return {
     languages: Object.fromEntries(
-      i18n.locales.map((locale) => [
-        locale,
-        `${baseUrl}/${locale}${suffix}`,
-      ]),
+      i18n.locales.map((locale) => [locale, `${baseUrl}/${locale}${suffix}`]),
     ),
   };
 }

@@ -14,7 +14,7 @@ describe("renderTemplate — HTML escaping & injection hardening", () => {
       title: "<b>Title</b>",
       name: '<script>alert("xss")</script>',
       email: "user'&\"<tag>@example.org",
-      subject: '<img src=x onerror=alert(1)>',
+      subject: "<img src=x onerror=alert(1)>",
       message: '<script>alert(1)</script> & <img src=x onerror="evil()">',
     });
 
@@ -22,15 +22,15 @@ describe("renderTemplate — HTML escaping & injection hardening", () => {
     expect(html).not.toContain("<img src=x");
     expect(html).not.toContain("<b>Title</b>");
     expect(html).toContain("&lt;b&gt;Title&lt;/b&gt;");
-    expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
+    expect(html).toContain(
+      "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
+    );
     expect(html).toContain("user&#39;&amp;&quot;&lt;tag&gt;@example.org");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(html).toContain(
       "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;img src=x onerror=&quot;evil()&quot;&gt;",
     );
-    expect(html).toContain(
-      "https://example.org/?a=1&amp;b=&quot;2&quot;",
-    );
+    expect(html).toContain("https://example.org/?a=1&amp;b=&quot;2&quot;");
   });
 
   it("preserves \\n and \\r\\n line breaks as <br> in contact-form message after escaping", () => {
@@ -99,13 +99,13 @@ describe("renderTemplate — HTML escaping & injection hardening", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect(() => renderTemplate("nonexistent", {})).toThrow(
-      'Failed to render email template: nonexistent',
+      "Failed to render email template: nonexistent",
     );
     expect(() => renderTemplate("toString", {})).toThrow(
-      'Failed to render email template: toString',
+      "Failed to render email template: toString",
     );
     expect(() => renderTemplate("constructor", {})).toThrow(
-      'Failed to render email template: constructor',
+      "Failed to render email template: constructor",
     );
   });
 
@@ -139,7 +139,9 @@ describe("renderTemplate — HTML escaping & injection hardening", () => {
       imageBlock: '<img src="https://img.example.org/a.jpg" alt="" />',
     });
 
-    expect(html).toContain('<img src="https://img.example.org/a.jpg" alt="" />');
+    expect(html).toContain(
+      '<img src="https://img.example.org/a.jpg" alt="" />',
+    );
     expect(html).toContain(
       "Título &lt;script&gt;x&lt;/script&gt; &amp; &quot;quote&quot;",
     );

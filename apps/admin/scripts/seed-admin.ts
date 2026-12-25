@@ -159,6 +159,8 @@ async function main(): Promise<never> {
 // `.catch` below exists only to report an error that reaches neither guard
 // (e.g. a `readline` failure) instead of dying as an unhandled rejection.
 main().catch((error: unknown) => {
-  narrate(error instanceof Error ? (error.stack ?? error.message) : String(error));
+  narrate(
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
   process.exit(1);
 });

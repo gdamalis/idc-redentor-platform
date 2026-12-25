@@ -165,7 +165,9 @@ describe("useEntryForm", () => {
     );
 
     act(() => {
-      first.result.current.setField("title", { "es-AR": "Borrador local sobre rev 1" });
+      first.result.current.setField("title", {
+        "es-AR": "Borrador local sobre rev 1",
+      });
     });
     act(() => {
       first.result.current.flushRecovery();

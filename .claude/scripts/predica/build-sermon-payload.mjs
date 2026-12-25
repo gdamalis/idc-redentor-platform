@@ -169,7 +169,13 @@ export function buildBibleVerseNaturalKey(ref) {
     ref?.toVerse !== null &&
     String(ref.toVerse).trim() !== "";
   const toVerse = hasTo ? parsePositiveInt(ref.toVerse) : fromVerse;
-  if (!book || !version || chapter === null || fromVerse === null || toVerse === null) {
+  if (
+    !book ||
+    !version ||
+    chapter === null ||
+    fromVerse === null ||
+    toVerse === null
+  ) {
     throw new RangeError("Invalid scripture reference for natural key");
   }
   return `${book}|${chapter}|${fromVerse}|${toVerse}|${version}`;
@@ -182,7 +188,13 @@ function validateLocaleBlock(ld, loc, errs) {
     errs.push(`locales.${loc}: required object`);
     return;
   }
-  for (const f of ["title", "thesis", "excerpt", "seoTitle", "seoDescription"]) {
+  for (const f of [
+    "title",
+    "thesis",
+    "excerpt",
+    "seoTitle",
+    "seoDescription",
+  ]) {
     if (typeof ld[f] !== "string" || !ld[f].trim()) {
       errs.push(`locales.${loc}.${f}: required non-empty string`);
     }
@@ -213,8 +225,14 @@ export function validateSermonJson(raw) {
   }
   const s = raw;
 
-  if (typeof s.slug !== "string" || s.slug.length > 120 || !SLUG_RE.test(s.slug)) {
-    errs.push("slug: required kebab-case string matching ^[a-z0-9]+(?:-[a-z0-9]+)*$");
+  if (
+    typeof s.slug !== "string" ||
+    s.slug.length > 120 ||
+    !SLUG_RE.test(s.slug)
+  ) {
+    errs.push(
+      "slug: required kebab-case string matching ^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    );
   }
   if (typeof s.sermonDate !== "string" || !ISO_DATE_RE.test(s.sermonDate)) {
     errs.push("sermonDate: required YYYY-MM-DD string");
@@ -231,11 +249,20 @@ export function validateSermonJson(raw) {
       errs.push("additionalPreachers: must be an array when present");
     } else {
       s.additionalPreachers.forEach((p, i) => {
-        if (!p || typeof p !== "object" || typeof p.name !== "string" || !p.name.trim()) {
-          errs.push(`additionalPreachers[${i}].name: required non-empty string`);
+        if (
+          !p ||
+          typeof p !== "object" ||
+          typeof p.name !== "string" ||
+          !p.name.trim()
+        ) {
+          errs.push(
+            `additionalPreachers[${i}].name: required non-empty string`,
+          );
         }
         if (p && p.email != null && typeof p.email !== "string") {
-          errs.push(`additionalPreachers[${i}].email: must be a string when present`);
+          errs.push(
+            `additionalPreachers[${i}].email: must be a string when present`,
+          );
         }
       });
     }
@@ -252,7 +279,9 @@ export function validateSermonJson(raw) {
       typeof s.interpreter.name !== "string" ||
       !s.interpreter.name.trim()
     ) {
-      errs.push("interpreter: must be an object with a non-empty name when present");
+      errs.push(
+        "interpreter: must be an object with a non-empty name when present",
+      );
     }
     if (
       s.interpreter.email != null &&
@@ -265,7 +294,9 @@ export function validateSermonJson(raw) {
     s.interpreted === true &&
     (s.interpreter == null || !s.interpreter?.name?.trim?.())
   ) {
-    errs.push("interpreter.name: required non-empty string when interpreted is true");
+    errs.push(
+      "interpreter.name: required non-empty string when interpreted is true",
+    );
   }
   if (s.interpreter?.name?.trim?.() && s.interpreted !== true) {
     errs.push(
@@ -279,7 +310,9 @@ export function validateSermonJson(raw) {
       !Number.isFinite(s.durationSeconds) ||
       s.durationSeconds < 0)
   ) {
-    errs.push("durationSeconds: must be a non-negative finite number when present");
+    errs.push(
+      "durationSeconds: must be a non-negative finite number when present",
+    );
   }
 
   if (s.scriptureReferences != null) {
@@ -290,17 +323,25 @@ export function validateSermonJson(raw) {
         const chapter = parsePositiveInt(r?.chapter);
         const fromVerse = parsePositiveInt(r?.fromVerse);
         if (chapter === null) {
-          errs.push(`scriptureReferences[${i}].chapter: required positive integer`);
+          errs.push(
+            `scriptureReferences[${i}].chapter: required positive integer`,
+          );
         }
         if (fromVerse === null) {
-          errs.push(`scriptureReferences[${i}].fromVerse: required positive integer`);
+          errs.push(
+            `scriptureReferences[${i}].fromVerse: required positive integer`,
+          );
         }
         if (r?.toVerse != null && String(r.toVerse).trim() !== "") {
           const toVerse = parsePositiveInt(r.toVerse);
           if (toVerse === null) {
-            errs.push(`scriptureReferences[${i}].toVerse: must be a positive integer`);
+            errs.push(
+              `scriptureReferences[${i}].toVerse: must be a positive integer`,
+            );
           } else if (fromVerse !== null && toVerse < fromVerse) {
-            errs.push(`scriptureReferences[${i}].toVerse: must be >= fromVerse`);
+            errs.push(
+              `scriptureReferences[${i}].toVerse: must be >= fromVerse`,
+            );
           }
         }
         const es = r?.["es-AR"];
@@ -309,18 +350,24 @@ export function validateSermonJson(raw) {
         } else {
           for (const f of ["book", "verseContent", "bibleVersion"]) {
             if (typeof es[f] !== "string" || !es[f].trim()) {
-              errs.push(`scriptureReferences[${i}].es-AR.${f}: required non-empty string`);
+              errs.push(
+                `scriptureReferences[${i}].es-AR.${f}: required non-empty string`,
+              );
             }
           }
         }
         const en = r?.["en-US"];
         if (en != null) {
           if (typeof en !== "object") {
-            errs.push(`scriptureReferences[${i}].en-US: must be an object when present`);
+            errs.push(
+              `scriptureReferences[${i}].en-US: must be an object when present`,
+            );
           } else {
             for (const f of ["book", "verseContent", "bibleVersion"]) {
               if (en[f] != null && typeof en[f] !== "string") {
-                errs.push(`scriptureReferences[${i}].en-US.${f}: must be a string`);
+                errs.push(
+                  `scriptureReferences[${i}].en-US.${f}: must be a string`,
+                );
               }
             }
           }
@@ -416,7 +463,9 @@ export function buildPredicaIngestPayload(sermon, links = {}, options = {}) {
 
   const preacher = {
     name: sermon.preacher.trim(),
-    ...(sermon.preacherEmail?.trim() ? { email: sermon.preacherEmail.trim() } : {}),
+    ...(sermon.preacherEmail?.trim()
+      ? { email: sermon.preacherEmail.trim() }
+      : {}),
   };
 
   const additionalPreachers = Array.isArray(sermon.additionalPreachers)
@@ -553,7 +602,10 @@ async function main() {
       rawRev !== undefined &&
       (!Number.isInteger(expectedRevision) || expectedRevision < 1)
     ) {
-      die(2, `error: --expected-revision must be a positive integer, got '${rawRev}'`);
+      die(
+        2,
+        `error: --expected-revision must be a positive integer, got '${rawRev}'`,
+      );
     }
     const slugOverride = getFlagValue(args, "--slug");
     if (slugOverride !== undefined && !SLUG_RE.test(slugOverride)) {
@@ -588,7 +640,9 @@ async function main() {
   for (const loc of PREDICA_LOCALES) {
     const ld = sermon.locales[loc];
     if (!ld) {
-      lines.push(`  [${loc}] (absent — Spanish fallback will be used until translated)`);
+      lines.push(
+        `  [${loc}] (absent — Spanish fallback will be used until translated)`,
+      );
       continue;
     }
     lines.push(
@@ -600,7 +654,8 @@ async function main() {
 
 const invokedDirectly =
   process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  path.resolve(process.argv[1]) ===
+    path.resolve(fileURLToPath(import.meta.url));
 if (invokedDirectly) {
   main().catch((e) => die(2, `error: ${e?.stack ?? e}`));
 }

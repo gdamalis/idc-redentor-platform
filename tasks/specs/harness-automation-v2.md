@@ -12,15 +12,15 @@ current harness (`/pm`, `/work`, `/qa`, `/verify`, the 8-agent roster, `config.j
 
 ## 0. Decisions locked (this session)
 
-| Decision            | Choice                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
+| Decision            | Choice                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Post-PR review loop | **`ScheduleWakeup` (dynamic-paced)** — keeps session+worktree context for stateful fixes & idempotent replies; delay tuned to CI+Codex time. `CronCreate` deferred (headless-only variant). |
-| Merge trigger       | **Dedicated `/merge ICR-N`** command (the real owner); `/work` hands off to it on "merge"         |
-| Staging domain      | **`staging.idcredentor.com`** → host allowlist `^staging\.idcredentor\.com$`                       |
-| Design gates        | **Skip trivial, gate on material decisions**; the six sensitive areas **always** gate            |
-| Staging Mongo       | Real **`website-staging`** DB exists (created by Gabriel). QA may read/write it; prod `website` stays hard-denied. |
-| `/merge` CI gate    | **Refuse to merge on red CI** (`requireCiGreen: true`).                                            |
-| Docs                | Full **`docs/agent-harness.md`** rewrite at the end (v1 snapshot → v2).                            |
+| Merge trigger       | **Dedicated `/merge ICR-N`** command (the real owner); `/work` hands off to it on "merge"                                                                                                   |
+| Staging domain      | **`staging.idcredentor.com`** → host allowlist `^staging\.idcredentor\.com$`                                                                                                                |
+| Design gates        | **Skip trivial, gate on material decisions**; the six sensitive areas **always** gate                                                                                                       |
+| Staging Mongo       | Real **`website-staging`** DB exists (created by Gabriel). QA may read/write it; prod `website` stays hard-denied.                                                                          |
+| `/merge` CI gate    | **Refuse to merge on red CI** (`requireCiGreen: true`).                                                                                                                                     |
+| Docs                | Full **`docs/agent-harness.md`** rewrite at the end (v1 snapshot → v2).                                                                                                                     |
 
 ### Live-board facts (verified 2026-06-23)
 
@@ -117,6 +117,7 @@ Backlog → To Do → In Progress → In Review → In Testing → Done
   ]
 }
 ```
+
 > **Drift sweep (Phase 0):** the `Dsicovery`→`Backlog` rename and `IDC Redentor website`→`IDCR Website`
 > rename touch `config.json` **and** prose in `work.md`, `pm.md`, `product-manager.md`, `explorer.md`,
 > `pr-author.md`, `docs/agent-harness.md`. Grep `Dsicovery` and `IDC Redentor website` and fix all hits.
@@ -154,6 +155,7 @@ Backlog → To Do → In Progress → In Review → In Testing → Done
   }
 }
 ```
+
 > ⚠️ Update `qaLoop._note` — it currently says "there is NO separate staging env." That line is now false.
 
 ### 3.4 `reviewLoop` (REQ3/4/5/6) — the detached post-PR loop
@@ -173,6 +175,7 @@ Backlog → To Do → In Progress → In Review → In Testing → Done
   "notify": "push"                           // PushNotification to the user on readiness
 }
 ```
+
 > **Pacing rationale:** the Codex review bot posts a few minutes after PR-ready, and each fix we push
 > kicks a new CI run. So: first tick ~4 min (catch the bot + first CI), idle re-checks ~270s (cache-warm),
 > but after we push a fix wait ~7 min for the new CI to complete before re-evaluating. The loop ends on
@@ -225,24 +228,24 @@ already exists. Key properties:
 
 ## 5. Agent refactors
 
-| File                     | Change                                                                                                                                                                  |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `qa-acceptance.md`       | Become **tester-only**; select env block by **name** (`preview`\|`staging`) with per-env allowlist; keep production hard-deny + staging `no-POST`. Emit raw evidence (may include a draft per-AC observation) — authoritative verdict comes from `acceptance-judge`. |
-| `qa-runner.md`           | Add a **TYPE taxonomy** decoupled from depth: `UI → MCP browser walk + screenshots (always)`, `API → API tests`, `chore → vitest/local only`. Depth becomes the **effort dial**, not an on/off switch (no more `light = skip`). Env-aware like qa-acceptance. |
-| `explorer.md`            | Emit machine-readable **`needsDesignGate`** boolean (true if sensitive areas non-empty OR suggestedQaDepth > light OR touches data-model/API/CSP/i18n/email). Keeps sensitive-areas + suggestedQaDepth. |
-| `implementer.md`         | New input: **PR review-comment threads**. When present, invoke **`superpowers:receiving-code-review`**, fix on the feature branch (never `--no-verify`), and **reply per-thread** (`mcp__github__add_reply_to_pull_request_comment`). |
-| `pr-author.md`           | Unchanged ownership (still only `→ In Review`, **never merges**). The `In Review → In Testing` move and merge live in `/merge`, preserving pr-author's single responsibility + secret-scrub discipline. |
+| File               | Change                                                                                                                                                                                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `qa-acceptance.md` | Become **tester-only**; select env block by **name** (`preview`\|`staging`) with per-env allowlist; keep production hard-deny + staging `no-POST`. Emit raw evidence (may include a draft per-AC observation) — authoritative verdict comes from `acceptance-judge`. |
+| `qa-runner.md`     | Add a **TYPE taxonomy** decoupled from depth: `UI → MCP browser walk + screenshots (always)`, `API → API tests`, `chore → vitest/local only`. Depth becomes the **effort dial**, not an on/off switch (no more `light = skip`). Env-aware like qa-acceptance.        |
+| `explorer.md`      | Emit machine-readable **`needsDesignGate`** boolean (true if sensitive areas non-empty OR suggestedQaDepth > light OR touches data-model/API/CSP/i18n/email). Keeps sensitive-areas + suggestedQaDepth.                                                              |
+| `implementer.md`   | New input: **PR review-comment threads**. When present, invoke **`superpowers:receiving-code-review`**, fix on the feature branch (never `--no-verify`), and **reply per-thread** (`mcp__github__add_reply_to_pull_request_comment`).                                |
+| `pr-author.md`     | Unchanged ownership (still only `→ In Review`, **never merges**). The `In Review → In Testing` move and merge live in `/merge`, preserving pr-author's single responsibility + secret-scrub discipline.                                                              |
 
 ---
 
 ## 6. Command changes
 
-| File                          | Change                                                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `work.md`                     | (a) **Entry gate** after card resolve / before move #1: read `Refinement` checklist; open `needs-refinement` → STOP + carrail (refine via `product-manager` refine mode / pick another). (b) **Conditional** brainstorm+spec keyed off `explorer.needsDesignGate`. (c) **Pre-merge QA always-on**, type-aware, tester → judge, **dual-post to PR + Trello**. (d) After mark_ready, **schedule the detached review loop**. (e) On in-session "merge", hand off to `/merge`. |
-| `qa.md`                       | **Default env = staging** (`config.qaLoop.env.staging`); `--preview` flag re-targets the PR preview (existing path). Both run tester → `acceptance-judge` → post to card. |
-| `merge.md` **(new)**          | User-gated: `gh pr merge --squash --delete-branch` (refuse if `requireCiGreen` and CI not green) → remove worktree+branch → move In Review → In Testing → dispatch **staging QA** (tester → judge → post). **Never** `→ Done`. |
-| `verify.md`                   | Unchanged (correctly local-only).                                                                                                                  |
+| File                 | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `work.md`            | (a) **Entry gate** after card resolve / before move #1: read `Refinement` checklist; open `needs-refinement` → STOP + carrail (refine via `product-manager` refine mode / pick another). (b) **Conditional** brainstorm+spec keyed off `explorer.needsDesignGate`. (c) **Pre-merge QA always-on**, type-aware, tester → judge, **dual-post to PR + Trello**. (d) After mark_ready, **schedule the detached review loop**. (e) On in-session "merge", hand off to `/merge`. |
+| `qa.md`              | **Default env = staging** (`config.qaLoop.env.staging`); `--preview` flag re-targets the PR preview (existing path). Both run tester → `acceptance-judge` → post to card.                                                                                                                                                                                                                                                                                                  |
+| `merge.md` **(new)** | User-gated: `gh pr merge --squash --delete-branch` (refuse if `requireCiGreen` and CI not green) → remove worktree+branch → move In Review → In Testing → dispatch **staging QA** (tester → judge → post). **Never** `→ Done`.                                                                                                                                                                                                                                             |
+| `verify.md`          | Unchanged (correctly local-only).                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ---
 
@@ -277,6 +280,7 @@ already exists. Key properties:
 ## 9. Phased rollout (dependency-ordered, each phase shippable)
 
 ### Phase 0 — Foundation (config + board) — _no behavior change_
+
 - Create "In Testing" list; update `tracker.lists/workflow/automatedTransitions`.
 - Add `qaLoop.env.staging`, `reviewLoop`, `merge`, needs-refinement matchers, `reviewAgents.acceptance`.
 - Update `qaLoop._note`; add `qa-env.json → staging.baseUrl` to the contract docs.
@@ -284,6 +288,7 @@ already exists. Key properties:
 - **Commit:** `chore(harness): add In Testing list + staging env + reviewLoop/merge config`
 
 ### Phase 1 — Env-aware QA + tester/judge split — _prereq for staging & always-on QA_
+
 - Refactor `qa-acceptance.md` + `qa-runner.md` to env-by-name (preview|staging), per-env allowlist,
   prod hard-deny in both, staging `no-POST` + data-safety.
 - Create `acceptance-judge.md` (fresh, no-exec, evidence + ACs → verdict).
@@ -291,12 +296,14 @@ already exists. Key properties:
 - **Commit:** `feat(harness): env-aware QA testers + acceptance-judge agent`
 
 ### Phase 2 — `/work` entry gate + conditional design gates — _independent; parallel after P0_
+
 - Add needs-refinement read-gate + carrail to `work.md`.
 - `explorer.md` emits `needsDesignGate`; `work.md` makes brainstorm+spec conditional on it.
 - **Verify:** trivial ticket auto-pilots; sensitive ticket gates.
 - **Commit:** `feat(harness): /work needs-refinement gate + conditional brainstorm/spec`
 
 ### Phase 3 — Pre-merge QA always-on, type-aware, dual-post — _depends P1_
+
 - `work.md` step 13 unconditional for testable tickets; TYPE→mode; depth=effort.
 - `qa-runner.md` chore→unit + API→API paths; tester → acceptance-judge.
 - Parameterize `post-trello-result.mjs`; add PR posting.
@@ -304,6 +311,7 @@ already exists. Key properties:
 - **Commit:** `feat(harness): always-on type-aware pre-merge QA with PR+Trello evidence`
 
 ### Phase 4 — Post-PR autonomous loop (detached) — _depends P3 for QA signal_
+
 - `work.md` after mark_ready: `ScheduleWakeup` re-check at `reviewLoop.pollSeconds`; each tick pulls
   review threads + `gh pr checks`; comments → implementer + `receiving-code-review` + per-thread
   reply; CI red → implementer feedback; readiness (QA∧CI∧comments) → `PushNotification`.
@@ -313,6 +321,7 @@ already exists. Key properties:
 - **Commit:** `feat(harness): detached post-PR review+CI loop with readiness notify`
 
 ### Phase 5 — `/merge` + post-merge staging QA + `/qa` retarget — _depends P0,P1_
+
 - New `merge.md`; `/work` in-session hand-off.
 - `qa.md` default staging + `--preview` flag.
 - **Verify:** `/merge` squash-merges, cleans up, moves → In Testing, runs staging QA, posts results;
@@ -324,6 +333,7 @@ already exists. Key properties:
 ## 10. Open questions / deferred
 
 **Resolved (2026-06-23):**
+
 1. ✅ **Staging DB** — a real **`website-staging`** Mongo DB exists (Vercel vars wired). Staging QA
    reads/writes it; prod `website` stays hard-denied. `dbNameAllow` includes `staging`.
 2. ✅ **`/merge` CI precondition** — `requireCiGreen=true` (refuse merge on red CI).
@@ -332,9 +342,13 @@ already exists. Key properties:
 4. ✅ **Docs** — full `docs/agent-harness.md` rewrite at the end (Phase 6).
 
 **Still deferred:**
+
 - **End-to-end form POST on staging** — testing `/api/subscribe` + `/api/contact` for real would hit
   LIVE Mailchimp/SendGrid unless staging has sandbox creds or a test recipient. Until then, staging
   QA tests forms up to the network boundary only (`no-POST`). Revisit when sandbox creds exist.
 - **Loop driver fallback** — if the user routinely closes the session mid-loop, add a `CronCreate`
   headless variant that re-derives state from the PR/Trello each tick (Phase 4 follow-up).
+
+```
+
 ```

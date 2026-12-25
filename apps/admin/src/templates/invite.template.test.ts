@@ -10,21 +10,30 @@ import enUS from "../../messages/en-US.json";
 // (the single source of truth), keeping this test honest about the actual
 // localized copy while not depending on Next's RSC bundler.
 vi.mock("next-intl/server", () => ({
-  getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) => {
-    const messages = (locale === "es-AR" ? esAR : enUS) as Record<string, unknown>;
+  getTranslations: async ({
+    locale,
+    namespace,
+  }: {
+    locale: string;
+    namespace: string;
+  }) => {
+    const messages = (locale === "es-AR" ? esAR : enUS) as Record<
+      string,
+      unknown
+    >;
     const namespaceMessages = namespace
       .split(".")
-      .reduce<Record<string, unknown>>(
-        (acc, key) => acc[key] as Record<string, unknown>,
-        messages,
-      );
+      .reduce<
+        Record<string, unknown>
+      >((acc, key) => acc[key] as Record<string, unknown>, messages);
     return (key: string) => namespaceMessages[key] as string;
   },
 }));
 
 const { buildInviteEmail } = await import("./invite.template");
 
-const INVITE_URL = "https://admin.idcredentor.org/es-AR/login?inviteToken=abc123";
+const INVITE_URL =
+  "https://admin.idcredentor.org/es-AR/login?inviteToken=abc123";
 
 describe("buildInviteEmail", () => {
   it("renders the es-AR subject/heading/html/text with the invite URL", async () => {

@@ -22,7 +22,14 @@ vi.mock("@src/app/[locale]/(app)/content/actions", () => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -48,7 +55,10 @@ describe("ContentShellEditor patch-safety invariant (PM Catch #4)", () => {
       ok: true,
       doc: {
         _id: "t1",
-        draft: { ...initialValues, name: { "es-AR": "Privacidad actualizada" } },
+        draft: {
+          ...initialValues,
+          name: { "es-AR": "Privacidad actualizada" },
+        },
         revision: 2,
         createdAt: "2026-11-20T00:00:00.000Z",
         updatedAt: "2026-11-21T00:00:00.000Z",

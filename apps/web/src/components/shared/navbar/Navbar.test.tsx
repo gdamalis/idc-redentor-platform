@@ -178,23 +178,28 @@ describe("Navbar", () => {
   it.each([
     ["es-AR", esAR, "Cambiar a modo claro"],
     ["en-US", enUS, "Switch to light mode"],
-  ] as const)("names both toggles after the light theme in %s while dark", (locale, messages, label) => {
-    mockResolvedTheme = "dark";
-    render(
-      <NextIntlClientProvider
-        locale={locale}
-        messages={messages as unknown as Record<string, unknown>}
-        timeZone="UTC"
-      >
-        <Navbar menuItems={MENU_ITEMS} variant="solid" />
-      </NextIntlClientProvider>,
-    );
+  ] as const)(
+    "names both toggles after the light theme in %s while dark",
+    (locale, messages, label) => {
+      mockResolvedTheme = "dark";
+      render(
+        <NextIntlClientProvider
+          locale={locale}
+          messages={messages as unknown as Record<string, unknown>}
+          timeZone="UTC"
+        >
+          <Navbar menuItems={MENU_ITEMS} variant="solid" />
+        </NextIntlClientProvider>,
+      );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: locale === "es-AR" ? "Abrir o cerrar menú" : "Toggle menu" }),
-    );
-    expect(screen.getAllByRole("button", { name: label })).toHaveLength(2);
-  });
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: locale === "es-AR" ? "Abrir o cerrar menú" : "Toggle menu",
+        }),
+      );
+      expect(screen.getAllByRole("button", { name: label })).toHaveLength(2);
+    },
+  );
 
   it("renders only LOGO.light in unscrolled overlay mode", () => {
     render(
@@ -241,7 +246,11 @@ describe("Navbar", () => {
 
   it("offsets below the preview banner via its published height, not a constant", () => {
     const { container, rerender } = render(
-      <NextIntlClientProvider locale="en-US" messages={enUS as unknown as Record<string, unknown>} timeZone="UTC">
+      <NextIntlClientProvider
+        locale="en-US"
+        messages={enUS as unknown as Record<string, unknown>}
+        timeZone="UTC"
+      >
         <Navbar menuItems={MENU_ITEMS} hasPreviewBanner />
       </NextIntlClientProvider>,
     );
@@ -250,7 +259,11 @@ describe("Navbar", () => {
     expect(nav.className).not.toContain("top-10");
 
     rerender(
-      <NextIntlClientProvider locale="en-US" messages={enUS as unknown as Record<string, unknown>} timeZone="UTC">
+      <NextIntlClientProvider
+        locale="en-US"
+        messages={enUS as unknown as Record<string, unknown>}
+        timeZone="UTC"
+      >
         <Navbar menuItems={MENU_ITEMS} />
       </NextIntlClientProvider>,
     );
@@ -260,7 +273,11 @@ describe("Navbar", () => {
   it("uses a near-opaque bar in solid mode and a transparent one in overlay mode (AA over bright images)", () => {
     const renderNav = (variant: "overlay" | "solid") =>
       render(
-        <NextIntlClientProvider locale="en-US" messages={enUS as unknown as Record<string, unknown>} timeZone="UTC">
+        <NextIntlClientProvider
+          locale="en-US"
+          messages={enUS as unknown as Record<string, unknown>}
+          timeZone="UTC"
+        >
           <Navbar menuItems={MENU_ITEMS} variant={variant} />
         </NextIntlClientProvider>,
       ).container.querySelector("nav") as HTMLElement;

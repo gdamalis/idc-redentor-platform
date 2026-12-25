@@ -25,9 +25,7 @@ vi.mock("@src/service/contact.service", () => ({
 
 const sendContactFormMock = vi.mocked(sendContactForm);
 
-const makeFormData = (
-  entries: Record<string, string | File>,
-): FormData => {
+const makeFormData = (entries: Record<string, string | File>): FormData => {
   const fd = new FormData();
   for (const [k, v] of Object.entries(entries)) fd.append(k, v);
   return fd;

@@ -141,7 +141,13 @@ export function FooterEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countFooterMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const descEs = values.shortDescription?.["es-AR"] ?? "";
         const descVal = values.shortDescription?.[activeLocale] ?? "";
         const socialLinks = values.socialLinks ?? [];

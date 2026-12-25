@@ -70,7 +70,12 @@ export function resolveInterpreted(input) {
   if (!isPlainObject(sermon)) return true;
 
   const interpreted = sermon.interpreted;
-  if (interpreted !== undefined && interpreted !== null && interpreted !== false) return true;
+  if (
+    interpreted !== undefined &&
+    interpreted !== null &&
+    interpreted !== false
+  )
+    return true;
 
   // An interpreter recorded WITHOUT `interpreted: true` is half-populated; their presence is itself
   // a declaration that this was interpreted.
@@ -97,7 +102,12 @@ export function canLearnVoiceFrom(run) {
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
 
-const KNOWN_FLAGS = new Set(["--interpreted", "--interpreter", "--preacher", "--sermon"]);
+const KNOWN_FLAGS = new Set([
+  "--interpreted",
+  "--interpreter",
+  "--preacher",
+  "--sermon",
+]);
 
 function main() {
   const argv = process.argv.slice(2);
@@ -110,7 +120,8 @@ function main() {
   // flag — degrading the guard instead of erroring. A missing/flag-looking value is a usage error.
   const takeValue = (i, opt) => {
     const next = argv[i + 1];
-    if (next === undefined || KNOWN_FLAGS.has(next)) die(2, `${opt}: expected a value\n${USAGE}`);
+    if (next === undefined || KNOWN_FLAGS.has(next))
+      die(2, `${opt}: expected a value\n${USAGE}`);
     return next;
   };
 

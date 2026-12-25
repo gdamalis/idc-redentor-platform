@@ -1,2 +1,1 @@
 export { PhotoGrid } from "./PhotoGrid";
-

@@ -62,9 +62,9 @@ describe("MoreSheet active-route indication", () => {
   it("does NOT mark the trigger active when the pathname matches none of overflowHrefs", () => {
     renderSheet("/people");
 
-    expect(
-      screen.getByRole("button", { name: "More" }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: "More" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   it("applies activeClassName when active and inactiveClassName when not", () => {

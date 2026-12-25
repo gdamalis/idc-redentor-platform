@@ -45,12 +45,14 @@ events. A vitest test keeps the mirrored options in sync with the app.
 ### Task 1: Pool options on the cached client
 
 **Files:**
+
 - Modify: `apps/web/src/service/database.service.ts:4-10`
 - Test: `apps/web/src/service/database.service.test.ts`
 
 **Interfaces:**
+
 - Produces: `export const MONGODB_OPTIONS` with `{ serverApi: {...unchanged}, maxPoolSize: 10,
-  maxIdleTimeMS: 60_000 }`, typed `satisfies MongoClientOptions` (type import from `mongodb`).
+maxIdleTimeMS: 60_000 }`, typed `satisfies MongoClientOptions` (type import from `mongodb`).
 
 - [ ] **Step 1: Write the failing test** in `database.service.test.ts` (new `describe("MONGODB_OPTIONS")`):
 
@@ -67,31 +69,33 @@ it("caps the pool and releases idle connections (ICR-157)", async () => {
 ```
 
 - [ ] **Step 2: Run it and confirm it fails.** `pnpm --filter @idcr/web test -- src/service/database.service.test.ts`.
-  Expected: FAIL (the options object lacks `maxPoolSize`).
+      Expected: FAIL (the options object lacks `maxPoolSize`).
 - [ ] **Step 3: Implement.** Export `MONGODB_OPTIONS` and add the two fields. Above them, add a short
-  comment: M0 = 500 connections cluster-wide, shared with `apps/admin`; each warm Vercel instance holds
-  its own pool; the driver default is 100 per server; `maxIdleTimeMS` per Atlas serverless guidance;
-  `minPoolSize` is deliberately unset (default 0); "Do not remove — see
-  docs/architecture/likes-and-mongodb.md § Connection pool cap".
+      comment: M0 = 500 connections cluster-wide, shared with `apps/admin`; each warm Vercel instance holds
+      its own pool; the driver default is 100 per server; `maxIdleTimeMS` per Atlas serverless guidance;
+      `minPoolSize` is deliberately unset (default 0); "Do not remove — see
+      docs/architecture/likes-and-mongodb.md § Connection pool cap".
 - [ ] **Step 4: Run tests + type-check.** `pnpm --filter @idcr/web test` and
-  `pnpm --filter @idcr/web type-check`. Expected: PASS.
+      `pnpm --filter @idcr/web type-check`. Expected: PASS.
 - [ ] **Step 5: Commit** `fix(ICR-157): cap the website Mongo pool at 10 connections`.
 
 ### Task 2: Guarded pool-check script
 
 **Files:**
+
 - Create: `apps/web/scripts/check-mongo-pool.mjs`
 - Create: `apps/web/scripts/check-mongo-pool.test.mjs` (first line `// @vitest-environment node`)
 - Modify: `apps/web/package.json` (scripts)
 
 **Interfaces:**
+
 - Consumes: `MONGODB_OPTIONS` from `src/service/database.service.ts` (test only; mock `@sentry/nextjs`
   in the test with `vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))`).
 - Produces (named exports from `check-mongo-pool.mjs`):
   - `POOL_OPTIONS = { maxPoolSize: 10, maxIdleTimeMS: 60_000 }`
   - `isNonProdWebsiteDb(name: string): boolean` matches `/^website-(staging|test|qa|e2e)$/`
   - `createPoolTracker(): { record(eventName: string): void, summary(): { created: number,
-    peakOpen: number, peakCheckedOut: number } }`. Event names handled: `connectionCreated` (+open,
+peakOpen: number, peakCheckedOut: number } }`. Event names handled: `connectionCreated` (+open,
     +created), `connectionClosed` (−open), `connectionCheckedOut` (+out), `connectionCheckedIn`
     (−out). Peaks are maxima over time.
   - `main()` runs only when `import.meta.url === pathToFileURL(process.argv[1]).href`.
@@ -102,16 +106,16 @@ it("caps the pool and releases idle connections (ICR-157)", async () => {
   - Tracker: the sequence `created, created, out, out, in, closed, created, out` gives
     `{ created: 3, peakOpen: 2, peakCheckedOut: 2 }`.
   - Sync: `expect({ maxPoolSize: MONGODB_OPTIONS.maxPoolSize, maxIdleTimeMS:
-    MONGODB_OPTIONS.maxIdleTimeMS }).toEqual(POOL_OPTIONS)`.
+MONGODB_OPTIONS.maxIdleTimeMS }).toEqual(POOL_OPTIONS)`.
 - [ ] **Step 2: Run them and confirm they fail** (module missing).
-  `pnpm --filter @idcr/web test -- scripts/check-mongo-pool.test.mjs`.
+      `pnpm --filter @idcr/web test -- scripts/check-mongo-pool.test.mjs`.
 - [ ] **Step 3: Implement the exports and `main()`:**
   - Parse `--concurrency <n>` (default 200).
   - Read `process.env.MONGODB_URI`; if it is missing → stderr message, exit 2.
   - Derive the DB name with `new MongoClient(uri).db().databaseName` (no connect needed) and guard it
     with `isNonProdWebsiteDb`; on failure exit 2 and print only the DB name.
   - Phase helper `runPhase(label, extraOptions)`: build a fresh `MongoClient(uri, { serverApi: {
-    version: ServerApiVersion.v1, strict: true, deprecationErrors: true }, ...extraOptions })`, attach
+version: ServerApiVersion.v1, strict: true, deprecationErrors: true }, ...extraOptions })`, attach
     the tracker to the four events, `await client.connect()`, then `Promise.all` of N
     `client.db().command({ ping: 1 })`, time it, and `close()` in `finally`. Return the summary +
     elapsed ms.
@@ -121,19 +125,20 @@ it("caps the pool and releases idle connections (ICR-157)", async () => {
   - Exit 0 if `capped.peakOpen <= POOL_OPTIONS.maxPoolSize`, else 1. On any thrown error, print
     `error.message` (never the URI) and exit 1.
 - [ ] **Step 4: Add the package script** `"mongo:pool-check": "node --env-file=.env.local
-  scripts/check-mongo-pool.mjs"`.
+scripts/check-mongo-pool.mjs"`.
 - [ ] **Step 5: Run tests + lint.** `pnpm --filter @idcr/web test` and `pnpm --filter @idcr/web lint`.
-  Expected: PASS.
+      Expected: PASS.
 - [ ] **Step 6: Live evidence run (AC3).** From the **main checkout's** `apps/web` env (copy nothing):
-  `node --env-file=<MAIN_REPO_ROOT>/apps/web/.env.local scripts/check-mongo-pool.mjs`. If `.env.local`
-  points at bare `website` (production), the script refuses. In that case **stop and report**, and do
-  not edit `.env.local`. Save the stdout to `<MAIN_REPO_ROOT>/tasks/qa-evidence/ICR-157/pool-check.txt`.
-  Expected: exit 0, with a capped `peakOpen` ≤ 10 and a baseline `peakOpen` > 10.
+      `node --env-file=<MAIN_REPO_ROOT>/apps/web/.env.local scripts/check-mongo-pool.mjs`. If `.env.local`
+      points at bare `website` (production), the script refuses. In that case **stop and report**, and do
+      not edit `.env.local`. Save the stdout to `<MAIN_REPO_ROOT>/tasks/qa-evidence/ICR-157/pool-check.txt`.
+      Expected: exit 0, with a capped `peakOpen` ≤ 10 and a baseline `peakOpen` > 10.
 - [ ] **Step 7: Commit** `test(ICR-157): add a guarded Mongo connection-pool check script`.
 
 ### Task 3: Docs + changeset
 
 **Files:**
+
 - Modify: `docs/architecture/likes-and-mongodb.md` (the code excerpt near lines 95–115, the
   `MONGODB_OPTIONS` bullet near line 123, plus a new section)
 - Create: `.changeset/icr-157-mongo-pool-cap.md`
@@ -141,7 +146,7 @@ it("caps the pool and releases idle connections (ICR-157)", async () => {
 **Interfaces:** consumes Task 1's values and Task 2's command name.
 
 - [ ] **Step 1: Update the excerpt + bullet** so `MONGODB_OPTIONS` shows `maxPoolSize: 10`,
-  `maxIdleTimeMS: 60_000`.
+      `maxIdleTimeMS: 60_000`.
 - [ ] **Step 2: Add `## Connection pool cap (ICR-157)`** covering:
   - the M0 cluster-wide 500-connection budget, shared with `apps/admin`;
   - per-instance pools, with the arithmetic: the old default was 100 per instance, so 5 warm instances
@@ -155,6 +160,6 @@ it("caps the pool and releases idle connections (ICR-157)", async () => {
   - how to run `pnpm --filter @idcr/web mongo:pool-check` (non-prod only);
   - "do not remove; ICR-124 applies the same to apps/admin and re-checks the budget".
 - [ ] **Step 3: Write the changeset:** `'@idcr/web': patch` — "Cap the MongoDB connection pool (10 per
-  instance) and release idle connections after 60s."
+      instance) and release idle connections after 60s."
 - [ ] **Step 4: Verify:** `pnpm format:check` (or prettier on the two files). Expected: clean.
 - [ ] **Step 5: Commit** `docs(ICR-157): explain the website Mongo pool cap`.

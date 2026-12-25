@@ -245,7 +245,8 @@ export function getEntryEditorHref(
   globalKind?: GlobalKind,
 ): string {
   if (collection === "event_banners") return "/content/event-banner";
-  if (collection === "globals" && globalKind) return GLOBAL_KIND_HREF[globalKind];
+  if (collection === "globals" && globalKind)
+    return GLOBAL_KIND_HREF[globalKind];
   if (collection === "globals") return "/content";
   return `${COLLECTION_LIST_HREF[collection]}/${docId}`;
 }

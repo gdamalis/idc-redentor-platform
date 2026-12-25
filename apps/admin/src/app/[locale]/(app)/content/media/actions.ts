@@ -254,7 +254,9 @@ export async function updateMediaDetailsAction(input: {
 
 export async function deleteMediaAction(
   mediaId: string,
-): Promise<MediaResult<{ readonly docId: string; readonly blobDeleted: boolean }>> {
+): Promise<
+  MediaResult<{ readonly docId: string; readonly blobDeleted: boolean }>
+> {
   const authz = await requireActionPermission("media:manage");
   if (!authz.ok) {
     return {

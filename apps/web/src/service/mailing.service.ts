@@ -26,7 +26,7 @@ function getEmailAdapter(): EmailAdapter {
       break;
     default:
       throw new Error(
-        `Invalid MAIL_PROVIDER: ${provider}. Must be 'sendgrid' or 'resend'`
+        `Invalid MAIL_PROVIDER: ${provider}. Must be 'sendgrid' or 'resend'`,
       );
   }
 

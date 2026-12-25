@@ -41,7 +41,9 @@ export default async function AppLayout({
       requestHeaders.get(REQUEST_PATHNAME_HEADER),
     );
     redirect({
-      href: callbackUrl ? { pathname: "/login", query: { callbackUrl } } : "/login",
+      href: callbackUrl
+        ? { pathname: "/login", query: { callbackUrl } }
+        : "/login",
       locale,
     });
   }

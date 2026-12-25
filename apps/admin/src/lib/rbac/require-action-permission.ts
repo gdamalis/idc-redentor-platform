@@ -81,7 +81,9 @@ export async function requireActionPermission(
       requestHeaders.get(REQUEST_PATHNAME_HEADER),
     );
     return redirect({
-      href: callbackUrl ? { pathname: "/login", query: { callbackUrl } } : "/login",
+      href: callbackUrl
+        ? { pathname: "/login", query: { callbackUrl } }
+        : "/login",
       locale,
     });
   }

@@ -111,7 +111,11 @@ export async function inviteUserAction(
     roleIds: formData.getAll("roleIds"),
   });
   if (!parsed.success) {
-    return { ok: false, reason: "invalid", fieldErrors: toFieldErrors(parsed.error) };
+    return {
+      ok: false,
+      reason: "invalid",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
   }
 
   // The invitee's `preferredLocale` is seeded from `Invite.locale` (R18) —
@@ -199,7 +203,10 @@ export async function inviteUserAction(
     emailSent = false;
   }
 
-  return { ok: true, data: { emailSent, refreshed: attemptResult.data.refreshed } };
+  return {
+    ok: true,
+    data: { emailSent, refreshed: attemptResult.data.refreshed },
+  };
 }
 
 /**
@@ -220,62 +227,79 @@ export async function updateUserRolesAction(
     roleIds: formData.getAll("roleIds"),
   });
   if (!parsed.success) {
-    return { ok: false, reason: "invalid", fieldErrors: toFieldErrors(parsed.error) };
+    return {
+      ok: false,
+      reason: "invalid",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
   }
 
-  const result = await withAdminTransaction(async (session): Promise<ActionResult> => {
-    // See roles/actions.ts's updateRoleAction for the full rationale: bumped
-    // first so a concurrent administrability-affecting mutation write-
-    // conflicts here rather than both silently committing (write skew).
-    await touchAdministrabilityGuard(session);
+  const result = await withAdminTransaction(
+    async (session): Promise<ActionResult> => {
+      // See roles/actions.ts's updateRoleAction for the full rationale: bumped
+      // first so a concurrent administrability-affecting mutation write-
+      // conflicts here rather than both silently committing (write skew).
+      await touchAdministrabilityGuard(session);
 
-    // Sequential, not Promise.all — parallelizing reads on one ClientSession
-    // inside a transaction is undefined behavior (mongodb 7.9.0 mongodb.d.ts:2385-2387).
-    const roles = await listRoles(session);
-    const users = await listUsers(session);
+      // Sequential, not Promise.all — parallelizing reads on one ClientSession
+      // inside a transaction is undefined behavior (mongodb 7.9.0 mongodb.d.ts:2385-2387).
+      const roles = await listRoles(session);
+      const users = await listUsers(session);
 
-    const target = users.find((u) => u._id.toHexString() === parsed.data.userId);
-    if (!target) {
-      await session.abortTransaction();
-      return { ok: false, reason: "not-found" };
-    }
+      const target = users.find(
+        (u) => u._id.toHexString() === parsed.data.userId,
+      );
+      if (!target) {
+        await session.abortTransaction();
+        return { ok: false, reason: "not-found" };
+      }
 
-    const roleIdSet = new Set(roles.map((r) => r._id.toHexString()));
-    const allRolesExist = parsed.data.roleIds.every((id) => roleIdSet.has(id));
-    if (!allRolesExist) {
-      await session.abortTransaction();
-      return { ok: false, reason: "not-found" };
-    }
+      const roleIdSet = new Set(roles.map((r) => r._id.toHexString()));
+      const allRolesExist = parsed.data.roleIds.every((id) =>
+        roleIdSet.has(id),
+      );
+      if (!allRolesExist) {
+        await session.abortTransaction();
+        return { ok: false, reason: "not-found" };
+      }
 
-    // Proposed post-state: THIS user's roleIds change; every other user
-    // (and every role) stays as-is.
-    const postState = {
-      users: users.map((u) =>
-        u._id.toHexString() === parsed.data.userId
-          ? { id: parsed.data.userId, status: u.status, roleIds: parsed.data.roleIds }
-          : { id: u._id.toHexString(), status: u.status, roleIds: u.roleIds },
-      ),
-      roles: roles.map((r) => ({ id: r._id.toHexString(), permissions: r.permissions })),
-    };
-    if (!retainsAdministrability(postState)) {
-      await session.abortTransaction();
-      return { ok: false, reason: "last-admin" };
-    }
+      // Proposed post-state: THIS user's roleIds change; every other user
+      // (and every role) stays as-is.
+      const postState = {
+        users: users.map((u) =>
+          u._id.toHexString() === parsed.data.userId
+            ? {
+                id: parsed.data.userId,
+                status: u.status,
+                roleIds: parsed.data.roleIds,
+              }
+            : { id: u._id.toHexString(), status: u.status, roleIds: u.roleIds },
+        ),
+        roles: roles.map((r) => ({
+          id: r._id.toHexString(),
+          permissions: r.permissions,
+        })),
+      };
+      if (!retainsAdministrability(postState)) {
+        await session.abortTransaction();
+        return { ok: false, reason: "last-admin" };
+      }
 
-    await updateUserRoles(parsed.data.userId, parsed.data.roleIds, session);
-    await appendAuditEntry(
-      {
-        actorUserId: authz.user._id.toHexString(),
-        actorEmail: authz.user.email,
-        action: "user.roles.update",
-        targetId: parsed.data.userId,
-        before: { roleIds: target.roleIds },
-        after: { roleIds: parsed.data.roleIds },
-      },
-      session,
-    );
-    return { ok: true, data: undefined };
-  });
+      await updateUserRoles(parsed.data.userId, parsed.data.roleIds, session);
+      await appendAuditEntry(
+        {
+          actorUserId: authz.user._id.toHexString(),
+          actorEmail: authz.user.email,
+          action: "user.roles.update",
+          targetId: parsed.data.userId,
+          before: { roleIds: target.roleIds },
+          after: { roleIds: parsed.data.roleIds },
+        },
+        session,
+      );
+      return { ok: true, data: undefined };
+    },
+  );
 
   if (result.ok) revalidatePath(USERS_ROUTE, "page");
   return result;
@@ -295,53 +319,69 @@ export async function updateUserStatusAction(
     status: formData.get("status"),
   });
   if (!parsed.success) {
-    return { ok: false, reason: "invalid", fieldErrors: toFieldErrors(parsed.error) };
+    return {
+      ok: false,
+      reason: "invalid",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
   }
 
-  const result = await withAdminTransaction(async (session): Promise<ActionResult> => {
-    // See updateUserRolesAction's identical comment above.
-    await touchAdministrabilityGuard(session);
+  const result = await withAdminTransaction(
+    async (session): Promise<ActionResult> => {
+      // See updateUserRolesAction's identical comment above.
+      await touchAdministrabilityGuard(session);
 
-    const roles = await listRoles(session);
-    const users = await listUsers(session);
+      const roles = await listRoles(session);
+      const users = await listUsers(session);
 
-    const target = users.find((u) => u._id.toHexString() === parsed.data.userId);
-    if (!target) {
-      await session.abortTransaction();
-      return { ok: false, reason: "not-found" };
-    }
+      const target = users.find(
+        (u) => u._id.toHexString() === parsed.data.userId,
+      );
+      if (!target) {
+        await session.abortTransaction();
+        return { ok: false, reason: "not-found" };
+      }
 
-    // Proposed post-state: THIS user's status changes; everything else
-    // stays as-is. Enabling can only ever ADD administrability — running the
-    // invariant unconditionally keeps this identical to every other
-    // mutation's skeleton (Global Constraints) rather than special-casing it.
-    const postState = {
-      users: users.map((u) =>
-        u._id.toHexString() === parsed.data.userId
-          ? { id: parsed.data.userId, status: parsed.data.status, roleIds: u.roleIds }
-          : { id: u._id.toHexString(), status: u.status, roleIds: u.roleIds },
-      ),
-      roles: roles.map((r) => ({ id: r._id.toHexString(), permissions: r.permissions })),
-    };
-    if (!retainsAdministrability(postState)) {
-      await session.abortTransaction();
-      return { ok: false, reason: "last-admin" };
-    }
+      // Proposed post-state: THIS user's status changes; everything else
+      // stays as-is. Enabling can only ever ADD administrability — running the
+      // invariant unconditionally keeps this identical to every other
+      // mutation's skeleton (Global Constraints) rather than special-casing it.
+      const postState = {
+        users: users.map((u) =>
+          u._id.toHexString() === parsed.data.userId
+            ? {
+                id: parsed.data.userId,
+                status: parsed.data.status,
+                roleIds: u.roleIds,
+              }
+            : { id: u._id.toHexString(), status: u.status, roleIds: u.roleIds },
+        ),
+        roles: roles.map((r) => ({
+          id: r._id.toHexString(),
+          permissions: r.permissions,
+        })),
+      };
+      if (!retainsAdministrability(postState)) {
+        await session.abortTransaction();
+        return { ok: false, reason: "last-admin" };
+      }
 
-    await updateUserStatus(parsed.data.userId, parsed.data.status, session);
-    await appendAuditEntry(
-      {
-        actorUserId: authz.user._id.toHexString(),
-        actorEmail: authz.user.email,
-        action: parsed.data.status === "disabled" ? "user.disable" : "user.enable",
-        targetId: parsed.data.userId,
-        before: { status: target.status },
-        after: { status: parsed.data.status },
-      },
-      session,
-    );
-    return { ok: true, data: undefined };
-  });
+      await updateUserStatus(parsed.data.userId, parsed.data.status, session);
+      await appendAuditEntry(
+        {
+          actorUserId: authz.user._id.toHexString(),
+          actorEmail: authz.user.email,
+          action:
+            parsed.data.status === "disabled" ? "user.disable" : "user.enable",
+          targetId: parsed.data.userId,
+          before: { status: target.status },
+          after: { status: parsed.data.status },
+        },
+        session,
+      );
+      return { ok: true, data: undefined };
+    },
+  );
 
   if (result.ok) revalidatePath(USERS_ROUTE, "page");
   return result;
@@ -358,48 +398,63 @@ export async function deleteUserAction(
 
   const parsed = userDeleteSchema.safeParse({ userId: formData.get("userId") });
   if (!parsed.success) {
-    return { ok: false, reason: "invalid", fieldErrors: toFieldErrors(parsed.error) };
+    return {
+      ok: false,
+      reason: "invalid",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
   }
 
-  const result = await withAdminTransaction(async (session): Promise<ActionResult> => {
-    // See updateUserRolesAction's identical comment above.
-    await touchAdministrabilityGuard(session);
+  const result = await withAdminTransaction(
+    async (session): Promise<ActionResult> => {
+      // See updateUserRolesAction's identical comment above.
+      await touchAdministrabilityGuard(session);
 
-    const roles = await listRoles(session);
-    const users = await listUsers(session);
+      const roles = await listRoles(session);
+      const users = await listUsers(session);
 
-    const target = users.find((u) => u._id.toHexString() === parsed.data.userId);
-    if (!target) {
-      await session.abortTransaction();
-      return { ok: false, reason: "not-found" };
-    }
+      const target = users.find(
+        (u) => u._id.toHexString() === parsed.data.userId,
+      );
+      if (!target) {
+        await session.abortTransaction();
+        return { ok: false, reason: "not-found" };
+      }
 
-    // Proposed post-state: the target user is GONE.
-    const postState = {
-      users: users
-        .filter((u) => u._id.toHexString() !== parsed.data.userId)
-        .map((u) => ({ id: u._id.toHexString(), status: u.status, roleIds: u.roleIds })),
-      roles: roles.map((r) => ({ id: r._id.toHexString(), permissions: r.permissions })),
-    };
-    if (!retainsAdministrability(postState)) {
-      await session.abortTransaction();
-      return { ok: false, reason: "last-admin" };
-    }
+      // Proposed post-state: the target user is GONE.
+      const postState = {
+        users: users
+          .filter((u) => u._id.toHexString() !== parsed.data.userId)
+          .map((u) => ({
+            id: u._id.toHexString(),
+            status: u.status,
+            roleIds: u.roleIds,
+          })),
+        roles: roles.map((r) => ({
+          id: r._id.toHexString(),
+          permissions: r.permissions,
+        })),
+      };
+      if (!retainsAdministrability(postState)) {
+        await session.abortTransaction();
+        return { ok: false, reason: "last-admin" };
+      }
 
-    await deleteUser(parsed.data.userId, session);
-    await appendAuditEntry(
-      {
-        actorUserId: authz.user._id.toHexString(),
-        actorEmail: authz.user.email,
-        action: "user.delete",
-        targetId: parsed.data.userId,
-        before: { email: target.email, roleIds: target.roleIds },
-        after: null,
-      },
-      session,
-    );
-    return { ok: true, data: undefined };
-  });
+      await deleteUser(parsed.data.userId, session);
+      await appendAuditEntry(
+        {
+          actorUserId: authz.user._id.toHexString(),
+          actorEmail: authz.user.email,
+          action: "user.delete",
+          targetId: parsed.data.userId,
+          before: { email: target.email, roleIds: target.roleIds },
+          after: null,
+        },
+        session,
+      );
+      return { ok: true, data: undefined };
+    },
+  );
 
   if (result.ok) revalidatePath(USERS_ROUTE, "page");
   return result;

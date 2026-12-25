@@ -12,8 +12,16 @@ import type { EntryEditorPermissions } from "./entry-editor-types";
 import { LocalizedFieldReference } from "./localized-field";
 
 export type ShellEditableField =
-  | { readonly kind: "localizedText"; readonly key: string; readonly labelKey: string }
-  | { readonly kind: "plainText"; readonly key: string; readonly labelKey: string }
+  | {
+      readonly kind: "localizedText";
+      readonly key: string;
+      readonly labelKey: string;
+    }
+  | {
+      readonly kind: "plainText";
+      readonly key: string;
+      readonly labelKey: string;
+    }
   | { readonly kind: "none" };
 
 export interface ContentShellEditorProps {
@@ -73,8 +81,7 @@ export function ContentShellEditor({
   // Explicitly exclude EVERY key except the single rendered editableField (if any)
   // so unrendered fields and `topics.protected` are NEVER patched.
   const excludeFromPatch = React.useMemo(() => {
-    const allowedKey =
-      editableField.kind === "none" ? null : editableField.key;
+    const allowedKey = editableField.kind === "none" ? null : editableField.key;
     const keys = new Set<string>(Object.keys(initialValues));
     keys.add("protected");
     if (allowedKey) keys.delete(allowedKey);
@@ -120,10 +127,11 @@ export function ContentShellEditor({
       renderLocalizedFields={
         isLocalized
           ? ({ activeLocale, values, form, readOnly, getError }) => {
-              const loc =
-                (values[editableField.key] as Localized<string> | undefined) ?? {
-                  "es-AR": "",
-                };
+              const loc = (values[editableField.key] as
+                | Localized<string>
+                | undefined) ?? {
+                "es-AR": "",
+              };
               const current = loc[activeLocale] ?? "";
               return (
                 <Field
@@ -178,7 +186,10 @@ export function ContentShellEditor({
               hint={t("fixed.identifier")}
             >
               <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs">
-                <Lock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                <Lock
+                  className="size-3.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 <span>{fixedIdentifier}</span>
               </div>
             </Field>
@@ -187,7 +198,10 @@ export function ContentShellEditor({
           {fixedLayout && (
             <Field label={t("fixed.layoutLabel")} hint={t("fixed.identifier")}>
               <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs">
-                <Lock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                <Lock
+                  className="size-3.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 <span>{fixedLayout}</span>
               </div>
             </Field>
@@ -210,7 +224,9 @@ export function ContentShellEditor({
                     ? (values[editableField.key] as string)
                     : ""
                 }
-                onChange={(e) => form.setField(editableField.key, e.target.value)}
+                onChange={(e) =>
+                  form.setField(editableField.key, e.target.value)
+                }
               />
             </Field>
           )}

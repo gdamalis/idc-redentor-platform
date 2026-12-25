@@ -72,7 +72,10 @@ export function slugifyPersonName(name: string): string {
  * runs at step 3, AFTER the writer has already put the file on disk, so step 2.5 cannot rely
  * on it having run.
  */
-export function resolveInterpreted(input: { flag?: boolean; sermon?: unknown }): boolean {
+export function resolveInterpreted(input: {
+  flag?: boolean;
+  sermon?: unknown;
+}): boolean {
   if (input.flag === true) return true;
 
   const { sermon } = input;
@@ -87,7 +90,12 @@ export function resolveInterpreted(input: { flag?: boolean; sermon?: unknown }):
   if (!isPlainObject(sermon)) return true;
 
   const interpreted = sermon.interpreted;
-  if (interpreted !== undefined && interpreted !== null && interpreted !== false) return true;
+  if (
+    interpreted !== undefined &&
+    interpreted !== null &&
+    interpreted !== false
+  )
+    return true;
 
   // An interpreter recorded WITHOUT `interpreted: true` is a half-populated document — e.g. a
   // hand-edit that deleted one line, or a writer that emitted only half the pair. It is schema-legal

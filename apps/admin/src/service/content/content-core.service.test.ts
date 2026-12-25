@@ -67,7 +67,11 @@ function getByPath(obj: unknown, path: string): unknown {
   return cur;
 }
 
-function setByPath(obj: Record<string, unknown>, path: string, value: unknown): void {
+function setByPath(
+  obj: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): void {
   const parts = path.split(".");
   let cur = obj;
   for (let i = 0; i < parts.length - 1; i += 1) {
@@ -194,7 +198,11 @@ function createTestHarness(options?: {
     return list;
   }
 
-  function assertUniqueness(name: string, doc: RawDoc, skipId?: ObjectId): void {
+  function assertUniqueness(
+    name: string,
+    doc: RawDoc,
+    skipId?: ObjectId,
+  ): void {
     const keys = UNIQUE_KEYS_BY_COLLECTION[name] ?? [];
     const list = getColDocs(name);
     for (const key of keys) {
@@ -202,7 +210,8 @@ function createTestHarness(options?: {
       if (typeof val !== "string" || val === "") continue;
       const collision = list.find(
         (other) =>
-          (!skipId || !other._id.equals(skipId)) && getByPath(other, key) === val,
+          (!skipId || !other._id.equals(skipId)) &&
+          getByPath(other, key) === val,
       );
       if (collision) {
         const err = Object.assign(new Error(`E11000 duplicate key on ${key}`), {
@@ -427,7 +436,9 @@ const pdfWorkerService: ServiceContentCaller = {
 
 const sampleDoc = (text: string) => ({
   type: "doc" as const,
-  content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+  content: [
+    { type: "paragraph" as const, content: [{ type: "text" as const, text }] },
+  ],
 });
 
 // ── Tests ───────────────────────────────────────────────────────────────────
@@ -542,7 +553,11 @@ describe("AC5 — optimistic concurrency, explicit overwrite, and zero-change no
     // Editor 1 saves revision 1 -> 2
     const save1 = await postService.saveDraft(
       writer,
-      { docId, patch: { title: { "es-AR": "Editado por Ana" } }, expectedRevision: 1 },
+      {
+        docId,
+        patch: { title: { "es-AR": "Editado por Ana" } },
+        expectedRevision: 1,
+      },
       h.deps,
     );
     expect(save1.ok).toBe(true);
@@ -551,7 +566,11 @@ describe("AC5 — optimistic concurrency, explicit overwrite, and zero-change no
     // Editor 2 submits stale revision 1 -> conflict, writes nothing
     const stale = await postService.saveDraft(
       publisher,
-      { docId, patch: { title: { "es-AR": "Editado por Pastor" } }, expectedRevision: 1 },
+      {
+        docId,
+        patch: { title: { "es-AR": "Editado por Pastor" } },
+        expectedRevision: 1,
+      },
       h.deps,
     );
     expect(stale.ok).toBe(false);
@@ -712,8 +731,16 @@ describe("AC4, AC7, AC9 — strict publish, atomic cascade, post-commit revalida
     ]);
 
     // Verify cascade targets are now published
-    const pubAuthor = await authorService.getById(reader, authorRes.doc._id, h.deps);
-    const pubVerse = await bibleVerseService.getById(reader, verseRes.doc._id, h.deps);
+    const pubAuthor = await authorService.getById(
+      reader,
+      authorRes.doc._id,
+      h.deps,
+    );
+    const pubVerse = await bibleVerseService.getById(
+      reader,
+      verseRes.doc._id,
+      h.deps,
+    );
     expect(pubAuthor.ok && pubAuthor.status).toBe("published");
     expect(pubVerse.ok && pubVerse.status).toBe("published");
 
@@ -765,7 +792,11 @@ describe("AC4, AC7, AC9 — strict publish, atomic cascade, post-commit revalida
       revalidateResult: { ok: false, reason: "network-error" },
     });
 
-    const author = await authorService.create(writer, { name: "Autor" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Autor" },
+      h.deps,
+    );
     if (!author.ok) throw new Error("setup failed");
 
     const pub = await authorService.publish(
@@ -780,7 +811,11 @@ describe("AC4, AC7, AC9 — strict publish, atomic cascade, post-commit revalida
     expect(pub.notified).toBe(false);
 
     // Committed in DB despite refresh failure
-    const reloaded = await authorService.getById(reader, author.doc._id, h.deps);
+    const reloaded = await authorService.getById(
+      reader,
+      author.doc._id,
+      h.deps,
+    );
     expect(reloaded.ok && reloaded.status).toBe("published");
 
     // Manual retry repeats only the refresh call
@@ -862,7 +897,12 @@ describe("AC6 — downgrade-proof protected publishing & belief collections", ()
       writer,
       {
         docId: created.doc._id,
-        patch: { body: { "es-AR": sampleDoc("ES nuevo"), "en-US": sampleDoc("EN new") } },
+        patch: {
+          body: {
+            "es-AR": sampleDoc("ES nuevo"),
+            "en-US": sampleDoc("EN new"),
+          },
+        },
         expectedRevision: pub.doc.revision,
       },
       h.deps,
@@ -1035,10 +1075,20 @@ describe("Guards, fixed-entry filtering, media usage, and sermon PDF worker (PM 
       knownSecId.toHexString(),
     ]);
     expect(
-      await getContentById(reader, "sections", rogueSecId.toHexString(), h.deps),
+      await getContentById(
+        reader,
+        "sections",
+        rogueSecId.toHexString(),
+        h.deps,
+      ),
     ).toEqual({ ok: false, reason: "not-found" });
     expect(
-      await getContentByNaturalKey(reader, "sections", "unregistered-rogue", h.deps),
+      await getContentByNaturalKey(
+        reader,
+        "sections",
+        "unregistered-rogue",
+        h.deps,
+      ),
     ).toEqual({ ok: false, reason: "not-found" });
 
     // Fixed entries refuse create, unpublish, delete
@@ -1048,21 +1098,41 @@ describe("Guards, fixed-entry filtering, media usage, and sermon PDF worker (PM 
         { collection: "sections", draft: { machineName: "x" } },
         h.deps,
       ),
-    ).toMatchObject({ ok: false, reason: "operation-not-allowed", detail: "fixed-entry" });
+    ).toMatchObject({
+      ok: false,
+      reason: "operation-not-allowed",
+      detail: "fixed-entry",
+    });
     expect(
       await unpublishContent(
         protectedPublisher,
-        { collection: "sections", docId: knownSecId.toHexString(), expectedRevision: 1 },
+        {
+          collection: "sections",
+          docId: knownSecId.toHexString(),
+          expectedRevision: 1,
+        },
         h.deps,
       ),
-    ).toMatchObject({ ok: false, reason: "operation-not-allowed", detail: "fixed-entry" });
+    ).toMatchObject({
+      ok: false,
+      reason: "operation-not-allowed",
+      detail: "fixed-entry",
+    });
     expect(
       await deleteContent(
         protectedPublisher,
-        { collection: "sections", docId: knownSecId.toHexString(), expectedRevision: 1 },
+        {
+          collection: "sections",
+          docId: knownSecId.toHexString(),
+          expectedRevision: 1,
+        },
         h.deps,
       ),
-    ).toMatchObject({ ok: false, reason: "operation-not-allowed", detail: "fixed-entry" });
+    ).toMatchObject({
+      ok: false,
+      reason: "operation-not-allowed",
+      detail: "fixed-entry",
+    });
 
     // Globals saveDraft resolves concrete schema from existing.draft.kind (PM #8)
     // Rejects fields from another global kind (e.g. `socialLinks` from footer on contactForm)
@@ -1085,7 +1155,12 @@ describe("Guards, fixed-entry filtering, media usage, and sermon PDF worker (PM 
         docId: contactId.toHexString(),
         patch: {
           fields: [
-            { inputId: "email", type: "text", required: true, name: { "es-AR": "X" } },
+            {
+              inputId: "email",
+              type: "text",
+              required: true,
+              name: { "es-AR": "X" },
+            },
           ],
         },
         expectedRevision: 1,
@@ -1185,7 +1260,11 @@ describe("Guards, fixed-entry filtering, media usage, and sermon PDF worker (PM 
     });
 
     // Now author is unused (and published via cascade): writer cannot delete published library entry, publisher CAN and revalidates (AC7)
-    const latestAuthor = await authorService.getById(reader, author.doc._id, h.deps);
+    const latestAuthor = await authorService.getById(
+      reader,
+      author.doc._id,
+      h.deps,
+    );
     if (!latestAuthor.ok) throw new Error("read failed");
 
     expect(
@@ -1279,7 +1358,11 @@ describe("Guards, fixed-entry filtering, media usage, and sermon PDF worker (PM 
     });
     expect(h.revalidateMock).not.toHaveBeenCalled();
 
-    const reloaded = await sermonService.getById(reader, sermon.doc._id, h.deps);
+    const reloaded = await sermonService.getById(
+      reader,
+      sermon.doc._id,
+      h.deps,
+    );
     expect(reloaded.ok && reloaded.doc.revision).toBe(1);
     expect(reloaded.ok && reloaded.doc.updatedBy).toBe("writer-1");
     expect(h.getAudit().at(-1)?.action).toBe("content.pdf-update");
@@ -1418,7 +1501,11 @@ describe("listContent pagination & status filter", () => {
 
   it("aborts the entire publish transaction atomically if a cascaded never-published verse fails strict validation (Edge case 14)", async () => {
     const h = createTestHarness();
-    const author = await authorService.create(writer, { name: "Predicador" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Predicador" },
+      h.deps,
+    );
     // Incomplete verse draft: missing `text` and `version` required by publishable schema
     const badVerse = await bibleVerseService.create(
       writer,
@@ -1456,8 +1543,16 @@ describe("listContent pagination & status filter", () => {
     if (!failedPub.ok) expect(failedPub.reason).toBe("invalid");
 
     // Atomic rollback: neither author nor sermon was published, and revalidate never fired
-    const authorAfter = await authorService.getById(reader, author.doc._id, h.deps);
-    const sermonAfter = await sermonService.getById(reader, sermon.doc._id, h.deps);
+    const authorAfter = await authorService.getById(
+      reader,
+      author.doc._id,
+      h.deps,
+    );
+    const sermonAfter = await sermonService.getById(
+      reader,
+      sermon.doc._id,
+      h.deps,
+    );
     expect(authorAfter.ok && authorAfter.status).toBe("draft");
     expect(sermonAfter.ok && sermonAfter.status).toBe("draft");
     expect(h.revalidateMock).not.toHaveBeenCalled();
@@ -1465,7 +1560,11 @@ describe("listContent pagination & status filter", () => {
 
   it("updateSermonPdfMedia updates published copy and revalidates when published contentHash matches", async () => {
     const h = createTestHarness();
-    const author = await authorService.create(writer, { name: "Predicador" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Predicador" },
+      h.deps,
+    );
     if (!author.ok) throw new Error("setup failed");
 
     const sermon = await sermonService.create(
@@ -1699,7 +1798,9 @@ interface TxContext {
 
 const WRITE_CONFLICT_TAG = Symbol("SimulatedWriteConflict");
 
-function createWriteConflictError(key: string): Error & { [WRITE_CONFLICT_TAG]: true } {
+function createWriteConflictError(
+  key: string,
+): Error & { [WRITE_CONFLICT_TAG]: true } {
   return Object.assign(new Error(`WriteConflict on ${key}`), {
     [WRITE_CONFLICT_TAG]: true as const,
   });
@@ -1745,10 +1846,7 @@ function createSnapshotIsolationHarness(options?: {
     return getTx(session)?.store ?? committedStore;
   }
 
-  function getDocsIn(
-    store: Map<string, RawDoc[]>,
-    name: string,
-  ): RawDoc[] {
+  function getDocsIn(store: Map<string, RawDoc[]>, name: string): RawDoc[] {
     let list = store.get(name);
     if (!list) {
       list = [];
@@ -1991,7 +2089,11 @@ describe("Reference write/delete serialization (write-skew guard)", () => {
     expect(h.getAudit()).toHaveLength(0);
 
     // Valid author + post without authorId initially
-    const author = await authorService.create(writer, { name: "Autor Real" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Autor Real" },
+      h.deps,
+    );
     const post = await postService.create(
       writer,
       { title: { "es-AR": "Post sin autor" } },
@@ -2063,7 +2165,11 @@ describe("Reference write/delete serialization (write-skew guard)", () => {
       },
     });
 
-    const author = await authorService.create(writer, { name: "Autor Carrera" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Autor Carrera" },
+      h.deps,
+    );
     const post = await postService.create(
       writer,
       { title: { "es-AR": "Post Carrera" } },
@@ -2128,7 +2234,11 @@ describe("Reference write/delete serialization (write-skew guard)", () => {
       },
     });
 
-    const author = await authorService.create(writer, { name: "Autor Borrado" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Autor Borrado" },
+      h.deps,
+    );
     const post = await postService.create(
       writer,
       { title: { "es-AR": "Post Sin Dangling" } },
@@ -2196,7 +2306,11 @@ describe("Reference write/delete serialization (write-skew guard)", () => {
       },
     });
 
-    const author = await authorService.create(writer, { name: "Autor" }, h.deps);
+    const author = await authorService.create(
+      writer,
+      { name: "Autor" },
+      h.deps,
+    );
     if (!author.ok) throw new Error("setup failed");
 
     const postA = await postService.create(

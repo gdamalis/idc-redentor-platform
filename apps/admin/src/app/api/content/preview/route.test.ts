@@ -83,7 +83,9 @@ describe("GET /api/content/preview (AC7)", () => {
   it("refuses library collections (authors, bible_verses) with 400", async () => {
     mockRequirePermission.mockResolvedValue(makeAuthz(["content:read"]));
     const res = await GET(
-      makeRequest("collection=authors&id=65f1234567890abcdef12345&locale=es-AR"),
+      makeRequest(
+        "collection=authors&id=65f1234567890abcdef12345&locale=es-AR",
+      ),
     );
     expect(res.status).toBe(400);
   });

@@ -41,7 +41,10 @@ function buildLookupCandidates(path: string): string[] {
 
   // Strip rich-text internal subpaths (e.g. "content.es-AR.content.0.marks" -> "content.es-AR", "content")
   const segments = path.split(".");
-  if (segments.length >= 2 && (segments[1] === "es-AR" || segments[1] === "en-US")) {
+  if (
+    segments.length >= 2 &&
+    (segments[1] === "es-AR" || segments[1] === "en-US")
+  ) {
     candidates.push(`${segments[0]}.${segments[1]}`);
     candidates.push(segments[0]!);
   } else if (segments.length >= 1) {

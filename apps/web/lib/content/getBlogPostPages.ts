@@ -21,11 +21,7 @@ import {
   toImageView,
 } from "./media";
 import { loadAuthorMap, toAuthorView } from "./references";
-import type {
-  BlogPostView,
-  RelatedBlogPostView,
-  SlugEntryView,
-} from "./types";
+import type { BlogPostView, RelatedBlogPostView, SlugEntryView } from "./types";
 
 const LATEST_POSTS_LIMIT = 3;
 const RELATED_POSTS_LIMIT = 3;
@@ -46,7 +42,9 @@ async function hydratePosts(
   const pairs: Array<{
     doc: StoredEnvelope<PostFields>;
     fields: PostFields;
-    contentDoc: ReturnType<typeof resolveLocalized<NonNullable<PostFields["content"]>["es-AR"]>>;
+    contentDoc: ReturnType<
+      typeof resolveLocalized<NonNullable<PostFields["content"]>["es-AR"]>
+    >;
   }> = [];
 
   for (const doc of docs) {
@@ -117,7 +115,9 @@ async function hydratePosts(
       relatedBlogPostsCollection: { items: relatedItems },
       sys: {
         id: doc._id.toHexString(),
-        ...(doc.publishedAt ? { publishedAt: doc.publishedAt.toISOString() } : {}),
+        ...(doc.publishedAt
+          ? { publishedAt: doc.publishedAt.toISOString() }
+          : {}),
       },
       __typename: "BlogPostPage",
     };

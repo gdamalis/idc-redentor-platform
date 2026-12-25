@@ -51,12 +51,16 @@ export function RoleList({ roles, canManage }: RoleListProps) {
             <TableHead>{t("table.name")}</TableHead>
             <TableHead>{t("table.description")}</TableHead>
             <TableHead className="text-center">{t("table.members")}</TableHead>
-            {canManage && <TableHead className="text-right">{t("table.actions")}</TableHead>}
+            {canManage && (
+              <TableHead className="text-right">{t("table.actions")}</TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {roles.map((role) => {
-            const displayName = role.key ? tSystem(`${role.key}.name`) : role.name;
+            const displayName = role.key
+              ? tSystem(`${role.key}.name`)
+              : role.name;
             const displayDescription = role.key
               ? tSystem(`${role.key}.description`)
               : (role.description ?? "");
@@ -71,11 +75,17 @@ export function RoleList({ roles, canManage }: RoleListProps) {
                     </Badge>
                   )}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{displayDescription}</TableCell>
-                <TableCell className="text-center">{role.memberCount}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {displayDescription}
+                </TableCell>
+                <TableCell className="text-center">
+                  {role.memberCount}
+                </TableCell>
                 {canManage && (
                   <TableCell className="text-right">
-                    {!role.isSystem && <DeleteRoleButton roleId={role.id} roleName={role.name} />}
+                    {!role.isSystem && (
+                      <DeleteRoleButton roleId={role.id} roleName={role.name} />
+                    )}
                   </TableCell>
                 )}
               </TableRow>
@@ -107,16 +117,33 @@ function CreateRoleForm() {
       className="flex flex-wrap items-end gap-3 border-t border-border pt-4"
     >
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="new-role-name" className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor="new-role-name"
+          className="text-xs font-medium text-muted-foreground"
+        >
           {t("form.nameLabel")}
         </label>
-        <Input id="new-role-name" name="name" required disabled={isPending} className="w-48" />
+        <Input
+          id="new-role-name"
+          name="name"
+          required
+          disabled={isPending}
+          className="w-48"
+        />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="new-role-description" className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor="new-role-description"
+          className="text-xs font-medium text-muted-foreground"
+        >
           {t("form.descriptionLabel")}
         </label>
-        <Input id="new-role-description" name="description" disabled={isPending} className="w-64" />
+        <Input
+          id="new-role-description"
+          name="description"
+          disabled={isPending}
+          className="w-64"
+        />
       </div>
       <Button type="submit" size="sm" disabled={isPending}>
         {t("new")}
@@ -157,7 +184,12 @@ function DeleteRoleButton({
       className="inline-flex items-center justify-end gap-2"
     >
       <input type="hidden" name="roleId" value={roleId} />
-      <Button type="submit" variant="destructive" size="sm" disabled={isPending}>
+      <Button
+        type="submit"
+        variant="destructive"
+        size="sm"
+        disabled={isPending}
+      >
         {t("delete")}
       </Button>
     </form>

@@ -180,8 +180,10 @@ async function buildSermonPdfStatus(
       const byId = new Map(mediaRes.items.map((m) => [m._id, m]));
       const esId = doc.draft.pdfSummaryMediaId?.["es-AR"];
       const enId = doc.draft.pdfSummaryMediaId?.["en-US"];
-      if (esId && byId.has(esId)) pdfMap["es-AR"] = serializeMedia(byId.get(esId)!);
-      if (enId && byId.has(enId)) pdfMap["en-US"] = serializeMedia(byId.get(enId)!);
+      if (esId && byId.has(esId))
+        pdfMap["es-AR"] = serializeMedia(byId.get(esId)!);
+      if (enId && byId.has(enId))
+        pdfMap["en-US"] = serializeMedia(byId.get(enId)!);
     }
   }
 
@@ -223,7 +225,11 @@ export async function createSermonAction(input: {
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -237,7 +243,10 @@ export async function createSermonAction(input: {
   const slugConflict = await checkSermonSlugConflict(cleanDraft.slug);
   if (slugConflict) return slugConflict;
 
-  const { contentHash } = await computeSermonHashForSnapshot(caller, cleanDraft);
+  const { contentHash } = await computeSermonHashForSnapshot(
+    caller,
+    cleanDraft,
+  );
 
   const result = await sermonService.create(caller, {
     ...cleanDraft,
@@ -284,7 +293,11 @@ export async function saveSermonDraftAction(input: {
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -390,11 +403,16 @@ export async function prepareSermonPublishAction(input: {
         fieldErrors: { _root: ["missing-draft"] },
       };
     }
-    const cleanDraft = stripSystemOwnedSermonPatch(input.newDraft) as SermonFields;
+    const cleanDraft = stripSystemOwnedSermonPatch(
+      input.newDraft,
+    ) as SermonFields;
     const slugConflict = await checkSermonSlugConflict(cleanDraft.slug);
     if (slugConflict) return slugConflict;
 
-    const { contentHash } = await computeSermonHashForSnapshot(caller, cleanDraft);
+    const { contentHash } = await computeSermonHashForSnapshot(
+      caller,
+      cleanDraft,
+    );
     const created = await sermonService.create(caller, {
       ...cleanDraft,
       contentHash,
@@ -424,7 +442,8 @@ export async function prepareSermonPublishAction(input: {
 
     const prevHash =
       loaded.doc.draft.contentHash ??
-      (await computeSermonHashForSnapshot(caller, loaded.doc.draft)).contentHash;
+      (await computeSermonHashForSnapshot(caller, loaded.doc.draft))
+        .contentHash;
     const { contentHash: nextHash } = await computeSermonHashForSnapshot(
       caller,
       mergedDraft,
@@ -630,7 +649,11 @@ export async function discardSermonChangesAction(input: {
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -650,15 +673,12 @@ export async function discardSermonChangesAction(input: {
     await cleanupUnreferencedPdfMediaIds(beforeDraftPdfIds, result.doc);
     const revertedHash =
       result.doc.draft.contentHash ??
-      (await computeSermonHashForSnapshot(caller, result.doc.draft)).contentHash;
+      (await computeSermonHashForSnapshot(caller, result.doc.draft))
+        .contentHash;
     const hasRevertedPdf = Boolean(
       result.doc.draft.pdfSummaryMediaId?.["es-AR"],
     );
-    await syncContentPdfJobOnDiscard(
-      input.docId,
-      revertedHash,
-      hasRevertedPdf,
-    );
+    await syncContentPdfJobOnDiscard(input.docId, revertedHash, hasRevertedPdf);
     revalidatePath(CONTENT_LAYOUT_ROUTE, "layout");
   }
 
@@ -679,10 +699,16 @@ export async function discardSermonChangesAction(input: {
  */
 export async function requestSermonPdfRegenAction(input: {
   readonly docId: string;
-}): Promise<ContentActionResult<{ readonly pdfStatus: SerializedSermonPdfStatus }>> {
+}): Promise<
+  ContentActionResult<{ readonly pdfStatus: SerializedSermonPdfStatus }>
+> {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -717,10 +743,16 @@ export async function requestSermonPdfRegenAction(input: {
  */
 export async function getSermonPdfStatusAction(input: {
   readonly docId: string;
-}): Promise<ContentActionResult<{ readonly pdfStatus: SerializedSermonPdfStatus }>> {
+}): Promise<
+  ContentActionResult<{ readonly pdfStatus: SerializedSermonPdfStatus }>
+> {
   const authz = await requireActionPermission("content:read");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   const caller = callerFromAuthorized(authz);

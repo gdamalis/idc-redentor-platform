@@ -13,7 +13,10 @@ interface PdfDownloadButtonProps {
   readonly label?: string;
 }
 
-export function PdfDownloadButton({ pdfSummary, label }: PdfDownloadButtonProps) {
+export function PdfDownloadButton({
+  pdfSummary,
+  label,
+}: PdfDownloadButtonProps) {
   const t = useTranslations("Sermons");
 
   return (

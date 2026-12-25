@@ -95,7 +95,11 @@ describe("tiptapToContentBlocks", () => {
       tiptapToContentBlocks({
         type: "doc",
         content: [
-          { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "H1" }] } as never,
+          {
+            type: "heading",
+            attrs: { level: 1 },
+            content: [{ type: "text", text: "H1" }],
+          } as never,
           { type: "horizontalRule" } as never,
         ],
       }),
@@ -201,10 +205,16 @@ describe("computeTipTapSermonContentHash (ICR-202 parity)", () => {
     const baseline = computeTipTapSermonContentHash(baseEs, baseEn);
 
     expect(
-      computeTipTapSermonContentHash({ ...baseEs, title: "Otro título" }, baseEn),
+      computeTipTapSermonContentHash(
+        { ...baseEs, title: "Otro título" },
+        baseEn,
+      ),
     ).not.toBe(baseline);
     expect(
-      computeTipTapSermonContentHash(baseEs, { ...baseEn, title: "Other title" }),
+      computeTipTapSermonContentHash(baseEs, {
+        ...baseEn,
+        title: "Other title",
+      }),
     ).not.toBe(baseline);
     expect(
       computeTipTapSermonContentHash(

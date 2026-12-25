@@ -1,9 +1,6 @@
 import { draftMode } from "next/headers";
 import { verifyPreviewLink } from "@idcr/content/preview";
-import {
-  DRAFT_CACHE_CONTROL,
-  DRAFT_ROBOTS_TAG,
-} from "@src/lib/draft-headers";
+import { DRAFT_CACHE_CONTROL, DRAFT_ROBOTS_TAG } from "@src/lib/draft-headers";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": DRAFT_CACHE_CONTROL,

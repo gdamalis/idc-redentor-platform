@@ -105,7 +105,10 @@ describe("POST /api/auth/session", () => {
       uid: "uid1",
       auth_time: authTimeNow(),
     });
-    resolveOrProvision.mockResolvedValueOnce({ ok: false, reason: "no-invite" });
+    resolveOrProvision.mockResolvedValueOnce({
+      ok: false,
+      reason: "no-invite",
+    });
 
     const res = await POST(postReq({ idToken: "id-token" }));
 

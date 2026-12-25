@@ -176,7 +176,13 @@ test.describe("Article/sermon page — fail-soft when likes DB is unavailable", 
     );
   });
 
-  for (const { ac, contentType, locale, path: pagePath, screenshot } of PAGE_CASES) {
+  for (const {
+    ac,
+    contentType,
+    locale,
+    path: pagePath,
+    screenshot,
+  } of PAGE_CASES) {
     test(`${ac} ${contentType} ${locale}: renders 200 with title/body/related/share/CTA intact, no like control`, async ({
       page,
     }) => {
@@ -187,7 +193,9 @@ test.describe("Article/sermon page — fail-soft when likes DB is unavailable", 
       // Title renders — a non-empty h1.
       const heading = page.getByRole("heading", { level: 1 }).first();
       await expect(heading).toBeVisible();
-      expect((await heading.textContent())?.trim().length ?? 0).toBeGreaterThan(0);
+      expect((await heading.textContent())?.trim().length ?? 0).toBeGreaterThan(
+        0,
+      );
 
       // Body content renders. `.rich-text-content` is the shared class both
       // BlogPostContent.tsx and SermonContent.tsx wrap their rendered rich text in —
@@ -206,7 +214,8 @@ test.describe("Article/sermon page — fail-soft when likes DB is unavailable", 
       const relatedLink = page
         .locator("a")
         .filter({ has: page.locator("time[datetime]") });
-      const indexPath = contentType === "blog" ? `/${locale}/blog` : `/${locale}/predicas`;
+      const indexPath =
+        contentType === "blog" ? `/${locale}/blog` : `/${locale}/predicas`;
       const ownSlug = contentType === "blog" ? BLOG_SLUG : SERMON_SLUG;
       const otherContentCount = await countOtherSlugs(page, indexPath, ownSlug);
       if (otherContentCount > 0) {

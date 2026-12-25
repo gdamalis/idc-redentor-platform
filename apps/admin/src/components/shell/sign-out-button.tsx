@@ -46,14 +46,19 @@ export function SignOutButton() {
     try {
       response = await fetch("/api/auth/session", { method: "DELETE" });
     } catch (error) {
-      console.error("[sign-out] DELETE /api/auth/session failed to send", error);
+      console.error(
+        "[sign-out] DELETE /api/auth/session failed to send",
+        error,
+      );
       showError();
       setIsSigningOut(false);
       return;
     }
 
     if (!response.ok) {
-      console.error(`[sign-out] DELETE /api/auth/session returned ${response.status}`);
+      console.error(
+        `[sign-out] DELETE /api/auth/session returned ${response.status}`,
+      );
       showError();
       setIsSigningOut(false);
       return;
@@ -74,7 +79,10 @@ export function SignOutButton() {
     try {
       await signOut(getFirebaseAuth());
     } catch (error) {
-      console.error("[sign-out] Failed to end the Firebase client session", error);
+      console.error(
+        "[sign-out] Failed to end the Firebase client session",
+        error,
+      );
     }
 
     // Best-effort cleanup of app-owned runtime Cache Storage entries

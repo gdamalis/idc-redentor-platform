@@ -12,8 +12,7 @@ import {
 function makeCookieRequest(hasBypassCookie: boolean) {
   return {
     cookies: {
-      has: (name: string) =>
-        hasBypassCookie && name === DRAFT_MODE_COOKIE_NAME,
+      has: (name: string) => hasBypassCookie && name === DRAFT_MODE_COOKIE_NAME,
     },
   } as Parameters<typeof isDraftResponseContext>[0];
 }
@@ -75,8 +74,16 @@ describe("applyDraftResponseHeaders", () => {
 
   it("sets no-store and noindex on staging / preview even without the cookie", () => {
     for (const env of [
-      { NODE_ENV: "production", VERCEL_ENV: "preview", VERCEL_TARGET_ENV: "staging" },
-      { NODE_ENV: "production", VERCEL_ENV: "preview", VERCEL_TARGET_ENV: "preview" },
+      {
+        NODE_ENV: "production",
+        VERCEL_ENV: "preview",
+        VERCEL_TARGET_ENV: "staging",
+      },
+      {
+        NODE_ENV: "production",
+        VERCEL_ENV: "preview",
+        VERCEL_TARGET_ENV: "preview",
+      },
       { NODE_ENV: "development" },
     ]) {
       const res = NextResponse.next();

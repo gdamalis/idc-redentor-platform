@@ -32,7 +32,9 @@ const {
 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers({ "x-pathname": "/es-AR/content/media" })),
+  headers: vi.fn(
+    async () => new Headers({ "x-pathname": "/es-AR/content/media" }),
+  ),
 }));
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn(async () => "es-AR"),

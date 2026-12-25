@@ -6,7 +6,10 @@ import {
   type FixedEntryType,
   type Locale,
 } from "@idcr/content";
-import { callerFromAuthorized, type ContentCaller } from "@src/lib/content/caller";
+import {
+  callerFromAuthorized,
+  type ContentCaller,
+} from "@src/lib/content/caller";
 import type { ContentCollectionName } from "@src/lib/content/errors";
 import { COLLECTION_META } from "@src/lib/content/guards";
 import { isPublishEmailsEnabled } from "@src/lib/content/revalidate";
@@ -52,7 +55,9 @@ export type FixedEditorPageData<TFields> =
       readonly liveUrl?: string;
     };
 
-export async function loadFixedEditorPageData<TFields extends { machineName: string }>(input: {
+export async function loadFixedEditorPageData<
+  TFields extends { machineName: string },
+>(input: {
   readonly locale: string;
   readonly collection: FixedCollectionName;
   readonly docId?: string;
@@ -82,7 +87,8 @@ export async function loadFixedEditorPageData<TFields extends { machineName: str
   const resolvedMachineName = loaded.doc.draft.machineName || input.machineName;
   if (!resolvedMachineName) notFound();
 
-  const fixedType = COLLECTION_META[input.collection].contentType as FixedEntryType;
+  const fixedType = COLLECTION_META[input.collection]
+    .contentType as FixedEntryType;
   const fixedMeta = findFixedEntry(fixedType, resolvedMachineName);
   if (!fixedMeta) notFound();
 
@@ -107,7 +113,9 @@ export async function loadFixedEditorPageData<TFields extends { machineName: str
     backLabel: t(input.backLabelKey as never),
     friendlyTitle: fixedMeta.name[panelLocale],
     machineName: fixedMeta.machineName,
-    appearsOn: fixedMeta.appearsOn.map((slug) => SITE_PAGES[slug].label[panelLocale]),
+    appearsOn: fixedMeta.appearsOn.map(
+      (slug) => SITE_PAGES[slug].label[panelLocale],
+    ),
     ...(liveUrl !== undefined && { liveUrl }),
   };
 }

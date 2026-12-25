@@ -2,9 +2,9 @@ declare namespace NodeJS {
   interface ProcessEnv {
     // Base URL
     NEXT_PUBLIC_BASE_URL: string;
-    
+
     // Vercel Environment
-    VERCEL_ENV?: 'production' | 'preview' | 'development';
+    VERCEL_ENV?: "production" | "preview" | "development";
     VERCEL_TARGET_ENV?: string;
 
     // Content platform preview & revalidation
@@ -19,16 +19,16 @@ declare namespace NodeJS {
     BROADCAST_POSTAL_ADDRESS: string;
 
     // Mail Provider
-    MAIL_PROVIDER: 'sendgrid' | 'resend';
+    MAIL_PROVIDER: "sendgrid" | "resend";
     CONTACT_FORM_RECIPIENT_EMAIL: string;
     FROM_EMAIL: string;
-    
+
     // SendGrid
     SENDGRID_API_KEY: string;
-    
+
     // Resend
     RESEND_API_KEY: string;
-    
+
     // MongoDB
     MONGODB_URI: string;
 
@@ -38,7 +38,7 @@ declare namespace NodeJS {
     // Injected automatically by Vercel — the browser-readable mirror of VERCEL_ENV.
     // Normally left unset locally; see resolveSentryEnvironment() in
     // src/utils/sentry/options.ts for why this is in the fallback chain.
-    NEXT_PUBLIC_VERCEL_ENV?: 'production' | 'preview' | 'development';
+    NEXT_PUBLIC_VERCEL_ENV?: "production" | "preview" | "development";
     SENTRY_ORG?: string;
     SENTRY_PROJECT?: string;
     SENTRY_AUTH_TOKEN?: string;

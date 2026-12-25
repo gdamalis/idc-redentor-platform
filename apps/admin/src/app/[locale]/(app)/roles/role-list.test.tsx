@@ -5,7 +5,8 @@ import { Toaster } from "@idcr/ui";
 import { resetToasts } from "@src/test-utils/toasts";
 
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string) =>
+    `${namespace}.${key}`,
 }));
 
 const createRoleAction = vi.fn();

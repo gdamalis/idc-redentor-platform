@@ -39,10 +39,14 @@ test.describe("admin PWA shell smoke", () => {
       ).toHaveCount(1);
 
       await expect(
-        page.locator('head meta[name="apple-mobile-web-app-capable"][content="yes"]'),
+        page.locator(
+          'head meta[name="apple-mobile-web-app-capable"][content="yes"]',
+        ),
       ).toHaveCount(1);
       await expect(
-        page.locator('head meta[name="apple-mobile-web-app-title"][content="IDCR Admin"]'),
+        page.locator(
+          'head meta[name="apple-mobile-web-app-title"][content="IDCR Admin"]',
+        ),
       ).toHaveCount(1);
       await expect(
         page.locator(
@@ -140,9 +144,10 @@ test.describe("admin PWA shell smoke", () => {
       const isStaticAsset =
         entry.pathname.startsWith("/_next/static/") ||
         entry.pathname.startsWith("/assets/");
-      expect(isStaticAsset, `unexpected runtime cache entry ${entry.pathname}`).toBe(
-        true,
-      );
+      expect(
+        isStaticAsset,
+        `unexpected runtime cache entry ${entry.pathname}`,
+      ).toBe(true);
       expect(entry.pathname.startsWith("/api")).toBe(false);
       expect(entry.search).not.toContain("_rsc");
       expect(entry.contentType.toLowerCase()).not.toContain("text/html");

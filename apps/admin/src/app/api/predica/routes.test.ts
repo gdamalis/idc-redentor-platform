@@ -40,18 +40,23 @@ describe("/api/predica/* routes", () => {
     });
 
     const unauth = await GET(
-      new Request("https://staging.ministerio.idcredentor.org/api/predica/health"),
+      new Request(
+        "https://staging.ministerio.idcredentor.org/api/predica/health",
+      ),
     );
     expect(unauth.status).toBe(401);
     expect(unauth.headers.get("Cache-Control")).toBe("no-store");
 
     const ok = await GET(
-      new Request("https://staging.ministerio.idcredentor.org/api/predica/health", {
-        headers: {
-          Authorization: `Bearer ${VALID_TOKEN}`,
-          "X-Predica-Target": "staging",
+      new Request(
+        "https://staging.ministerio.idcredentor.org/api/predica/health",
+        {
+          headers: {
+            Authorization: `Bearer ${VALID_TOKEN}`,
+            "X-Predica-Target": "staging",
+          },
         },
-      }),
+      ),
     );
     expect(ok.status).toBe(200);
     expect(await ok.json()).toEqual({
@@ -70,23 +75,26 @@ describe("/api/predica/* routes", () => {
     });
 
     const res = await POST(
-      new Request("https://staging.ministerio.idcredentor.org/api/predica/sermons", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${VALID_TOKEN}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          mode: "create",
-          published: { slug: "hack" },
-          sermon: {
-            slug: "test-sermon",
-            sermonDate: "2026-11-22",
-            title: { "es-AR": "Prueba" },
+      new Request(
+        "https://staging.ministerio.idcredentor.org/api/predica/sermons",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${VALID_TOKEN}`,
+            "Content-Type": "application/json",
           },
-          preacher: { name: "Jonathan" },
-        }),
-      }),
+          body: JSON.stringify({
+            mode: "create",
+            published: { slug: "hack" },
+            sermon: {
+              slug: "test-sermon",
+              sermonDate: "2026-11-22",
+              title: { "es-AR": "Prueba" },
+            },
+            preacher: { name: "Jonathan" },
+          }),
+        },
+      ),
     );
     expect(res.status).toBe(400);
   });
@@ -166,7 +174,11 @@ describe("/api/predica/* routes", () => {
           },
           body: JSON.stringify({
             type: "blob.generate-client-token",
-            payload: { pathname: PATHNAME, clientPayload: "{}", multipart: false },
+            payload: {
+              pathname: PATHNAME,
+              clientPayload: "{}",
+              multipart: false,
+            },
           }),
         },
       ),
@@ -201,7 +213,8 @@ describe("/api/predica/* routes", () => {
       verifyBlobMagicBytes: vi.fn().mockResolvedValue({
         ok: false,
         reason: "mismatch",
-        detail: "Uploaded file bytes do not match declared content type (image/png)",
+        detail:
+          "Uploaded file bytes do not match declared content type (image/png)",
       }),
       confirmMediaUpload,
     });

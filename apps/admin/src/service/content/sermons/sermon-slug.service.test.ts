@@ -17,7 +17,8 @@ function createStubDb(docs: SermonStub[]): Db {
       docs.find((doc) => {
         if (excludeNe && doc._id.equals(excludeNe)) return false;
         return orList.some((clause) => {
-          if ("draft.slug" in clause) return doc.draft.slug === clause["draft.slug"];
+          if ("draft.slug" in clause)
+            return doc.draft.slug === clause["draft.slug"];
           if ("published.slug" in clause) {
             return doc.published?.slug === clause["published.slug"];
           }

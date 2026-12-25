@@ -215,7 +215,13 @@ async function fetchSermonBySlug(
     .collection<StoredEnvelope<SermonFields>>(COLLECTIONS.sermons)
     .findOne({ [`${snap}.slug`]: slug });
   if (!doc) return undefined;
-  const [hydrated] = await hydrateSermons(db, [doc], locale, isDraftMode, false);
+  const [hydrated] = await hydrateSermons(
+    db,
+    [doc],
+    locale,
+    isDraftMode,
+    false,
+  );
   return hydrated;
 }
 
@@ -230,7 +236,13 @@ async function fetchSermonById(
     .collection<StoredEnvelope<SermonFields>>(COLLECTIONS.sermons)
     .findOne({ _id: new ObjectId(id), [snap]: { $exists: true } });
   if (!doc) return undefined;
-  const [hydrated] = await hydrateSermons(db, [doc], locale, isDraftMode, false);
+  const [hydrated] = await hydrateSermons(
+    db,
+    [doc],
+    locale,
+    isDraftMode,
+    false,
+  );
   return hydrated;
 }
 
@@ -328,9 +340,8 @@ const draftLatestSermons = createCachedReader(
     fetchLatestSermons(locale, excludeSlug, true),
 );
 
-const publishedAllSermons = createCachedReader(
-  "sermon-all",
-  (locale: Locale) => fetchAllSermons(locale, false),
+const publishedAllSermons = createCachedReader("sermon-all", (locale: Locale) =>
+  fetchAllSermons(locale, false),
 );
 const draftAllSermons = createCachedReader(
   "sermon-all-draft",

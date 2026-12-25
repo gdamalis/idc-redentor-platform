@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import type { AuthorFields, BibleVerseFields, SermonFields } from "@idcr/content";
+import type {
+  AuthorFields,
+  BibleVerseFields,
+  SermonFields,
+} from "@idcr/content";
 import {
   PDF_WORKER_CALLER,
   collectSermonPdfMediaIds,
@@ -36,11 +40,15 @@ const BASE_SERMON: SermonFields = {
   content: {
     "es-AR": {
       type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "Hola" }] }],
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Hola" }] },
+      ],
     },
     "en-US": {
       type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "Hello" }] }],
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Hello" }] },
+      ],
     },
   },
 };
@@ -61,7 +69,9 @@ describe("sermon-hash.service", () => {
     expect(normalizeSermonAudioLanguages(undefined)).toEqual(["es-AR"]);
     expect(normalizeSermonAudioLanguages([])).toEqual(["es-AR"]);
     expect(normalizeSermonAudioLanguages(["fr-FR"])).toEqual(["es-AR"]);
-    expect(normalizeSermonAudioLanguages(["en-US", "en-US"])).toEqual(["en-US"]);
+    expect(normalizeSermonAudioLanguages(["en-US", "en-US"])).toEqual([
+      "en-US",
+    ]);
     expect(normalizeSermonAudioLanguages(["es-AR", "en-US"])).toEqual([
       "es-AR",
       "en-US",
@@ -87,7 +97,9 @@ describe("sermon-hash.service", () => {
         content: {
           "es-AR": {
             type: "doc",
-            content: [{ type: "paragraph", content: [{ type: "text", text: "X" }] }],
+            content: [
+              { type: "paragraph", content: [{ type: "text", text: "X" }] },
+            ],
           },
         },
       }),
@@ -130,7 +142,10 @@ describe("sermon-hash.service", () => {
           "es-AR": {
             type: "doc",
             content: [
-              { type: "paragraph", content: [{ type: "text", text: "Editado" }] },
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "Editado" }],
+              },
             ],
           },
         },

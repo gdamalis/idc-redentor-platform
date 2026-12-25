@@ -65,7 +65,8 @@ describe("storage.service (multi-store Vercel Blob wrapper)", () => {
     });
     vi.mocked(deps.put).mockResolvedValue({
       url: "https://store.public.blob.vercel-storage.com/media/1/a.pdf",
-      downloadUrl: "https://store.public.blob.vercel-storage.com/media/1/a.pdf?download=1",
+      downloadUrl:
+        "https://store.public.blob.vercel-storage.com/media/1/a.pdf?download=1",
       pathname: "media/1/a.pdf",
       contentType: "application/pdf",
       contentDisposition: 'inline; filename="a.pdf"',
@@ -147,7 +148,11 @@ describe("storage.service (multi-store Vercel Blob wrapper)", () => {
       { token: "pub-rw" },
     );
 
-    const delRes = await delBlob(STORAGE_CLASS.publicMedia, "media/1/a.jpg", deps);
+    const delRes = await delBlob(
+      STORAGE_CLASS.publicMedia,
+      "media/1/a.jpg",
+      deps,
+    );
     expect(delRes).toEqual({ ok: true });
     expect(deps.del).toHaveBeenCalledWith("media/1/a.jpg", { token: "pub-rw" });
 
@@ -170,7 +175,11 @@ describe("storage.service (multi-store Vercel Blob wrapper)", () => {
         storageClass: STORAGE_CLASS.publicMedia,
         body: {
           type: "blob.generate-client-token",
-          payload: { pathname: "media/1/a.jpg", multipart: false, clientPayload: null },
+          payload: {
+            pathname: "media/1/a.jpg",
+            multipart: false,
+            clientPayload: null,
+          },
         },
         request: req,
         onBeforeGenerateToken: async () => ({}),
@@ -192,7 +201,11 @@ describe("storage.service (multi-store Vercel Blob wrapper)", () => {
     err.name = "BlobNotFoundError";
     vi.mocked(deps.head).mockRejectedValue(err);
 
-    const res = await headBlob(STORAGE_CLASS.publicMedia, "media/1/missing.jpg", deps);
+    const res = await headBlob(
+      STORAGE_CLASS.publicMedia,
+      "media/1/missing.jpg",
+      deps,
+    );
     expect(res).toEqual({ ok: false, reason: "not-found" });
   });
 });

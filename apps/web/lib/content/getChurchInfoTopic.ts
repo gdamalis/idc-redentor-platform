@@ -44,7 +44,7 @@ async function fetchChurchInfoTopic(
     slug: fields.slug?.[locale] ?? slug,
     shortDescription: resolveLocalized(fields.shortDescription, locale) ?? null,
     featuredImage: fields.featuredImageId
-      ? toImageView(mediaMap.get(fields.featuredImageId), locale) ?? null
+      ? (toImageView(mediaMap.get(fields.featuredImageId), locale) ?? null)
       : null,
     body: buildRichTextView(bodyDoc, mediaMap, locale),
     sys: {

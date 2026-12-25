@@ -130,7 +130,11 @@ const IMPORTED_PRIVACY_TOPIC_BODY: RichTextDoc = {
             {
               type: "paragraph",
               content: [
-                { type: "text", text: "Nombre y correo", marks: [{ type: "bold" }] },
+                {
+                  type: "text",
+                  text: "Nombre y correo",
+                  marks: [{ type: "bold" }],
+                },
                 { type: "text", text: " para responder consultas." },
               ],
             },

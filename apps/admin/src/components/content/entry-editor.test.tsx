@@ -21,14 +21,23 @@ vi.mock("@src/app/[locale]/(app)/content/actions", () => ({
   checkContentUsagesAction: vi.fn(),
 }));
 
-const { mockRouterPush, mockRouterReplace, mockRouterRefresh } = vi.hoisted(() => ({
-  mockRouterPush: vi.fn(),
-  mockRouterReplace: vi.fn(),
-  mockRouterRefresh: vi.fn(),
-}));
+const { mockRouterPush, mockRouterReplace, mockRouterRefresh } = vi.hoisted(
+  () => ({
+    mockRouterPush: vi.fn(),
+    mockRouterReplace: vi.fn(),
+    mockRouterRefresh: vi.fn(),
+  }),
+);
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -100,7 +109,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode
         actionOverrides={{ preparePublish }}
         renderLocalizedFields={({ form }) => (
@@ -108,7 +121,10 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
             aria-label="Título"
             value={form.values.title["es-AR"]}
             onChange={(e) =>
-              form.setField("title", { ...form.values.title, "es-AR": e.target.value })
+              form.setField("title", {
+                ...form.values.title,
+                "es-AR": e.target.value,
+              })
             }
           />
         )}
@@ -133,7 +149,9 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
       status: "draft",
       isFirstPublish: true,
       isPublishEmailsEnabled: true,
-      willCascade: [{ collection: "authors", docId: "a1", label: "Juan Pérez" }],
+      willCascade: [
+        { collection: "authors", docId: "a1", label: "Juan Pérez" },
+      ],
     });
     const confirmPublish = vi.fn().mockResolvedValue({
       ok: true,
@@ -157,7 +175,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode
         isPublishEmailsEnabled
         actionOverrides={{ preparePublish, confirmPublish }}
@@ -172,7 +194,10 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
             aria-label="Título"
             value={form.values.title["es-AR"]}
             onChange={(e) =>
-              form.setField("title", { ...form.values.title, "es-AR": e.target.value })
+              form.setField("title", {
+                ...form.values.title,
+                "es-AR": e.target.value,
+              })
             }
           />
         )}
@@ -202,7 +227,9 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         }),
       );
     });
-    expect(await screen.findByText("Publicado. Ya está en el sitio.")).toBeDefined();
+    expect(
+      await screen.findByText("Publicado. Ya está en el sitio."),
+    ).toBeDefined();
   });
 
   it("opens ConflictDialog on revision mismatch and retries with explicit overwrite: true only on user confirmation", async () => {
@@ -239,7 +266,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: false, canPublishProtected: false }}
+        permissions={{
+          canWrite: true,
+          canPublish: false,
+          canPublishProtected: false,
+        }}
         isTrialMode={false}
         actionOverrides={{ saveDraft }}
         renderLocalizedFields={({ form }) => (
@@ -247,7 +278,10 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
             aria-label="Título"
             value={form.values.title["es-AR"]}
             onChange={(e) =>
-              form.setField("title", { ...form.values.title, "es-AR": e.target.value })
+              form.setField("title", {
+                ...form.values.title,
+                "es-AR": e.target.value,
+              })
             }
           />
         )}
@@ -263,14 +297,24 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Esta entrada cambió desde que la abriste")).toBeDefined();
+      expect(
+        screen.getByText("Esta entrada cambió desde que la abriste"),
+      ).toBeDefined();
     });
-    expect(saveDraft).toHaveBeenNthCalledWith(1, expect.objectContaining({ overwrite: undefined }));
+    expect(saveDraft).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ overwrite: undefined }),
+    );
 
-    await user.click(screen.getByRole("button", { name: "Sobrescribir con mi versión" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sobrescribir con mi versión" }),
+    );
 
     await waitFor(() => {
-      expect(saveDraft).toHaveBeenNthCalledWith(2, expect.objectContaining({ overwrite: true }));
+      expect(saveDraft).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ overwrite: true }),
+      );
     });
   });
 
@@ -284,7 +328,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/authors"
         backLabel="Personas"
         getTitle={(v) => v.name}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode={false}
         renderGeneralFields={({ form }) => (
           <input
@@ -309,7 +357,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode={false}
         countMissingEn={() => 4}
         renderLocalizedFields={() => <div>Campos</div>}
@@ -350,7 +402,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode={false}
         actionOverrides={{ preparePublish }}
         renderLocalizedFields={() => <div>Campos</div>}
@@ -361,7 +417,9 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await user.click(screen.getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Esta entrada cambió desde que la abriste")).toBeDefined();
+      expect(
+        screen.getByText("Esta entrada cambió desde que la abriste"),
+      ).toBeDefined();
     });
     expect(preparePublish).toHaveBeenNthCalledWith(
       1,
@@ -369,7 +427,9 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     );
 
     // Confirm Overwrite -> MUST send full on-screen draft + overwrite: true
-    await user.click(screen.getByRole("button", { name: "Sobrescribir con mi versión" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sobrescribir con mi versión" }),
+    );
 
     await waitFor(() => {
       expect(preparePublish).toHaveBeenNthCalledWith(
@@ -402,7 +462,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode={false}
         isPublishEmailsEnabled={false}
         actionOverrides={{ preparePublish }}
@@ -420,7 +484,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeDefined();
     });
-    expect(replaceStateSpy).toHaveBeenCalledWith(null, "", `/es-AR/content/posts/${newId}`);
+    expect(replaceStateSpy).toHaveBeenCalledWith(
+      null,
+      "",
+      `/es-AR/content/posts/${newId}`,
+    );
     expect(mockRouterReplace).not.toHaveBeenCalled();
     expect(screen.queryByTestId("email-box-slot")).toBeNull();
     replaceStateSpy.mockRestore();
@@ -433,7 +501,10 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
       doc: {
         ...baseDoc,
         revision: 3,
-        draft: { title: { "es-AR": "Con formato simplificado" }, slug: "mi-articulo" },
+        draft: {
+          title: { "es-AR": "Con formato simplificado" },
+          slug: "mi-articulo",
+        },
       },
       status: "draft",
       changedFields: ["title"],
@@ -450,7 +521,11 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode={false}
         actionOverrides={{ saveDraft }}
         renderLocalizedFields={({ form }) => (
@@ -469,10 +544,14 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Simular cambio lossy" }));
+    await user.click(
+      screen.getByRole("button", { name: "Simular cambio lossy" }),
+    );
     await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
 
-    expect(await screen.findByText("¿Guardar y simplificar formato?")).toBeDefined();
+    expect(
+      await screen.findByText("¿Guardar y simplificar formato?"),
+    ).toBeDefined();
     expect(saveDraft).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Guardar igual" }));
@@ -499,14 +578,21 @@ describe("EntryEditor frame (Checkpoint 4)", () => {
           backHref="/content/posts"
           backLabel="Blog"
           getTitle={(v) => v.title["es-AR"]}
-          permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+          permissions={{
+            canWrite: true,
+            canPublish: true,
+            canPublishProtected: true,
+          }}
           isTrialMode={false}
           renderLocalizedFields={({ form }) => (
             <input
               aria-label="Título"
               value={form.values.title["es-AR"]}
               onChange={(e) =>
-                form.setField("title", { ...form.values.title, "es-AR": e.target.value })
+                form.setField("title", {
+                  ...form.values.title,
+                  "es-AR": e.target.value,
+                })
               }
             />
           )}
@@ -542,7 +628,11 @@ describe("EntryEditor feedback (ICR-250)", () => {
         backHref="/content/posts"
         backLabel="Blog"
         getTitle={(v) => v.title["es-AR"]}
-        permissions={{ canWrite: true, canPublish: true, canPublishProtected: true }}
+        permissions={{
+          canWrite: true,
+          canPublish: true,
+          canPublishProtected: true,
+        }}
         isTrialMode
         actionOverrides={actionOverrides}
         renderLocalizedFields={({ form }) => (
@@ -550,7 +640,10 @@ describe("EntryEditor feedback (ICR-250)", () => {
             aria-label="Título"
             value={form.values.title["es-AR"]}
             onChange={(e) =>
-              form.setField("title", { ...form.values.title, "es-AR": e.target.value })
+              form.setField("title", {
+                ...form.values.title,
+                "es-AR": e.target.value,
+              })
             }
           />
         )}
@@ -580,7 +673,9 @@ describe("EntryEditor feedback (ICR-250)", () => {
 
   it("reports a forbidden refusal as a destructive toast, with no inline alert", async () => {
     const user = userEvent.setup();
-    const saveDraft = vi.fn().mockResolvedValue({ ok: false, reason: "forbidden" });
+    const saveDraft = vi
+      .fn()
+      .mockResolvedValue({ ok: false, reason: "forbidden" });
     renderEditor({ saveDraft });
     await user.type(screen.getByLabelText("Título"), "!");
     await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
@@ -609,7 +704,9 @@ describe("EntryEditor feedback (ICR-250)", () => {
     await waitFor(() => expect(screen.getByRole("dialog")).toBeDefined());
     const publishButtons = screen.getAllByRole("button", { name: "Publicar" });
     await user.click(publishButtons[publishButtons.length - 1]!);
-    const warning = await screen.findByText(esMessages.content.dialogs.publish.revalidateFailed);
+    const warning = await screen.findByText(
+      esMessages.content.dialogs.publish.revalidateFailed,
+    );
     expect(warning.closest("li")).toBeNull();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeDefined();
   });

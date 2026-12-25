@@ -67,7 +67,7 @@ lock already handles exactly this. We take the driver's semantics instead of re-
   eagerly on an unreachable host or bad credentials. The ping adds no failure signal the connect
   doesn't already give.
 - **ICR-111 proved the ping's health signal is misleading:** on the preview deployment the admin ping
-  *succeeded* (and duly logged "Connected to database") while the actual `find` on `website.likes`
+  _succeeded_ (and duly logged "Connected to database") while the actual `find` on `website.likes`
   threw `MongoServerError: user is not allowed to do action [find]`. The ping certified a connection
   that could not serve a single query.
 - Per **ICR-153**, issuing a command against the `admin` database is a latent hazard with
@@ -89,7 +89,7 @@ lock already handles exactly this. We take the driver's semantics instead of re-
    `[predica/contentfulWriteBack]`), and add an explicit `Sentry.captureException(error)` in the catch
    block. (AC4 — see below; this is new behavior.)
 5. **R5 — Delete dead `disconnect()`.** Zero callers anywhere (confirmed by `graphify explain
-   "connect()"` and by Grep across `src/`, tests, scripts, and API routes). Removing it also removes
+"connect()"` and by Grep across `src/`, tests, scripts, and API routes). Removing it also removes
    the second `console.log` for free.
 6. **R6 — No changes to any consumer.** `like.service.ts`, `contact.service.ts`, `predica/pdfJobs.ts`,
    and `broadcast/broadcastLog.ts` are untouched.
@@ -105,7 +105,7 @@ failure reaches Sentry through no mechanism at all.
 
 This matters more after ICR-111: the likes path now **fails soft**, so a dead Mongo degrades quietly
 (the page renders, likes silently return `DB_UNAVAILABLE`) instead of throwing a 500. Without an
-explicit capture, a total database outage is now invisible in Sentry *and* produces no user-visible
+explicit capture, a total database outage is now invisible in Sentry _and_ produces no user-visible
 error. The explicit `Sentry.captureException(error)` is what makes the outage observable.
 
 `Sentry.captureException` is already used at `apps/web/src/app/global-error.tsx:23`, and the server SDK
@@ -141,10 +141,10 @@ export async function connect(): Promise<MongoClient | undefined> { … }
 
 ## New / Modified Files
 
-| File | Change |
-| --- | --- |
-| `apps/web/src/service/database.service.ts` | Drop the admin ping; drop both `console.log`s; delete `disconnect()`; rename the error log to `[db]`; add `Sentry.captureException`; add the explicit return type. |
-| `apps/web/src/service/database.service.test.ts` | **New.** Unit tests for the connect contract, the absence of the ping, the absence of info logs, and the error/Sentry path. |
+| File                                            | Change                                                                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web/src/service/database.service.ts`      | Drop the admin ping; drop both `console.log`s; delete `disconnect()`; rename the error log to `[db]`; add `Sentry.captureException`; add the explicit return type. |
+| `apps/web/src/service/database.service.test.ts` | **New.** Unit tests for the connect contract, the absence of the ping, the absence of info logs, and the error/Sentry path.                                        |
 
 No other file is touched.
 
@@ -221,7 +221,7 @@ Not applicable — no UI.
 5. **Transient failure, then recovery** → the driver releases `connectionLock` in `finally` and closes
    the failed topology, so the next `connect()` builds a fresh topology and succeeds. No poisoned
    cache. (This is precisely the failure mode a hand-rolled memoized promise would have introduced.)
-6. **Connected but unauthorized** (the ICR-111 / ICR-153 situation: connect succeeds, the *query* is
+6. **Connected but unauthorized** (the ICR-111 / ICR-153 situation: connect succeeds, the _query_ is
    denied) → out of scope here and unchanged; the consumers' own `try/catch` fail-soft handles it.
    Removing the ping does not affect this — the ping never caught it either.
 7. **Dev HMR** → `getClient()`'s `globalThis._mongoClient` cache is untouched; the client still
@@ -240,16 +240,16 @@ Mock `mongodb` (so `new MongoClient()` returns a fake with `connect`/`db` spies)
 Because `client` is module-level state, use `vi.resetModules()` + a dynamic `import()` per test so each
 case starts from a cold module.
 
-| # | Test | Guards |
-| --- | --- | --- |
-| 1 | Resolves to the `MongoClient` on success | AC3 |
-| 2 | **Never calls `db("admin")` / `.command()`** — the `db` spy is not called at all | AC2, R1 |
-| 3 | Emits **no** `console.log` on a successful connect | AC1, R2 |
-| 4 | Resolves to `undefined` when `mongoClient.connect()` rejects | AC3 |
-| 5 | Resolves to `undefined` when `MONGODB_URI` is unset | AC3, edge case 1 |
-| 6 | On failure: `console.error` called with a `[db]`-prefixed message **and** `Sentry.captureException` called with the error | AC4 |
-| 7 | Repeat `connect()` calls construct the `MongoClient` **once** (module-level cache holds) | edge case 4 |
-| 8 | The module exports no `disconnect` | R5 |
+| #   | Test                                                                                                                      | Guards           |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | Resolves to the `MongoClient` on success                                                                                  | AC3              |
+| 2   | **Never calls `db("admin")` / `.command()`** — the `db` spy is not called at all                                          | AC2, R1          |
+| 3   | Emits **no** `console.log` on a successful connect                                                                        | AC1, R2          |
+| 4   | Resolves to `undefined` when `mongoClient.connect()` rejects                                                              | AC3              |
+| 5   | Resolves to `undefined` when `MONGODB_URI` is unset                                                                       | AC3, edge case 1 |
+| 6   | On failure: `console.error` called with a `[db]`-prefixed message **and** `Sentry.captureException` called with the error | AC4              |
+| 7   | Repeat `connect()` calls construct the `MongoClient` **once** (module-level cache holds)                                  | edge case 4      |
+| 8   | The module exports no `disconnect`                                                                                        | R5               |
 
 The existing consumer tests (`like.service.test.ts`, `pdfJobs.test.ts`, `broadcastLog.test.ts`) all
 mock `./database.service` as `{ connect: vi.fn() }`. Keeping `connect` a single exported async function
@@ -270,7 +270,7 @@ the ICR-111 lesson: runtime logs are the cheap way to prove a server-side log cl
 
 **Known env limits, stated up front rather than discovered at QA time:**
 
-- A healthy end-to-end likes read/toggle **cannot** be exercised on the preview *or* on staging — the
+- A healthy end-to-end likes read/toggle **cannot** be exercised on the preview _or_ on staging — the
   Atlas user is denied `find` on `website.likes` in both (ICR-111 post-merge QA; ICR-153). Do not plan
   to "defer it to staging" — staging cannot test it either. Healthy-path likes coverage is unit tests
   plus production.

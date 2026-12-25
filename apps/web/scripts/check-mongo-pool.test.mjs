@@ -16,7 +16,10 @@ describe("evaluateRun", () => {
 
   it("passes conclusively when the baseline exceeded the cap and the capped run stayed within it", () => {
     expect(
-      evaluateRun({ baseline: { peakOpen: 19 }, capped: { peakOpen: 10 } }, max),
+      evaluateRun(
+        { baseline: { peakOpen: 19 }, capped: { peakOpen: 10 } },
+        max,
+      ),
     ).toEqual({ exitCode: 0, isInconclusive: false });
   });
 

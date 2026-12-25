@@ -35,21 +35,24 @@ export interface StorageStoreConfig {
  * resolves its own explicit read-write token env var so future private finance
  * attachments (`ICR-177`) coexist cleanly alongside the public media store (`ICR-196`).
  */
-export const STORAGE_CONFIG: Readonly<Record<StorageClass, StorageStoreConfig>> =
-  {
-    [STORAGE_CLASS.publicMedia]: {
-      storageClass: STORAGE_CLASS.publicMedia,
-      access: "public",
-      tokenEnvVar: "BLOB_READ_WRITE_TOKEN",
-    },
-    [STORAGE_CLASS.privateFinance]: {
-      storageClass: STORAGE_CLASS.privateFinance,
-      access: "private",
-      tokenEnvVar: "FINANCE_BLOB_READ_WRITE_TOKEN",
-    },
-  };
+export const STORAGE_CONFIG: Readonly<
+  Record<StorageClass, StorageStoreConfig>
+> = {
+  [STORAGE_CLASS.publicMedia]: {
+    storageClass: STORAGE_CLASS.publicMedia,
+    access: "public",
+    tokenEnvVar: "BLOB_READ_WRITE_TOKEN",
+  },
+  [STORAGE_CLASS.privateFinance]: {
+    storageClass: STORAGE_CLASS.privateFinance,
+    access: "private",
+    tokenEnvVar: "FINANCE_BLOB_READ_WRITE_TOKEN",
+  },
+};
 
-export type StorageEnv = Partial<Record<StorageTokenEnvVar, string | undefined>>;
+export type StorageEnv = Partial<
+  Record<StorageTokenEnvVar, string | undefined>
+>;
 
 export interface BlobSdkDeps {
   readonly put: typeof put;

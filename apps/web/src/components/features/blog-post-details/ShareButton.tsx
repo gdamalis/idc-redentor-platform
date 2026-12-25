@@ -1,6 +1,14 @@
 "use client";
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, toast } from "@idcr/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  toast,
+} from "@idcr/ui";
 import { ArrowUpFromLine, Link2, Mail } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,7 +34,12 @@ interface BuildShareUrlParams {
  * Pure helper that constructs the canonical share URL for a piece of content.
  * Exported so tests can verify URL construction without rendering the component.
  */
-export function buildShareUrl({ baseUrl, locale, basePath, slug }: BuildShareUrlParams): string {
+export function buildShareUrl({
+  baseUrl,
+  locale,
+  basePath,
+  slug,
+}: BuildShareUrlParams): string {
   return `${baseUrl}/${locale}/${basePath}/${slug}`;
 }
 
@@ -117,7 +130,13 @@ function shareOptionLabel(
   return fallback; // Facebook / WhatsApp / X — brand names, not translated
 }
 
-export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }: ShareButtonProps) {
+export function ShareButton({
+  slug,
+  basePath,
+  likeKey,
+  title,
+  featuredImageUrl,
+}: ShareButtonProps) {
   const locale = useLocale();
   const t = useTranslations("BlogPostActions");
   const [isOpen, setIsOpen] = useState(false);
@@ -152,7 +171,11 @@ export function ShareButton({ slug, basePath, likeKey, title, featuredImageUrl }
       if (optionId === "email") {
         globalThis.location.href = url;
       } else {
-        globalThis.open(url, "_blank", "noopener,noreferrer,width=600,height=500");
+        globalThis.open(
+          url,
+          "_blank",
+          "noopener,noreferrer,width=600,height=500",
+        );
       }
       trackEvent("blog_post_share", { slug: likeKey, method: optionId });
       setIsOpen(false);

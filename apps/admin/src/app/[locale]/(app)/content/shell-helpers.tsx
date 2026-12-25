@@ -19,7 +19,11 @@ import {
 import { redirect } from "@src/i18n/routing";
 import { callerFromAuthorized } from "@src/lib/content/caller";
 import type { ContentCollectionName } from "@src/lib/content/errors";
-import { COLLECTION_META, extractEntryLabel, isEntryProtected } from "@src/lib/content/guards";
+import {
+  COLLECTION_META,
+  extractEntryLabel,
+  isEntryProtected,
+} from "@src/lib/content/guards";
 import { isPublishEmailsEnabled } from "@src/lib/content/revalidate";
 import { getEntryEditorHref } from "@src/lib/content/routes";
 import { formatAdminTimestamp } from "@src/lib/content/status-helpers";
@@ -28,9 +32,7 @@ import {
   requirePermission,
   type Authorized,
 } from "@src/lib/rbac/require-permission";
-import type {
-  ContentDocumentView,
-} from "@src/service/content/content-core.service";
+import type { ContentDocumentView } from "@src/service/content/content-core.service";
 import {
   getContentById,
   getContentByNaturalKey,
@@ -93,7 +95,9 @@ export function parseListSearchParams(sp: {
   const q = first(sp.q).trim();
   const rawStatus = first(sp.status).trim();
   const status =
-    rawStatus === "draft" || rawStatus === "changed" || rawStatus === "published"
+    rawStatus === "draft" ||
+    rawStatus === "changed" ||
+    rawStatus === "published"
       ? rawStatus
       : "";
   const parsedPage = Number.parseInt(first(sp.page), 10);
@@ -115,9 +119,7 @@ export async function renderShellEditPage(input: {
   if (!authz) return <PermissionDenied />;
 
   const t = await getTranslations("content");
-  const panelLocale = (
-    input.locale === "en-US" ? "en-US" : "es-AR"
-  ) as Locale;
+  const panelLocale = (input.locale === "en-US" ? "en-US" : "es-AR") as Locale;
   const caller = callerFromAuthorized(authz);
 
   let view: ContentDocumentView<Record<string, unknown>> | null = null;
@@ -220,7 +222,10 @@ export async function renderFixedListPage(input: {
     input.collection,
     { page: 1, pageSize: 100 },
   );
-  const byMachine = new Map<string, ContentDocumentView<Record<string, unknown>>>();
+  const byMachine = new Map<
+    string,
+    ContentDocumentView<Record<string, unknown>>
+  >();
   if (listed.ok) {
     for (const item of listed.items) {
       const m = item.doc.draft.machineName;

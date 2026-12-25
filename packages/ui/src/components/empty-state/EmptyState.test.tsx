@@ -17,9 +17,7 @@ describe("EmptyState", () => {
   });
 
   it("renders the title as a paragraph by default and as a heading on request", () => {
-    const { rerender } = render(
-      <EmptyState title="Empty" description="d" />,
-    );
+    const { rerender } = render(<EmptyState title="Empty" description="d" />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.getByText("Empty").tagName).toBe("P");
     rerender(<EmptyState title="Empty" titleAs="h2" description="d" />);

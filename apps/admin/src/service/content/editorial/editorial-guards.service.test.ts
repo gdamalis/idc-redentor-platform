@@ -192,7 +192,9 @@ function createHarness() {
         },
         async insertOne(doc: Record<string, unknown>) {
           const insertedId = new ObjectId();
-          getColDocs(name).push(cloneDoc({ ...doc, _id: insertedId }) as RawDoc);
+          getColDocs(name).push(
+            cloneDoc({ ...doc, _id: insertedId }) as RawDoc,
+          );
           return { insertedId };
         },
         async updateOne(
@@ -262,7 +264,8 @@ function createHarness() {
     getContentDb: () => db,
     createContent: (caller, input) => createContent(caller, input, coreDeps),
     saveDraft: (caller, input) => saveDraft(caller, input, coreDeps),
-    getContentById: (caller, col, id) => getContentById(caller, col, id, coreDeps),
+    getContentById: (caller, col, id) =>
+      getContentById(caller, col, id, coreDeps),
     ensureContentIndexes: async () => {},
   };
 
@@ -288,12 +291,19 @@ function makeCaller(
 
 const SAMPLE_DOC: RichTextDoc = {
   type: "doc",
-  content: [{ type: "paragraph", content: [{ type: "text", text: "Contenido válido" }] }],
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Contenido válido" }],
+    },
+  ],
 };
 
 const SAMPLE_DOC_EN: RichTextDoc = {
   type: "doc",
-  content: [{ type: "paragraph", content: [{ type: "text", text: "Valid content" }] }],
+  content: [
+    { type: "paragraph", content: [{ type: "text", text: "Valid content" }] },
+  ],
 };
 
 const EDITOR_PERMS: PermissionKey[] = [
@@ -386,7 +396,8 @@ describe("editorial-guards.service — posts", () => {
       guardDeps,
     );
     expect(saveClashPublished.ok).toBe(false);
-    if (!saveClashPublished.ok) expect(saveClashPublished.reason).toBe("duplicate-key");
+    if (!saveClashPublished.ok)
+      expect(saveClashPublished.reason).toBe("duplicate-key");
 
     const saveClashDraft = await saveGuardedPostDraft(
       editor,
@@ -471,7 +482,14 @@ describe("editorial-guards.service — posts", () => {
     );
     expect(clearedSave.ok).toBe(true);
     expect(
-      (await getContentById<PostFields>(editor, "posts", goodCreate.doc._id, coreDeps)).ok,
+      (
+        await getContentById<PostFields>(
+          editor,
+          "posts",
+          goodCreate.doc._id,
+          coreDeps,
+        )
+      ).ok,
     ).toBe(true);
 
     // C3 (M14): validatePostBeforePublish with draftPatch omitted checks effective merged stored values
@@ -584,7 +602,11 @@ describe("editorial-guards.service — posts", () => {
 
     const unpubRefused = await unpublishContent(
       editor,
-      { collection: "posts", docId: p1.doc._id, expectedRevision: pub1.doc.revision },
+      {
+        collection: "posts",
+        docId: p1.doc._id,
+        expectedRevision: pub1.doc.revision,
+      },
       coreDeps,
     );
     expect(unpubRefused.ok).toBe(false);
@@ -602,7 +624,15 @@ describe("editorial-guards.service — topics & protected legal matrix", () => {
     const { store, guardDeps } = createHarness();
     const editor = makeCaller(EDITOR_PERMS);
 
-    for (const reserved of ["blog", "predicas", "community", "come-meet-us", "who-is-jesus", "home", "api"]) {
+    for (const reserved of [
+      "blog",
+      "predicas",
+      "community",
+      "come-meet-us",
+      "who-is-jesus",
+      "home",
+      "api",
+    ]) {
       const res = await createGuardedTopic(
         editor,
         { name: { "es-AR": "Test" }, slug: { "es-AR": reserved } },
@@ -643,8 +673,9 @@ describe("editorial-guards.service — topics & protected legal matrix", () => {
     if (!topic.ok) return;
 
     const raw = store.get("topics")![0]!;
-    ((raw.draft as Record<string, unknown>).slug as Record<string, string>)["en-US"] =
-      "blog";
+    ((raw.draft as Record<string, unknown>).slug as Record<string, string>)[
+      "en-US"
+    ] = "blog";
 
     const publishCheck = await validateTopicBeforePublish(
       editor,
@@ -723,8 +754,16 @@ describe("editorial-guards.service — topics & protected legal matrix", () => {
 
   it("enforces full protected-topic permission matrix & bilingual publish + audit (AC5, AC6, EC1)", async () => {
     const { auditLog, coreDeps, guardDeps } = createHarness();
-    const editor = makeCaller(EDITOR_PERMS, "64b000000000000000000002", "Editor Sin Permiso");
-    const admin = makeCaller(ADMIN_PERMS, "64b000000000000000000001", "Admin Legal");
+    const editor = makeCaller(
+      EDITOR_PERMS,
+      "64b000000000000000000002",
+      "Editor Sin Permiso",
+    );
+    const admin = makeCaller(
+      ADMIN_PERMS,
+      "64b000000000000000000001",
+      "Admin Legal",
+    );
 
     // 1. Editor without content:publish-protected cannot create with protected: true
     //    (C3 M10: even with reserved slug "blog", authz precedes slug validation!)
@@ -777,7 +816,10 @@ describe("editorial-guards.service — topics & protected legal matrix", () => {
       {
         docId: privacy.doc._id,
         patch: {
-          name: { "es-AR": "Política de Privacidad", "en-US": "Privacy Policy" },
+          name: {
+            "es-AR": "Política de Privacidad",
+            "en-US": "Privacy Policy",
+          },
           shortDescription: {
             "es-AR": "Cómo cuidamos tus datos.",
             "en-US": "How we care for your data.",

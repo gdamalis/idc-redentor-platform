@@ -102,7 +102,11 @@ describe("signPreviewLink & verifyPreviewLink", () => {
     });
     expect(signed.exp).toBe(String(NOW + PREVIEW_LINK_TTL_SECONDS));
 
-    const first = verifyPreviewLink({ ...signed, secret: SECRET, nowSeconds: NOW });
+    const first = verifyPreviewLink({
+      ...signed,
+      secret: SECRET,
+      nowSeconds: NOW,
+    });
     const second = verifyPreviewLink({
       ...signed,
       secret: SECRET,

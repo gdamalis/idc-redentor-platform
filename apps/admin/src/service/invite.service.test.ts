@@ -197,9 +197,9 @@ describe("revertInviteClaim", () => {
   it("issues a guarded update: sets pending/unsets acceptedAt ONLY when status is still accepted with the claim's own acceptedAt", async () => {
     const { revertInviteClaim } = await import("./invite.service");
     updateOne.mockResolvedValueOnce({ matchedCount: 1 });
-    const fakeId = { toHexString: () => "x" } as unknown as import(
-      "mongodb"
-    ).ObjectId;
+    const fakeId = {
+      toHexString: () => "x",
+    } as unknown as import("mongodb").ObjectId;
     const claimedAt = new Date("2026-01-01T00:00:00.000Z");
 
     await revertInviteClaim(fakeId, claimedAt);
@@ -217,9 +217,9 @@ describe("revertInviteClaim", () => {
 
   it("does not revert (matchedCount 0, no-op) an invite whose status moved to revoked since the claim (Codex round-3 P2)", async () => {
     const { revertInviteClaim } = await import("./invite.service");
-    const fakeId = { toHexString: () => "x" } as unknown as import(
-      "mongodb"
-    ).ObjectId;
+    const fakeId = {
+      toHexString: () => "x",
+    } as unknown as import("mongodb").ObjectId;
     const claimedAt = new Date("2026-01-01T00:00:00.000Z");
 
     // Simulates real Mongo conditional-update semantics: the guarded filter
@@ -252,14 +252,19 @@ describe("revertInviteClaim", () => {
 });
 
 describe("createInvite", () => {
-  const session = { id: "session" } as unknown as import("mongodb").ClientSession;
+  const session = {
+    id: "session",
+  } as unknown as import("mongodb").ClientSession;
 
   it("upserts a normalized, pending invite via a single atomic findOneAndUpdate, and computes expiresAt", async () => {
     const { createInvite } = await import("./invite.service");
     findOneAndUpdate.mockResolvedValueOnce({
       ok: 1,
       value: { _id: { toHexString: () => "inv1" } },
-      lastErrorObject: { updatedExisting: false, upserted: { toHexString: () => "inv1" } },
+      lastErrorObject: {
+        updatedExisting: false,
+        upserted: { toHexString: () => "inv1" },
+      },
     });
 
     const before = Date.now();
@@ -291,8 +296,12 @@ describe("createInvite", () => {
     const expiryMs =
       update.$set.expiresAt.getTime() - update.$setOnInsert.createdAt.getTime();
     expect(expiryMs).toBe(7 * 24 * 60 * 60 * 1000);
-    expect(update.$set.expiresAt.getTime()).toBeGreaterThanOrEqual(before + expiryMs - 1000);
-    expect(update.$set.expiresAt.getTime()).toBeLessThanOrEqual(after + expiryMs + 1000);
+    expect(update.$set.expiresAt.getTime()).toBeGreaterThanOrEqual(
+      before + expiryMs - 1000,
+    );
+    expect(update.$set.expiresAt.getTime()).toBeLessThanOrEqual(
+      after + expiryMs + 1000,
+    );
     expect(options).toEqual({
       upsert: true,
       returnDocument: "after",
@@ -316,11 +325,20 @@ describe("createInvite", () => {
     });
 
     const result = await createInvite(
-      { email: "expired@idcr.org", roleIds: ["r1"], locale: "es-AR", invitedByUserId: "admin1" },
+      {
+        email: "expired@idcr.org",
+        roleIds: ["r1"],
+        locale: "es-AR",
+        invitedByUserId: "admin1",
+      },
       session,
     );
 
-    expect(result).toEqual({ ok: true, inviteId: "inv-expired", refreshed: true });
+    expect(result).toEqual({
+      ok: true,
+      inviteId: "inv-expired",
+      refreshed: true,
+    });
   });
 
   it("refreshes an address with a LIVE pending invite, returning the same inviteId with refreshed:true", async () => {
@@ -332,7 +350,12 @@ describe("createInvite", () => {
     });
 
     const result = await createInvite(
-      { email: "live@idcr.org", roleIds: ["r2"], locale: "en-US", invitedByUserId: "admin1" },
+      {
+        email: "live@idcr.org",
+        roleIds: ["r2"],
+        locale: "en-US",
+        invitedByUserId: "admin1",
+      },
       session,
     );
 
@@ -348,11 +371,18 @@ describe("createInvite", () => {
   // transaction) to the caller (`inviteUserAction`, see actions.test.ts).
   it("returns { ok: false, reason: 'insert-race' } on a duplicate-key error, without retrying", async () => {
     const { createInvite } = await import("./invite.service");
-    const duplicateKeyError = Object.assign(new Error("duplicate"), { code: 11000 });
+    const duplicateKeyError = Object.assign(new Error("duplicate"), {
+      code: 11000,
+    });
     findOneAndUpdate.mockRejectedValueOnce(duplicateKeyError);
 
     const result = await createInvite(
-      { email: "race@idcr.org", roleIds: ["r1"], locale: "es-AR", invitedByUserId: "admin1" },
+      {
+        email: "race@idcr.org",
+        roleIds: ["r1"],
+        locale: "es-AR",
+        invitedByUserId: "admin1",
+      },
       session,
     );
 
@@ -366,7 +396,12 @@ describe("createInvite", () => {
 
     await expect(
       createInvite(
-        { email: "ana@idcr.org", roleIds: ["r1"], locale: "es-AR", invitedByUserId: "admin1" },
+        {
+          email: "ana@idcr.org",
+          roleIds: ["r1"],
+          locale: "es-AR",
+          invitedByUserId: "admin1",
+        },
         session,
       ),
     ).rejects.toThrow("connection reset");
@@ -385,7 +420,11 @@ describe("createInvite", () => {
       {} as never,
     );
 
-    expect(result).toEqual({ ok: true, inviteId: "inv-seed", refreshed: false });
+    expect(result).toEqual({
+      ok: true,
+      inviteId: "inv-seed",
+      refreshed: false,
+    });
 
     const update = findOneAndUpdate.mock.calls[0]?.[1];
     // The key must be ABSENT, not present-and-undefined: the driver serialises

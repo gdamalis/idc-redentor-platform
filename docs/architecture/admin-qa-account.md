@@ -199,13 +199,13 @@ file to the other workstation (never through git).
 
 ## Code map
 
-| File                                                                         | Role                                                                 |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `apps/admin/scripts/qa-auth.ts`                                              | process shell of the sign-in verb                                    |
-| `apps/admin/src/lib/qa-auth/sign-in.ts`                                      | stdin/contract parsing, Firebase sign-in, session exchange, envelope |
-| `apps/admin/src/lib/qa-auth/host-gate.ts`                                    | exact per-env host allowlist, production deny                        |
-| `apps/admin/scripts/qa-account.ts`                                           | process shell of `provision` / `rotate`                              |
-| `apps/admin/src/lib/qa-auth/qa-account.ts`                                   | DB guard, password generation, qa-env merge, provision/rotate        |
+| File                                                                      | Role                                                                 |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `apps/admin/scripts/qa-auth.ts`                                           | process shell of the sign-in verb                                    |
+| `apps/admin/src/lib/qa-auth/sign-in.ts`                                   | stdin/contract parsing, Firebase sign-in, session exchange, envelope |
+| `apps/admin/src/lib/qa-auth/host-gate.ts`                                 | exact per-env host allowlist, production deny                        |
+| `apps/admin/scripts/qa-account.ts`                                        | process shell of `provision` / `rotate`                              |
+| `apps/admin/src/lib/qa-auth/qa-account.ts`                                | DB guard, password generation, qa-env merge, provision/rotate        |
 | `yoke.config.json` → `qa.auth`, `qa.env.{previewAdmin,stagingAdmin}.auth` | the harness declaration                                              |
 
 ## Reading saved records

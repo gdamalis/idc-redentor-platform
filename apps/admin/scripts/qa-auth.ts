@@ -25,14 +25,16 @@ import type { SignInOutcome } from "@src/lib/qa-auth/sign-in";
 const emit = (outcome: SignInOutcome): never => {
   // writeSync: process.exit does not flush an async stdout pipe.
   writeSync(1, `${JSON.stringify(outcome.envelope)}\n`);
-  for (const line of outcome.envelope.diagnostics) process.stderr.write(`${line}\n`);
+  for (const line of outcome.envelope.diagnostics)
+    process.stderr.write(`${line}\n`);
   process.exit(outcome.exitCode);
 };
 
 async function readStdin(): Promise<string> {
   if (process.stdin.isTTY) return "";
   const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk as Buffer));
+  for await (const chunk of process.stdin)
+    chunks.push(Buffer.from(chunk as Buffer));
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -59,7 +61,12 @@ async function main(): Promise<never> {
 
 // No top-level await: apps/admin compiles scripts to CommonJS (see seed-admin.ts).
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.name : "Error"}: unexpected failure\n`);
-  writeSync(1, `${JSON.stringify({ contract: QA_AUTH_CONTRACT, ok: false, diagnostics: ["unexpected failure"] })}\n`);
+  process.stderr.write(
+    `${error instanceof Error ? error.name : "Error"}: unexpected failure\n`,
+  );
+  writeSync(
+    1,
+    `${JSON.stringify({ contract: QA_AUTH_CONTRACT, ok: false, diagnostics: ["unexpected failure"] })}\n`,
+  );
   process.exit(1);
 });

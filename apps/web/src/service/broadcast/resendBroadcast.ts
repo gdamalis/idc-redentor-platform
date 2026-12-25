@@ -18,7 +18,11 @@ export interface BroadcastParams {
 
 export type BroadcastDispatchResult =
   | { ok: true; id: string }
-  | { ok: false; reason: "resend-not-configured" | "send-failed"; message?: string };
+  | {
+      ok: false;
+      reason: "resend-not-configured" | "send-failed";
+      message?: string;
+    };
 
 export function isResendBroadcastConfigured(locale: BroadcastLocale): boolean {
   return Boolean(process.env.RESEND_API_KEY && resolveAudienceId(locale));

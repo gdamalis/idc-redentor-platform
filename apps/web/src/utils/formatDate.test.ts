@@ -69,7 +69,7 @@ const AUTHORED_DATE = "2026-02-16";
 const AUTHORED_DAY = "16";
 
 describe("timezone stability (ICR-103)", () => {
-  it("withTimeZone restores an originally-unset TZ by deleting it, not as the string \"undefined\"", () => {
+  it('withTimeZone restores an originally-unset TZ by deleting it, not as the string "undefined"', () => {
     const original = process.env.TZ;
     delete process.env.TZ;
 

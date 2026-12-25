@@ -31,7 +31,12 @@ const blog = (overrides: Partial<BlogPostView> = {}): BlogPostView =>
 
 /** Minimal sermon fixture — only fields the orchestrator reads */
 const sermon = (overrides: Partial<SermonView> = {}): SermonView =>
-  ({ title: "S", slug: "s", excerpt: "e", ...overrides }) as unknown as SermonView;
+  ({
+    title: "S",
+    slug: "s",
+    excerpt: "e",
+    ...overrides,
+  }) as unknown as SermonView;
 
 describe("notifyOnPublish", () => {
   it("ignores unsupported content types (no send)", async () => {

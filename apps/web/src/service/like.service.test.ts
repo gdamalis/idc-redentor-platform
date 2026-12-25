@@ -149,9 +149,7 @@ describe("toggleLike", () => {
   });
 
   it("unlikes a legacy document that has no visitorLikedAt array", async () => {
-    findOne.mockResolvedValueOnce(
-      doc({ count: 2, visitors: ["v1", "v2"] }),
-    );
+    findOne.mockResolvedValueOnce(doc({ count: 2, visitors: ["v1", "v2"] }));
     await expect(toggleLike("post-1", "v1")).resolves.toEqual({
       ok: true,
       count: 1,

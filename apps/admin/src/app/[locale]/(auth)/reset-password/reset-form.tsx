@@ -22,19 +22,23 @@ const INITIAL_STATE: ResetRequestState = { submitted: false };
 export function ResetForm() {
   const t = useTranslations("auth.resetPassword");
   const locale = useLocale();
-  const [state, formAction, isPending] = useActionState<ResetRequestState, FormData>(
-    async (_previous, formData) => {
-      const email = String(formData.get("email") ?? "");
-      const resolvedLocale = isValidLocale(locale) ? locale : i18n.defaultLocale;
-      await requestPasswordReset(email, resolvedLocale);
-      return { submitted: true };
-    },
-    INITIAL_STATE,
-  );
+  const [state, formAction, isPending] = useActionState<
+    ResetRequestState,
+    FormData
+  >(async (_previous, formData) => {
+    const email = String(formData.get("email") ?? "");
+    const resolvedLocale = isValidLocale(locale) ? locale : i18n.defaultLocale;
+    await requestPasswordReset(email, resolvedLocale);
+    return { submitted: true };
+  }, INITIAL_STATE);
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-6">
-      <PageHeader title={t("title")} description={t("subtitle")} align="center" />
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        align="center"
+      />
 
       <form action={formAction} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">

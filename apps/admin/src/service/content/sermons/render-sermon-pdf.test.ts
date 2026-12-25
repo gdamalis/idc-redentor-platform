@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright-core";
-import type { AuthorFields, BibleVerseFields, SermonFields } from "@idcr/content";
-import {
-  mapSermonSnapshotToPdf,
-  renderSermonPdfs,
-} from "./render-sermon-pdf";
+import type {
+  AuthorFields,
+  BibleVerseFields,
+  SermonFields,
+} from "@idcr/content";
+import { mapSermonSnapshotToPdf, renderSermonPdfs } from "./render-sermon-pdf";
 
 const RESOLVED = {
   authorsById: new Map<string, AuthorFields>([
@@ -88,7 +89,12 @@ describe("render-sermon-pdf", () => {
       content: { "es-AR": BILINGUAL_SERMON.content!["es-AR"] },
     };
     const { browser, htmls, browserClose } = makeFakeBrowser();
-    const out = await renderSermonPdfs(esOnly, RESOLVED, 2, async () => browser);
+    const out = await renderSermonPdfs(
+      esOnly,
+      RESOLVED,
+      2,
+      async () => browser,
+    );
 
     expect(out["es-AR"]).toBeInstanceOf(Buffer);
     expect(out["en-US"]).toBeUndefined();

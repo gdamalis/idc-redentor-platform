@@ -163,11 +163,7 @@ export function SermonEmbeddedMediaNodeView({
                   size="sm"
                   className="gap-1 px-2 text-xs"
                 >
-                  <a
-                    href={doc.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a href={doc.url} target="_blank" rel="noopener noreferrer">
                     {t("openPdf")}
                     <ExternalLink className="size-3" aria-hidden="true" />
                   </a>

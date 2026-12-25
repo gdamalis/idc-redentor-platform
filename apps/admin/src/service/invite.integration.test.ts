@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { Collection } from "mongodb";
 import type { ClientSession } from "mongodb";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { PERMISSION_KEYS } from "@src/lib/rbac/permissions";
 import type { AdminUser, Invite, RbacAuditEntry } from "@src/service/types";
 
@@ -256,10 +264,7 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     const pastExpiry = new Date(Date.now() - 24 * 60 * 60 * 1000);
     await getAdminDb()
       .collection("invites")
-      .updateOne(
-        { _id: initialDoc._id },
-        { $set: { expiresAt: pastExpiry } },
-      );
+      .updateOne({ _id: initialDoc._id }, { $set: { expiresAt: pastExpiry } });
 
     const expiredRefresh = await withAdminTransaction((session) =>
       createInvite(
@@ -394,10 +399,7 @@ describe("createInvite and invites partial unique index (real MongoDB)", () => {
     let totalCreateInviteCalls = 0;
     let writeConflictCount = 0;
 
-    const runConcurrentInvite = (
-      roleId: string,
-      locale: "es-AR" | "en-US",
-    ) =>
+    const runConcurrentInvite = (roleId: string, locale: "es-AR" | "en-US") =>
       withAdminTransaction(async (session) => {
         const isFirstAttempt = !seenSessions.has(session);
 

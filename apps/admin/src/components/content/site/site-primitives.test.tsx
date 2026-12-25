@@ -11,7 +11,14 @@ const { mockSearchBibleVersesAction } = vi.hoisted(() => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -170,11 +177,7 @@ describe("Shared site-editor building blocks", () => {
     // External reset to another verse ID drops stale Juan 3:16 and resolves v2
     rerender(
       <NextIntlClientProvider locale="es-AR" messages={esMessages}>
-        <SingleVerseField
-          value="v2"
-          initialVerse={null}
-          onChange={onChange}
-        />
+        <SingleVerseField value="v2" initialVerse={null} onChange={onChange} />
       </NextIntlClientProvider>,
     );
     expect(screen.queryByText("Juan 3:16 · RVR1960")).toBeNull();
@@ -200,7 +203,9 @@ describe("Shared site-editor building blocks", () => {
     );
 
     expect(screen.getByText("Información · Oración")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Copiar del español" }));
+    await user.click(
+      screen.getByRole("button", { name: "Copiar del español" }),
+    );
     expect(onChange).toHaveBeenCalledWith({
       "es-AR": ["Información", "Oración"],
       "en-US": ["Información", "Oración"],

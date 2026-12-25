@@ -14,10 +14,13 @@ export type SiteErrorContext =
   | "singleEmailForm"
   | "contactForm";
 
-const BELIEF_ITEM_PATH_RE = /^items\.(\d+)\.(title|description|kind)(?:\.(es-AR|en-US))?(?:\..*)?$/;
-const MENU_ITEM_PATH_RE = /^menuItems\.(\d+)\.(groupName|groupLink)(?:\.(es-AR|en-US))?$/;
+const BELIEF_ITEM_PATH_RE =
+  /^items\.(\d+)\.(title|description|kind)(?:\.(es-AR|en-US))?(?:\..*)?$/;
+const MENU_ITEM_PATH_RE =
+  /^menuItems\.(\d+)\.(groupName|groupLink)(?:\.(es-AR|en-US))?$/;
 const SOCIAL_LINK_PATH_RE = /^socialLinks\.(\d+)\.(platform|url)$/;
-const CONTACT_FIELD_PATH_RE = /^fields\.(\d+)\.(name|placeholder|values)(?:\.(es-AR|en-US))?(?:\..*)?$/;
+const CONTACT_FIELD_PATH_RE =
+  /^fields\.(\d+)\.(name|placeholder|values)(?:\.(es-AR|en-US))?(?:\..*)?$/;
 
 function isRichTextProfileError(
   path: string,
@@ -75,7 +78,8 @@ export function createSiteFieldErrorMapper(
     // Belief collection indexed item errors
     if (context === "beliefCollection") {
       if (path === "items") return t("errors.beliefItemsEmpty");
-      if (path === "title" || path === "title.es-AR") return t("errors.titleEs");
+      if (path === "title" || path === "title.es-AR")
+        return t("errors.titleEs");
       if (path === "title.en-US") return t("errors.titleEn");
       if (path.startsWith("description.es-AR") || path === "description") {
         return isRichTextProfileError(path, rawMessages)
@@ -130,7 +134,11 @@ export function createSiteFieldErrorMapper(
 
     // Event banner errors
     if (context === "eventBanner") {
-      if (path === "event" || path === "event.name" || path === "event.name.es-AR") {
+      if (
+        path === "event" ||
+        path === "event.name" ||
+        path === "event.name.es-AR"
+      ) {
         return t("errors.eventNameEs");
       }
       if (path === "event.dayOfWeek" || path === "event.dayOfWeek.es-AR") {
@@ -143,7 +151,8 @@ export function createSiteFieldErrorMapper(
 
     // SEO entry errors
     if (context === "seoEntry") {
-      if (path === "title" || path === "title.es-AR") return t("errors.titleEs");
+      if (path === "title" || path === "title.es-AR")
+        return t("errors.titleEs");
       if (path === "description" || path === "description.es-AR") {
         return t("errors.descriptionEs");
       }
@@ -189,7 +198,8 @@ export function createSiteFieldErrorMapper(
 
     // Single email form errors
     if (context === "singleEmailForm") {
-      if (path === "title" || path === "title.es-AR") return t("errors.titleEs");
+      if (path === "title" || path === "title.es-AR")
+        return t("errors.titleEs");
       if (path === "ctaText" || path === "ctaText.es-AR") {
         return t("errors.ctaTextEs");
       }
@@ -197,7 +207,8 @@ export function createSiteFieldErrorMapper(
 
     // Contact form errors
     if (context === "contactForm") {
-      if (path === "title" || path === "title.es-AR") return t("errors.titleEs");
+      if (path === "title" || path === "title.es-AR")
+        return t("errors.titleEs");
       if (path === "description" || path === "description.es-AR") {
         return t("errors.descriptionEs");
       }

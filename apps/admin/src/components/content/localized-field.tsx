@@ -50,17 +50,20 @@ export function LocalizedFieldReference({
               {expanded ? t("hideOriginal") : t("showOriginal")}
             </Button>
           )}
-          {isEnglishEmpty && !readOnly && onCopyFromSpanish && spanishOriginal && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="px-2 text-xs"
-              onClick={onCopyFromSpanish}
-            >
-              {t("copy")}
-            </Button>
-          )}
+          {isEnglishEmpty &&
+            !readOnly &&
+            onCopyFromSpanish &&
+            spanishOriginal && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="px-2 text-xs"
+                onClick={onCopyFromSpanish}
+              >
+                {t("copy")}
+              </Button>
+            )}
         </div>
       </div>
 

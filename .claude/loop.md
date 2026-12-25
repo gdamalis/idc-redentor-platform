@@ -1,6 +1,7 @@
 Keep vigil on the current branch's open pull request using the yoke:vigil skill.
 
 Each iteration:
+
 1. Address unresolved review comments (superpowers:receiving-code-review; reply to each thread).
 2. Fix failing CI checks unless the same failure exists on main (superpowers:systematic-debugging).
 3. Resolve merge conflicts with main; run tests before pushing.

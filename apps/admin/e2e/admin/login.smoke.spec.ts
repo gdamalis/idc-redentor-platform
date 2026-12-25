@@ -15,11 +15,17 @@ test.describe("admin login page smoke", () => {
     expect(res?.status()).toBe(200);
     await expect(page).toHaveURL(/\/es-AR\/login(?:\?|$)/);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Iniciá sesión" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Iniciá sesión" }),
+    ).toBeVisible();
     await expect(page.getByLabel("Correo electrónico")).toBeVisible();
     await expect(page.getByLabel("Contraseña")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continuar con Google" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Continuar con Google" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Iniciar sesión" }),
+    ).toBeVisible();
   });
 
   test("/en-US/login renders English sign-in form", async ({ page }) => {
@@ -27,10 +33,14 @@ test.describe("admin login page smoke", () => {
     expect(res?.status()).toBe(200);
     await expect(page).toHaveURL(/\/en-US\/login(?:\?|$)/);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Sign in" }),
+    ).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Continue with Google" }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 });

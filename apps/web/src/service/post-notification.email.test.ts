@@ -44,7 +44,7 @@ describe("buildPostNotificationEmail", () => {
       content: {
         title: 'Fe & <script>alert(1)</script> "hoy"',
         slug: "fe-hoy",
-        excerpt: 'Resumen <img src=x onerror=alert(1)> & más',
+        excerpt: "Resumen <img src=x onerror=alert(1)> & más",
         imageUrl: 'https://img.example.org/pic.jpg?a=1&b=" onerror="alert(1)',
       },
       locale: "es-AR",

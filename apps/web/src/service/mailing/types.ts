@@ -9,4 +9,3 @@ export interface EmailContent {
 export interface EmailAdapter {
   sendEmail(content: EmailContent): Promise<boolean>;
 }
-

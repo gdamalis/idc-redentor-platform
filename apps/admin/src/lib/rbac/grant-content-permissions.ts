@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { getAdminDb, withAdminTransaction } from "@src/service/database.service";
+import {
+  getAdminDb,
+  withAdminTransaction,
+} from "@src/service/database.service";
 import { appendAuditEntry } from "@src/service/rbac-audit.service";
 import { ensureRbacIndexes } from "@src/service/role.service";
 import { roleSchema } from "@src/service/types";
@@ -69,9 +72,7 @@ const grantArgsSchema = z.object({
   actorEmail: z.string().trim().email().optional(),
 });
 
-export function parseGrantArgs(
-  argv: readonly string[],
-): ParseGrantArgsResult {
+export function parseGrantArgs(argv: readonly string[]): ParseGrantArgsResult {
   const raw: Record<string, string | boolean> = {};
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -123,7 +124,11 @@ export function parseGrantArgs(
 export function exitCodeForGrant(
   result:
     | GrantContentPermissionsResult
-    | { readonly ok: false; readonly reason: "usage"; readonly message: string },
+    | {
+        readonly ok: false;
+        readonly reason: "usage";
+        readonly message: string;
+      },
 ): 0 | 1 | 2 {
   if (result.ok) return 0;
   return result.reason === "write-failed" ? 1 : 2;

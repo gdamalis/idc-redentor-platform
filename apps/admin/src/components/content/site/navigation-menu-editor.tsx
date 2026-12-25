@@ -115,7 +115,13 @@ export function NavigationMenuEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countNavigationMenuMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const menuItems = values.menuItems ?? [];
 
         const updateItem = (
@@ -164,8 +170,9 @@ export function NavigationMenuEditor({
                       requiredToPublish={activeLocale === "es-AR"}
                       requiredMarkLabel={requiredMark}
                       error={
-                        getError(`menuItems.${idx}.groupName.${activeLocale}`) ??
-                        getError(`menuItems.${idx}.groupName`)
+                        getError(
+                          `menuItems.${idx}.groupName.${activeLocale}`,
+                        ) ?? getError(`menuItems.${idx}.groupName`)
                       }
                     >
                       <Input

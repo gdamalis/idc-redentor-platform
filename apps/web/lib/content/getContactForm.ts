@@ -53,7 +53,7 @@ async function fetchContactForm(
     description: resolveLocalized(fields.description, locale) ?? "",
     ctaText: resolveLocalized(fields.ctaText, locale) ?? "",
     image: fields.image
-      ? toImageView(mediaMap.get(fields.image), locale) ?? null
+      ? (toImageView(mediaMap.get(fields.image), locale) ?? null)
       : null,
     agreementNote: buildRichTextView(agreementDoc, mediaMap, locale),
     bibleVerse: toStructuredBibleVerseView(verse, locale),

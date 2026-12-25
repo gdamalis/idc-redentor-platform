@@ -69,7 +69,9 @@ function resolveErrorKey(code: string | undefined): LoginErrorKey {
 }
 
 function sanitizeCallbackUrl(callbackUrl: string | undefined): string {
-  return callbackUrl && LOCAL_PATH_PATTERN.test(callbackUrl) ? callbackUrl : "/";
+  return callbackUrl && LOCAL_PATH_PATTERN.test(callbackUrl)
+    ? callbackUrl
+    : "/";
 }
 
 // `callbackUrl` arrives with its original `/{locale}` prefix (the proxy built
@@ -222,7 +224,11 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
     setErrorKey(null);
     setIsSubmitting(true);
     try {
-      const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+      const credential = await signInWithEmailAndPassword(
+        getFirebaseAuth(),
+        email,
+        password,
+      );
       await postSession(credential.user);
     } catch (error) {
       setErrorKey(resolveErrorKey(getErrorCode(error)));
@@ -240,7 +246,10 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
       await postSession(credential.user);
     } catch (error) {
       const code = getErrorCode(error);
-      if (code === "auth/popup-blocked" || code === "auth/popup-closed-by-user") {
+      if (
+        code === "auth/popup-blocked" ||
+        code === "auth/popup-closed-by-user"
+      ) {
         try {
           await signInWithRedirect(auth, new GoogleAuthProvider());
           return;
@@ -257,7 +266,11 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-6">
-      <PageHeader title={t("title")} description={t("subtitle")} align="center" />
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        align="center"
+      />
 
       {errorKey && <Notice variant="error">{t(`errors.${errorKey}`)}</Notice>}
 
@@ -278,7 +291,10 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>
 
-      <form className="flex flex-col gap-4" onSubmit={(event) => void handleEmailPassword(event)}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => void handleEmailPassword(event)}
+      >
         <div className="flex flex-col gap-1.5">
           <label htmlFor="email" className="text-sm font-medium">
             {t("emailLabel")}

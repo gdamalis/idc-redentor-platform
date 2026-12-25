@@ -6,9 +6,10 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@src/i18n/config", () => ({
-  buildLocaleAlternates: vi
-    .fn()
-    .mockReturnValue({ "es-AR": "/es-AR/blog/slug", "en-US": "/en-US/blog/slug" }),
+  buildLocaleAlternates: vi.fn().mockReturnValue({
+    "es-AR": "/es-AR/blog/slug",
+    "en-US": "/en-US/blog/slug",
+  }),
 }));
 
 vi.mock("./content/draft-mode", () => ({
@@ -41,7 +42,10 @@ beforeEach(() => {
 const FAKE_POST = {
   seoTitle: "Test Post",
   seoDescription: "A test post description.",
-  featuredImage: { url: "https://media.public.blob.vercel-storage.com/hero.jpg", title: "Hero" },
+  featuredImage: {
+    url: "https://media.public.blob.vercel-storage.com/hero.jpg",
+    title: "Hero",
+  },
   publishedDate: "2025-01-01",
   sys: { id: "post-1", publishedAt: "2025-01-02T00:00:00Z" },
   author: { name: "Ana López" },
@@ -70,7 +74,10 @@ const FAKE_EVENT_BANNER = {
     googleMapsUrl: "https://maps.google.com/?q=...",
     location: { lat: -34.6058, lon: -58.4287 },
   },
-  image: { url: "https://media.public.blob.vercel-storage.com/event.jpg", title: "Event" },
+  image: {
+    url: "https://media.public.blob.vercel-storage.com/event.jpg",
+    title: "Event",
+  },
   sys: { id: "event-1" },
   __typename: "EventBanner",
 };
@@ -108,7 +115,9 @@ describe("buildArticleJsonLd", () => {
 
   it("uses redentor_logo.png (LOGO.default) for publisher.logo.url", () => {
     const ld = buildArticleJsonLd(FAKE_POST, "es-AR");
-    expect(ld.publisher.logo.url).toBe(`${BASE_URL}/assets/img/redentor_logo.png`);
+    expect(ld.publisher.logo.url).toBe(
+      `${BASE_URL}/assets/img/redentor_logo.png`,
+    );
   });
 
   it("handles missing featuredImage and missing author gracefully for incomplete drafts", () => {
@@ -126,11 +135,14 @@ describe("buildArticleJsonLd", () => {
       locale: "es-AR",
       path: "blog/test-post",
     });
-    const ogImages = (meta.openGraph as Record<string, unknown>)?.images as Array<{
+    const ogImages = (meta.openGraph as Record<string, unknown>)
+      ?.images as Array<{
       url: string;
     }>;
     expect(ogImages?.[0]?.url).toContain("og_default.jpeg");
-    expect((meta.openGraph as Record<string, unknown>)?.authors).toBeUndefined();
+    expect(
+      (meta.openGraph as Record<string, unknown>)?.authors,
+    ).toBeUndefined();
   });
 });
 
@@ -196,9 +208,7 @@ describe("buildOrganizationJsonLd", () => {
 
   it("sets address streetAddress", () => {
     const ld = buildOrganizationJsonLd("es-AR");
-    expect(ld.address.streetAddress).toBe(
-      "Tte. Gral. Juan Domingo Perón 4385",
-    );
+    expect(ld.address.streetAddress).toBe("Tte. Gral. Juan Domingo Perón 4385");
   });
 
   it("sets address addressLocality to Buenos Aires", () => {
@@ -258,14 +268,14 @@ describe("buildEventJsonLd", () => {
     expect(ld.description).toBe("Todos bienvenidos");
   });
 
-  it('sets eventAttendanceMode to OfflineEventAttendanceMode', () => {
+  it("sets eventAttendanceMode to OfflineEventAttendanceMode", () => {
     const ld = buildEventJsonLd(FAKE_EVENT_BANNER, "es-AR");
     expect(ld.eventAttendanceMode).toBe(
       "https://schema.org/OfflineEventAttendanceMode",
     );
   });
 
-  it('sets eventStatus to EventScheduled', () => {
+  it("sets eventStatus to EventScheduled", () => {
     const ld = buildEventJsonLd(FAKE_EVENT_BANNER, "es-AR");
     expect(ld.eventStatus).toBe("https://schema.org/EventScheduled");
   });
@@ -290,7 +300,7 @@ describe("buildEventJsonLd", () => {
     expect(ld.eventSchedule?.repeatFrequency).toBe("P1W");
   });
 
-  it("sets location @type to \"Place\"", () => {
+  it('sets location @type to "Place"', () => {
     const ld = buildEventJsonLd(FAKE_EVENT_BANNER, "es-AR");
     expect(ld.location?.["@type"]).toBe("Place");
   });
@@ -335,7 +345,10 @@ describe("buildEventJsonLd", () => {
   });
 
   it("omits location when location is null — no throw", () => {
-    const ld = buildEventJsonLd({ ...FAKE_EVENT_BANNER, location: null }, "es-AR");
+    const ld = buildEventJsonLd(
+      { ...FAKE_EVENT_BANNER, location: null },
+      "es-AR",
+    );
     expect(ld.location).toBeUndefined();
   });
 
@@ -449,7 +462,11 @@ describe("buildEventJsonLd", () => {
 
     const mondayBanner = {
       ...FAKE_EVENT_BANNER,
-      eventInfo: { ...FAKE_EVENT_BANNER.eventInfo, dayOfWeek: "Lunes", time: "19:00" },
+      eventInfo: {
+        ...FAKE_EVENT_BANNER.eventInfo,
+        dayOfWeek: "Lunes",
+        time: "19:00",
+      },
     };
     const ldMonday = buildEventJsonLd(mondayBanner, "es-AR", { now });
     expect(ldMonday.startDate).toBe("2026-04-20T19:00:00-03:00");
@@ -466,7 +483,11 @@ describe("buildEventJsonLd", () => {
     // 2028 is a leap year. 2028-02-27T15:00:00Z = Sunday 2028-02-27 -> next Tuesday is 2028-02-29.
     const tuesdayBanner = {
       ...FAKE_EVENT_BANNER,
-      eventInfo: { ...FAKE_EVENT_BANNER.eventInfo, dayOfWeek: "Martes", time: "20:00" },
+      eventInfo: {
+        ...FAKE_EVENT_BANNER.eventInfo,
+        dayOfWeek: "Martes",
+        time: "20:00",
+      },
     };
     const leapDay = buildEventJsonLd(tuesdayBanner, "es-AR", {
       now: new Date("2028-02-27T15:00:00Z"),
@@ -479,18 +500,46 @@ describe("buildEventJsonLd", () => {
     const now = new Date("2026-04-20T15:00:00Z");
 
     const cases = [
-      { dayOfWeek: "Todos los domingos", expectedByDay: "https://schema.org/Sunday", expectedDate: "2026-04-26" },
-      { dayOfWeek: "Every Wednesday", expectedByDay: "https://schema.org/Wednesday", expectedDate: "2026-04-22" },
-      { dayOfWeek: "Miércoles", expectedByDay: "https://schema.org/Wednesday", expectedDate: "2026-04-22" },
-      { dayOfWeek: "Sábados", expectedByDay: "https://schema.org/Saturday", expectedDate: "2026-04-25" },
-      { dayOfWeek: "Jueves", expectedByDay: "https://schema.org/Thursday", expectedDate: "2026-04-23" },
-      { dayOfWeek: "Fridays", expectedByDay: "https://schema.org/Friday", expectedDate: "2026-04-24" },
+      {
+        dayOfWeek: "Todos los domingos",
+        expectedByDay: "https://schema.org/Sunday",
+        expectedDate: "2026-04-26",
+      },
+      {
+        dayOfWeek: "Every Wednesday",
+        expectedByDay: "https://schema.org/Wednesday",
+        expectedDate: "2026-04-22",
+      },
+      {
+        dayOfWeek: "Miércoles",
+        expectedByDay: "https://schema.org/Wednesday",
+        expectedDate: "2026-04-22",
+      },
+      {
+        dayOfWeek: "Sábados",
+        expectedByDay: "https://schema.org/Saturday",
+        expectedDate: "2026-04-25",
+      },
+      {
+        dayOfWeek: "Jueves",
+        expectedByDay: "https://schema.org/Thursday",
+        expectedDate: "2026-04-23",
+      },
+      {
+        dayOfWeek: "Fridays",
+        expectedByDay: "https://schema.org/Friday",
+        expectedDate: "2026-04-24",
+      },
     ];
 
     for (const testCase of cases) {
       const banner = {
         ...FAKE_EVENT_BANNER,
-        eventInfo: { ...FAKE_EVENT_BANNER.eventInfo, dayOfWeek: testCase.dayOfWeek, time: "19:30" },
+        eventInfo: {
+          ...FAKE_EVENT_BANNER.eventInfo,
+          dayOfWeek: testCase.dayOfWeek,
+          time: "19:30",
+        },
       };
       const ld = buildEventJsonLd(banner, "en-US", { now });
       expect(ld.eventSchedule?.byDay).toBe(testCase.expectedByDay);
@@ -568,7 +617,10 @@ describe("buildEventJsonLd", () => {
       expect(() => buildEventJsonLd(banner, "es-AR", { now })).not.toThrow();
       const ld = buildEventJsonLd(banner, "es-AR", { now });
       expect(ld.startDate, `dayOfWeek="${dayOfWeek}"`).toBeUndefined();
-      expect(ld.eventSchedule?.byDay, `dayOfWeek="${dayOfWeek}"`).toBeUndefined();
+      expect(
+        ld.eventSchedule?.byDay,
+        `dayOfWeek="${dayOfWeek}"`,
+      ).toBeUndefined();
     }
   });
 

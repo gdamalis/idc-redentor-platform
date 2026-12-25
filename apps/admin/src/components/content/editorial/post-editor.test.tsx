@@ -56,7 +56,10 @@ vi.mock("@src/components/content/media", () => ({
   }) => (
     <div data-testid="mock-media-field">
       <span>{value ?? "empty-media"}</span>
-      <button type="button" onClick={() => onChange("64b0000000000000000000aa")}>
+      <button
+        type="button"
+        onClick={() => onChange("64b0000000000000000000aa")}
+      >
         Pick mock image
       </button>
     </div>
@@ -78,7 +81,14 @@ vi.mock("@src/components/content/rich-text/rich-text-editor", () => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -165,7 +175,9 @@ describe("PostEditor", () => {
     await user.click(screen.getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => {
-      expect(screen.getAllByText("Falta la imagen destacada.").length).toBeGreaterThan(0);
+      expect(
+        screen.getAllByText("Falta la imagen destacada.").length,
+      ).toBeGreaterThan(0);
       expect(screen.getAllByText("Elegí un autor.").length).toBeGreaterThan(0);
       expect(
         screen.getAllByText("Ingresá la fecha de publicación.").length,
@@ -366,7 +378,12 @@ describe("PostEditor", () => {
     const user = userEvent.setup();
     const importedBody = {
       type: "doc" as const,
-      content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text: "Texto intacto" }] }],
+      content: [
+        {
+          type: "paragraph" as const,
+          content: [{ type: "text" as const, text: "Texto intacto" }],
+        },
+      ],
     };
     const publishedDoc: SerializedContentDoc<PostFields> = {
       _id: "64b000000000000000000011",
@@ -420,7 +437,9 @@ describe("PostEditor", () => {
     );
 
     // Unknown stored category shown as-is with guidance
-    expect(screen.getByText("LegacyUnknown (no reconocida)")).toBeInTheDocument();
+    expect(
+      screen.getByText("LegacyUnknown (no reconocida)"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Esta categoría no es reconocida por el sitio/),
     ).toBeInTheDocument();
@@ -429,7 +448,9 @@ describe("PostEditor", () => {
     expect(screen.getByText("/blog/publicado")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cambiar" }));
     expect(
-      screen.getByText(/los enlaces viejos dejan de funcionar y los «me gusta» vuelven a cero/),
+      screen.getByText(
+        /los enlaces viejos dejan de funcionar y los «me gusta» vuelven a cero/,
+      ),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
 

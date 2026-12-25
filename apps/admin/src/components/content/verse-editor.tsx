@@ -84,7 +84,13 @@ export function VerseEditor({
           </Notice>
         ) : undefined
       }
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const versionOptions =
           activeLocale === "es-AR"
             ? buildVersionOptions(BIBLE_VERSIONS_ES, values.version?.["es-AR"])
@@ -110,9 +116,7 @@ export function VerseEditor({
               fieldPath={`version.${activeLocale}`}
               requiredToPublish={activeLocale === "es-AR"}
               requiredMarkLabel={t("errors.requiredMark")}
-              error={
-                getError(`version.${activeLocale}`) ?? getError("version")
-              }
+              error={getError(`version.${activeLocale}`) ?? getError("version")}
             >
               <Select
                 disabled={readOnly}
@@ -288,10 +292,7 @@ export function VerseEditor({
                   value={values.toVerse ?? ""}
                   onChange={(e) => {
                     const raw = e.target.value.trim();
-                    form.setField(
-                      "toVerse",
-                      raw ? Number(raw) : undefined,
-                    );
+                    form.setField("toVerse", raw ? Number(raw) : undefined);
                   }}
                 />
               </Field>

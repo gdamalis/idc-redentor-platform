@@ -29,7 +29,9 @@ interface RbacGuardDocument {
  * build the post-state snapshot — the earlier the contended write happens, the
  * earlier a losing concurrent transaction discovers it must retry.
  */
-export async function touchAdministrabilityGuard(session: ClientSession): Promise<void> {
+export async function touchAdministrabilityGuard(
+  session: ClientSession,
+): Promise<void> {
   await getAdminDb()
     .collection<RbacGuardDocument>(GUARD_COLLECTION)
     .updateOne(

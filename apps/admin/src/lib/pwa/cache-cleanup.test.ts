@@ -15,12 +15,14 @@ describe("clearAdminRuntimeCaches", () => {
 
   it("deletes every idcr-admin-runtime-* cache while preserving precache and unrelated caches", async () => {
     const deleteMock = vi.fn().mockResolvedValue(true);
-    const keysMock = vi.fn().mockResolvedValue([
-      "idcr-admin-runtime-v1",
-      "idcr-admin-runtime-v2",
-      "idcr-admin-precache-v1",
-      "other-app-cache",
-    ]);
+    const keysMock = vi
+      .fn()
+      .mockResolvedValue([
+        "idcr-admin-runtime-v1",
+        "idcr-admin-runtime-v2",
+        "idcr-admin-precache-v1",
+        "other-app-cache",
+      ]);
     vi.stubGlobal("caches", { keys: keysMock, delete: deleteMock });
 
     const deletedCount = await clearAdminRuntimeCaches();

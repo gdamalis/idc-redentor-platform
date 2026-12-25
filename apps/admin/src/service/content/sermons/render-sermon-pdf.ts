@@ -60,7 +60,8 @@ export function mapSermonSnapshotToPdf(
       "en-US": {
         book: verse.book["en-US"] ?? verse.book["es-AR"] ?? "",
         verseContent: verse.text?.["en-US"] ?? verse.text?.["es-AR"] ?? "",
-        bibleVersion: verse.version?.["en-US"] ?? verse.version?.["es-AR"] ?? "",
+        bibleVersion:
+          verse.version?.["en-US"] ?? verse.version?.["es-AR"] ?? "",
       },
     });
   }

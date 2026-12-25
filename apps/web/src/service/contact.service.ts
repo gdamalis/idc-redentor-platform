@@ -6,7 +6,7 @@ export async function sendContactForm(contactDetails: ContactDetails) {
   if (!client) {
     throw new Error("Failed to connect to database");
   }
-  
+
   try {
     const db = getWebsiteDb(client);
     const collection = db.collection("contact");
@@ -14,17 +14,17 @@ export async function sendContactForm(contactDetails: ContactDetails) {
     // Add timestamp
     const documentToInsert = {
       ...contactDetails,
-      createdAt: new Date()
+      createdAt: new Date(),
     };
-    
+
     // Wait for the insertion to complete and return the result
     const result = await collection.insertOne(documentToInsert);
-    
+
     // Verify that the insertion was successful
     if (!result.acknowledged) {
       throw new Error("Database operation failed");
     }
-    
+
     return { success: true };
   } catch (error) {
     console.error("Error saving contact form data:", error);

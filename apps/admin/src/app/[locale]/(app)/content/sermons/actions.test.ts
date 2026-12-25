@@ -168,7 +168,10 @@ describe("sermons/actions", () => {
     });
     saveDraftMock.mockResolvedValue({
       ok: true,
-      doc: makeSermon({ title: { "es-AR": "Nuevo título" }, contentHash: "hash-v2" }),
+      doc: makeSermon({
+        title: { "es-AR": "Nuevo título" },
+        contentHash: "hash-v2",
+      }),
       status: "draft",
       changedFields: ["title", "contentHash"],
       noOp: false,
@@ -186,7 +189,9 @@ describe("sermons/actions", () => {
   });
 
   it("strips client-submitted pdfSummaryMediaId and contentHash so saves never revert worker PDFs (AC4)", async () => {
-    const existing = makeSermon({ pdfSummaryMediaId: { "es-AR": "pdf-worker-v2" } });
+    const existing = makeSermon({
+      pdfSummaryMediaId: { "es-AR": "pdf-worker-v2" },
+    });
     getByIdMock.mockResolvedValue({ ok: true, doc: existing, status: "draft" });
     computeHashMock.mockResolvedValue({
       contentHash: "hash-v1",
@@ -251,7 +256,10 @@ describe("sermons/actions", () => {
     });
     expect(pubRes.ok).toBe(true);
     expect(deleteMediaMock).toHaveBeenCalledWith(PDF_WORKER_CALLER, "pdf-v1");
-    expect(deleteMediaMock).not.toHaveBeenCalledWith(PDF_WORKER_CALLER, "pdf-v2");
+    expect(deleteMediaMock).not.toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "pdf-v2",
+    );
 
     vi.clearAllMocks();
     requireActionPermissionMock.mockResolvedValue(AUTHZ_OK);
@@ -279,7 +287,10 @@ describe("sermons/actions", () => {
     });
     expect(discardRes.ok).toBe(true);
     expect(deleteMediaMock).toHaveBeenCalledWith(PDF_WORKER_CALLER, "pdf-v2");
-    expect(deleteMediaMock).not.toHaveBeenCalledWith(PDF_WORKER_CALLER, "pdf-v1");
+    expect(deleteMediaMock).not.toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "pdf-v1",
+    );
     expect(syncOnDiscardMock).toHaveBeenCalledWith(
       beforePublish._id,
       "hash-v1",
@@ -292,7 +303,11 @@ describe("sermons/actions", () => {
       { pdfSummaryMediaId: { "es-AR": "pdf-v1" } },
       { pdfSummaryMediaId: { "es-AR": "pdf-v1" } },
     );
-    getByIdMock.mockResolvedValue({ ok: true, doc: samePdf, status: "changed" });
+    getByIdMock.mockResolvedValue({
+      ok: true,
+      doc: samePdf,
+      status: "changed",
+    });
     publishMock.mockResolvedValue({
       ok: true,
       doc: samePdf,
@@ -336,7 +351,10 @@ describe("sermons/actions", () => {
       expectedRevision: 2,
     });
     expect(saveRes).toEqual(conflict);
-    expect(checkSlugConflictMock).toHaveBeenCalledWith("la-gracia", existing._id);
+    expect(checkSlugConflictMock).toHaveBeenCalledWith(
+      "la-gracia",
+      existing._id,
+    );
     expect(saveDraftMock).not.toHaveBeenCalled();
 
     const prepRes = await prepareSermonPublishAction({

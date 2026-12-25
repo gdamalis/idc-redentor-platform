@@ -199,7 +199,9 @@ describe("resolveOrProvision", () => {
     await resolveOrProvision(decodedToken({ email: "someone-else@bar.com" }));
 
     expect(claimPendingInvite).toHaveBeenCalledWith("someone-else@bar.com");
-    expect(findAcceptedInviteByEmail).toHaveBeenCalledWith("someone-else@bar.com");
+    expect(findAcceptedInviteByEmail).toHaveBeenCalledWith(
+      "someone-else@bar.com",
+    );
   });
 
   it("re-reads by uid and returns the concurrent winner's active user when claimPendingInvite loses the race (Codex round-3 P1)", async () => {
@@ -317,7 +319,12 @@ describe("resolveOrProvision", () => {
     const { resolveOrProvision } = await import("./provision");
     findUserByFirebaseUid.mockResolvedValueOnce(null);
     const acceptedAt = new Date("2026-01-01T00:00:00.000Z");
-    const invite = { _id: "invite1", roleIds: ["r1"], locale: "en-US", acceptedAt };
+    const invite = {
+      _id: "invite1",
+      roleIds: ["r1"],
+      locale: "en-US",
+      acceptedAt,
+    };
     claimPendingInvite.mockResolvedValueOnce(invite);
     createUserFromInvite.mockRejectedValueOnce(new Error("mongo write failed"));
 
@@ -340,7 +347,12 @@ describe("resolveOrProvision", () => {
     const { resolveOrProvision } = await import("./provision");
     findUserByFirebaseUid.mockResolvedValueOnce(null);
     const acceptedAt = new Date("2026-01-01T00:00:00.000Z");
-    const invite = { _id: "invite1", roleIds: ["r1"], locale: "en-US", acceptedAt };
+    const invite = {
+      _id: "invite1",
+      roleIds: ["r1"],
+      locale: "en-US",
+      acceptedAt,
+    };
     claimPendingInvite.mockResolvedValueOnce(invite);
     const duplicateKeyError = Object.assign(new Error("duplicate"), {
       code: 11000,

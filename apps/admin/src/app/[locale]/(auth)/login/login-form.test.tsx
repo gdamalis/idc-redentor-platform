@@ -6,13 +6,16 @@ import type { ReactNode } from "react";
 // next-intl requires a locale/translation context; echo back `${namespace}.${key}`
 // so assertions can target the exact message key without loading real copy.
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string) =>
+    `${namespace}.${key}`,
 }));
 
 const pushMock = vi.fn();
 vi.mock("@src/i18n/routing", () => ({
   useRouter: () => ({ push: pushMock }),
-  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+  Link: ({ href, children }: { href: string; children: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 const fakeAuth = { currentUser: { uid: "firebase-uid-1" } };
@@ -28,7 +31,8 @@ const signOutMock = vi.fn();
 const deleteUserMock = vi.fn();
 
 vi.mock("firebase/auth", () => ({
-  signInWithEmailAndPassword: (...args: unknown[]) => signInWithEmailAndPasswordMock(...args),
+  signInWithEmailAndPassword: (...args: unknown[]) =>
+    signInWithEmailAndPasswordMock(...args),
   signInWithPopup: (...args: unknown[]) => signInWithPopupMock(...args),
   signInWithRedirect: (...args: unknown[]) => signInWithRedirectMock(...args),
   getRedirectResult: (...args: unknown[]) => getRedirectResultMock(...args),
@@ -51,7 +55,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function fillAndSubmit(email = "person@example.com", password = "secret123") {
+async function fillAndSubmit(
+  email = "person@example.com",
+  password = "secret123",
+) {
   const user = userEvent.setup();
   render(<LoginForm callbackUrl="/es-AR" />);
 
@@ -160,7 +167,8 @@ describe("LoginForm", () => {
     fetchMock.mockResolvedValue({
       ok: false,
       status: 409,
-      json: () => Promise.resolve({ ok: false, reason: "provisioning-conflict" }),
+      json: () =>
+        Promise.resolve({ ok: false, reason: "provisioning-conflict" }),
     });
 
     await fillAndSubmit();
@@ -176,11 +184,15 @@ describe("LoginForm", () => {
   });
 
   it("shows the localized wrong-password error when Firebase rejects with auth/wrong-password", async () => {
-    signInWithEmailAndPasswordMock.mockRejectedValue({ code: "auth/wrong-password" });
+    signInWithEmailAndPasswordMock.mockRejectedValue({
+      code: "auth/wrong-password",
+    });
 
     await fillAndSubmit();
 
-    expect(await screen.findByText("auth.login.errors.wrongPassword")).toBeDefined();
+    expect(
+      await screen.findByText("auth.login.errors.wrongPassword"),
+    ).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -201,8 +213,14 @@ describe("LoginForm", () => {
 
     const user = userEvent.setup();
     render(<LoginForm callbackUrl="/es-AR?tab=roles" />);
-    await user.type(screen.getByLabelText("auth.login.emailLabel"), "person@example.com");
-    await user.type(screen.getByLabelText("auth.login.passwordLabel"), "secret123");
+    await user.type(
+      screen.getByLabelText("auth.login.emailLabel"),
+      "person@example.com",
+    );
+    await user.type(
+      screen.getByLabelText("auth.login.passwordLabel"),
+      "secret123",
+    );
     await user.click(screen.getByRole("button", { name: "auth.login.submit" }));
 
     await waitFor(() => {
@@ -221,8 +239,14 @@ describe("LoginForm", () => {
 
     const user = userEvent.setup();
     render(<LoginForm callbackUrl="/es-AR/people" />);
-    await user.type(screen.getByLabelText("auth.login.emailLabel"), "person@example.com");
-    await user.type(screen.getByLabelText("auth.login.passwordLabel"), "secret123");
+    await user.type(
+      screen.getByLabelText("auth.login.emailLabel"),
+      "person@example.com",
+    );
+    await user.type(
+      screen.getByLabelText("auth.login.passwordLabel"),
+      "secret123",
+    );
     await user.click(screen.getByRole("button", { name: "auth.login.submit" }));
 
     await waitFor(() => {

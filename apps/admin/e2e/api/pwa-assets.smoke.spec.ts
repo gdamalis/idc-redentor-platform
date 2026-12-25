@@ -112,9 +112,7 @@ test.describe("admin PWA assets and headers smoke", () => {
     expect(headers["service-worker-allowed"]).toBe("/");
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["x-content-type-options"]).toBe("nosniff");
-    expect(headers["referrer-policy"]).toBe(
-      "strict-origin-when-cross-origin",
-    );
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["content-security-policy"]).toContain(
       "frame-ancestors 'none'",
     );

@@ -114,13 +114,19 @@ function updateLocalizedString(
   const nextEs = locale === "es-AR" ? nextVal : (current?.["es-AR"] ?? "");
   const nextEn = locale === "en-US" ? nextVal : current?.["en-US"];
 
-  if (!requiredEs && nextEs.trim() === "" && (!nextEn || nextEn.trim() === "")) {
+  if (
+    !requiredEs &&
+    nextEs.trim() === "" &&
+    (!nextEn || nextEn.trim() === "")
+  ) {
     return undefined;
   }
 
   return {
     "es-AR": nextEs,
-    ...(nextEn !== undefined && nextEn.trim() !== "" ? { "en-US": nextEn } : {}),
+    ...(nextEn !== undefined && nextEn.trim() !== ""
+      ? { "en-US": nextEn }
+      : {}),
   };
 }
 
@@ -203,7 +209,13 @@ export function PostEditor({
           ? notifySubscribers
           : false,
       })}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const titleValue = values.title[activeLocale] ?? "";
         const subtitleValue = values.subtitle?.[activeLocale] ?? "";
         const seoTitleValue = values.seoTitle?.[activeLocale] ?? "";
@@ -214,10 +226,10 @@ export function PostEditor({
         );
         const hasSeoError = Boolean(
           getError(`seoTitle.${activeLocale}`) ||
-            getError("seoTitle") ||
-            getError(`seoDescription.${activeLocale}`) ||
-            getError("seoDescription") ||
-            getError(`keywords.${activeLocale}`),
+          getError("seoTitle") ||
+          getError(`seoDescription.${activeLocale}`) ||
+          getError("seoDescription") ||
+          getError(`keywords.${activeLocale}`),
         );
 
         return (
@@ -370,127 +382,132 @@ export function PostEditor({
               title={tEd("posts.seoSectionTitle")}
               hasError={hasSeoError}
             >
-                <Field
-                  label={tEd("posts.seoTitleLabel")}
-                  htmlFor={`post-seo-title-${activeLocale}`}
-                  fieldPath={`seoTitle.${activeLocale}`}
-                  requiredToPublish={activeLocale === "es-AR"}
-                  requiredMarkLabel={t("errors.requiredMark")}
-                  hint={tEd("posts.seoCharCount", {
-                    count: seoTitleValue.length,
-                    recommended: SEO_TITLE_RECOMMENDED,
-                  })}
-                  error={
-                    getError(`seoTitle.${activeLocale}`) ?? getError("seoTitle")
+              <Field
+                label={tEd("posts.seoTitleLabel")}
+                htmlFor={`post-seo-title-${activeLocale}`}
+                fieldPath={`seoTitle.${activeLocale}`}
+                requiredToPublish={activeLocale === "es-AR"}
+                requiredMarkLabel={t("errors.requiredMark")}
+                hint={tEd("posts.seoCharCount", {
+                  count: seoTitleValue.length,
+                  recommended: SEO_TITLE_RECOMMENDED,
+                })}
+                error={
+                  getError(`seoTitle.${activeLocale}`) ?? getError("seoTitle")
+                }
+              >
+                <Input
+                  id={`post-seo-title-${activeLocale}`}
+                  value={seoTitleValue}
+                  disabled={readOnly}
+                  placeholder={
+                    activeLocale === "en-US" && values.seoTitle?.["es-AR"]
+                      ? values.seoTitle["es-AR"]
+                      : tEd("posts.seoTitlePlaceholder")
                   }
-                >
-                  <Input
-                    id={`post-seo-title-${activeLocale}`}
-                    value={seoTitleValue}
-                    disabled={readOnly}
-                    placeholder={
-                      activeLocale === "en-US" && values.seoTitle?.["es-AR"]
-                        ? values.seoTitle["es-AR"]
-                        : tEd("posts.seoTitlePlaceholder")
-                    }
-                    onChange={(e) => {
-                      form.setField(
-                        "seoTitle",
-                        updateLocalizedString(
-                          values.seoTitle,
-                          activeLocale,
-                          e.target.value,
-                          false,
-                        ),
-                      );
-                    }}
-                  />
-                  <LocalizedFieldReference
-                    activeLocale={activeLocale}
-                    spanishOriginal={values.seoTitle?.["es-AR"] || undefined}
-                    isEnglishEmpty={seoTitleValue.trim() === ""}
-                    readOnly={readOnly}
-                    onCopyFromSpanish={
-                      values.seoTitle?.["es-AR"]
-                        ? () =>
-                            form.setField("seoTitle", {
-                              "es-AR": values.seoTitle!["es-AR"],
-                              "en-US": values.seoTitle!["es-AR"],
-                            })
-                        : undefined
-                    }
-                  />
-                </Field>
-
-                <Field
-                  label={tEd("posts.seoDescriptionLabel")}
-                  htmlFor={`post-seo-desc-${activeLocale}`}
-                  fieldPath={`seoDescription.${activeLocale}`}
-                  requiredToPublish={activeLocale === "es-AR"}
-                  requiredMarkLabel={t("errors.requiredMark")}
-                  hint={tEd("posts.seoCharCount", {
-                    count: seoDescValue.length,
-                    recommended: SEO_DESC_RECOMMENDED,
-                  })}
-                  error={
-                    getError(`seoDescription.${activeLocale}`) ??
-                    getError("seoDescription")
-                  }
-                >
-                  <Textarea
-                    id={`post-seo-desc-${activeLocale}`}
-                    rows={3}
-                    value={seoDescValue}
-                    disabled={readOnly}
-                    placeholder={
-                      activeLocale === "en-US" &&
-                      values.seoDescription?.["es-AR"]
-                        ? values.seoDescription["es-AR"]
-                        : tEd("posts.seoDescriptionPlaceholder")
-                    }
-                    onChange={(e) => {
-                      form.setField(
-                        "seoDescription",
-                        updateLocalizedString(
-                          values.seoDescription,
-                          activeLocale,
-                          e.target.value,
-                          false,
-                        ),
-                      );
-                    }}
-                  />
-                  <LocalizedFieldReference
-                    activeLocale={activeLocale}
-                    spanishOriginal={
-                      values.seoDescription?.["es-AR"] || undefined
-                    }
-                    isEnglishEmpty={seoDescValue.trim() === ""}
-                    readOnly={readOnly}
-                    onCopyFromSpanish={
-                      values.seoDescription?.["es-AR"]
-                        ? () =>
-                            form.setField("seoDescription", {
-                              "es-AR": values.seoDescription!["es-AR"],
-                              "en-US": values.seoDescription!["es-AR"],
-                            })
-                        : undefined
-                    }
-                  />
-                </Field>
-
-                <KeywordsField
-                  activeLocale={activeLocale}
-                  value={values.keywords}
-                  onChange={(next) => form.setField("keywords", next)}
-                  readOnly={readOnly}
-                  error={getError(`keywords.${activeLocale}`)}
+                  onChange={(e) => {
+                    form.setField(
+                      "seoTitle",
+                      updateLocalizedString(
+                        values.seoTitle,
+                        activeLocale,
+                        e.target.value,
+                        false,
+                      ),
+                    );
+                  }}
                 />
+                <LocalizedFieldReference
+                  activeLocale={activeLocale}
+                  spanishOriginal={values.seoTitle?.["es-AR"] || undefined}
+                  isEnglishEmpty={seoTitleValue.trim() === ""}
+                  readOnly={readOnly}
+                  onCopyFromSpanish={
+                    values.seoTitle?.["es-AR"]
+                      ? () =>
+                          form.setField("seoTitle", {
+                            "es-AR": values.seoTitle!["es-AR"],
+                            "en-US": values.seoTitle!["es-AR"],
+                          })
+                      : undefined
+                  }
+                />
+              </Field>
+
+              <Field
+                label={tEd("posts.seoDescriptionLabel")}
+                htmlFor={`post-seo-desc-${activeLocale}`}
+                fieldPath={`seoDescription.${activeLocale}`}
+                requiredToPublish={activeLocale === "es-AR"}
+                requiredMarkLabel={t("errors.requiredMark")}
+                hint={tEd("posts.seoCharCount", {
+                  count: seoDescValue.length,
+                  recommended: SEO_DESC_RECOMMENDED,
+                })}
+                error={
+                  getError(`seoDescription.${activeLocale}`) ??
+                  getError("seoDescription")
+                }
+              >
+                <Textarea
+                  id={`post-seo-desc-${activeLocale}`}
+                  rows={3}
+                  value={seoDescValue}
+                  disabled={readOnly}
+                  placeholder={
+                    activeLocale === "en-US" && values.seoDescription?.["es-AR"]
+                      ? values.seoDescription["es-AR"]
+                      : tEd("posts.seoDescriptionPlaceholder")
+                  }
+                  onChange={(e) => {
+                    form.setField(
+                      "seoDescription",
+                      updateLocalizedString(
+                        values.seoDescription,
+                        activeLocale,
+                        e.target.value,
+                        false,
+                      ),
+                    );
+                  }}
+                />
+                <LocalizedFieldReference
+                  activeLocale={activeLocale}
+                  spanishOriginal={
+                    values.seoDescription?.["es-AR"] || undefined
+                  }
+                  isEnglishEmpty={seoDescValue.trim() === ""}
+                  readOnly={readOnly}
+                  onCopyFromSpanish={
+                    values.seoDescription?.["es-AR"]
+                      ? () =>
+                          form.setField("seoDescription", {
+                            "es-AR": values.seoDescription!["es-AR"],
+                            "en-US": values.seoDescription!["es-AR"],
+                          })
+                      : undefined
+                  }
+                />
+              </Field>
+
+              <KeywordsField
+                activeLocale={activeLocale}
+                value={values.keywords}
+                onChange={(next) => form.setField("keywords", next)}
+                readOnly={readOnly}
+                error={getError(`keywords.${activeLocale}`)}
+              />
             </SeoDetailsSection>
           </>
         );
       }}
-      renderGeneralFields={({ values, form, readOnly, isPublished, getError }) => {
+      renderGeneralFields={({
+        values,
+        form,
+        readOnly,
+        isPublished,
+        getError,
+      }) => {
         const hasUnknownCategory = Boolean(
           values.category && !isAllowedPostCategory(values.category),
         );

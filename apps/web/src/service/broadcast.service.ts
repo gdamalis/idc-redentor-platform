@@ -16,7 +16,9 @@ import { resolveAudienceId } from "./resendAudience";
  * Send ONE email to all current newsletter subscribers via a Resend broadcast.
  * Idempotent on `broadcastId`. Never throws — returns a typed result.
  */
-export async function sendBroadcast(input: BroadcastInput): Promise<BroadcastResult> {
+export async function sendBroadcast(
+  input: BroadcastInput,
+): Promise<BroadcastResult> {
   const parsed = broadcastInputSchema.safeParse(input);
   if (!parsed.success) {
     const fields = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
@@ -42,8 +44,10 @@ export async function sendBroadcast(input: BroadcastInput): Promise<BroadcastRes
   }
 
   const claim = await claimBroadcast(broadcastId);
-  if (claim === "already-sent") return { status: "skipped", reason: "already-sent" };
-  if (claim === "error") return { status: "failed", reason: "dedupe-unavailable" };
+  if (claim === "already-sent")
+    return { status: "skipped", reason: "already-sent" };
+  if (claim === "error")
+    return { status: "failed", reason: "dedupe-unavailable" };
 
   try {
     const chrome = BROADCAST_CHROME[locale];
@@ -70,7 +74,9 @@ export async function sendBroadcast(input: BroadcastInput): Promise<BroadcastRes
       return { status: "failed", reason: dispatch.reason };
     }
     await markSent(broadcastId, dispatch.id);
-    console.log(`[broadcast] sent ${broadcastId} (${locale}) broadcast=${dispatch.id}`);
+    console.log(
+      `[broadcast] sent ${broadcastId} (${locale}) broadcast=${dispatch.id}`,
+    );
     return { status: "sent", campaignId: dispatch.id };
   } catch (error) {
     console.error(

@@ -61,7 +61,9 @@ function createDeps(overrides: Partial<PdfWorkerDeps> = {}): PdfWorkerDeps {
   return {
     now: () => new Date("2026-11-22T12:05:00Z"),
     selectRenderableJobs: vi.fn(async () => [makeJob()]),
-    claimJob: vi.fn(async (id) => makeJob({ sermonId: id, status: "rendering" })),
+    claimJob: vi.fn(async (id) =>
+      makeJob({ sermonId: id, status: "rendering" }),
+    ),
     completeJob: vi.fn(async () => undefined),
     releaseStaleClaim: vi.fn(async () => undefined),
     failJob: vi.fn(async () => undefined),
@@ -130,7 +132,10 @@ describe("pdf-worker.service", () => {
       pdfSummaryMediaId: { "es-AR": "new-media-1", "en-US": "new-media-2" },
       expectedContentHash: "hash-new",
     });
-    expect(deps.deleteMedia).toHaveBeenCalledWith(PDF_WORKER_CALLER, "old-es-id");
+    expect(deps.deleteMedia).toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "old-es-id",
+    );
     expect(deps.completeJob).toHaveBeenCalledWith(
       "65f000000000000000000001",
       "hash-new",
@@ -172,8 +177,14 @@ describe("pdf-worker.service", () => {
     const summary = await runPdfWorkerTick(deps);
     expect(summary.rendered).toEqual(["65f000000000000000000001"]);
     expect(deps.deleteMedia).toHaveBeenCalledTimes(2);
-    expect(deps.deleteMedia).toHaveBeenCalledWith(PDF_WORKER_CALLER, "pub-old-es");
-    expect(deps.deleteMedia).toHaveBeenCalledWith(PDF_WORKER_CALLER, "pub-old-en");
+    expect(deps.deleteMedia).toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "pub-old-es",
+    );
+    expect(deps.deleteMedia).toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "pub-old-en",
+    );
   });
 
   it("reconciles dependency-driven hash drift using persisted draft.contentHash instead of looping", async () => {
@@ -221,9 +232,17 @@ describe("pdf-worker.service", () => {
     const summary = await runPdfWorkerTick(deps);
     expect(summary.skipped).toEqual(["65f000000000000000000001"]);
     expect(summary.rendered).toEqual([]);
-    expect(deps.deleteMedia).toHaveBeenCalledWith(PDF_WORKER_CALLER, "new-media-1");
-    expect(deps.deleteMedia).toHaveBeenCalledWith(PDF_WORKER_CALLER, "new-media-2");
-    expect(deps.releaseStaleClaim).toHaveBeenCalledWith("65f000000000000000000001");
+    expect(deps.deleteMedia).toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "new-media-1",
+    );
+    expect(deps.deleteMedia).toHaveBeenCalledWith(
+      PDF_WORKER_CALLER,
+      "new-media-2",
+    );
+    expect(deps.releaseStaleClaim).toHaveBeenCalledWith(
+      "65f000000000000000000001",
+    );
     expect(deps.completeJob).not.toHaveBeenCalled();
   });
 
@@ -251,7 +270,10 @@ describe("pdf-worker.service", () => {
     );
     const deps = createDeps({
       selectRenderableJobs: vi.fn(async () => jobs),
-      getSermonById: vi.fn(async () => ({ ok: false as const, reason: "not-found" as const })),
+      getSermonById: vi.fn(async () => ({
+        ok: false as const,
+        reason: "not-found" as const,
+      })),
     });
 
     const summary = await runPdfWorkerTick(deps);

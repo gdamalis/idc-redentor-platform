@@ -34,13 +34,7 @@ import {
   saveSermonDraftAction,
   type SerializedSermonPdfStatus,
 } from "@src/app/[locale]/(app)/content/sermons/actions";
-import {
-  Checkbox,
-  Field,
-  Input,
-  Notice,
-  Textarea,
-} from "@idcr/ui";
+import { Checkbox, Field, Input, Notice, Textarea } from "@idcr/ui";
 import { EntryEditor } from "@src/components/content/entry-editor";
 import type {
   EntryEditorActionHandlers,
@@ -408,7 +402,13 @@ export function SermonEditor({
           )}
         </div>
       )}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const titleVal = values.title?.[activeLocale] ?? "";
         const titleEs = values.title?.["es-AR"] ?? "";
 
@@ -723,185 +723,183 @@ export function SermonEditor({
                 summary={t("fields.seoGroup")}
                 hasError={Boolean(
                   getError("seoTitle.es-AR") ??
-                    getError("seoTitle.en-US") ??
-                    getError("seoTitle") ??
-                    getError("seoDescription.es-AR") ??
-                    getError("seoDescription.en-US") ??
-                    getError("seoDescription") ??
-                    getError("keywords.es-AR") ??
-                    getError("keywords.en-US") ??
-                    getError("keywords"),
+                  getError("seoTitle.en-US") ??
+                  getError("seoTitle") ??
+                  getError("seoDescription.es-AR") ??
+                  getError("seoDescription.en-US") ??
+                  getError("seoDescription") ??
+                  getError("keywords.es-AR") ??
+                  getError("keywords.en-US") ??
+                  getError("keywords"),
                 )}
               >
-                  <Field
-                    label={t("fields.seoTitle")}
-                    htmlFor={`sermon-seo-title-${activeLocale}`}
-                    fieldPath={`seoTitle.${activeLocale}`}
-                    requiredToPublish={activeLocale === "es-AR"}
-                    requiredMarkLabel={tContent("errors.requiredMark")}
-                    hint={t("fields.charCount", { count: seoTitleVal.length })}
-                    error={
-                      getError(`seoTitle.${activeLocale}`) ??
-                      getError("seoTitle")
+                <Field
+                  label={t("fields.seoTitle")}
+                  htmlFor={`sermon-seo-title-${activeLocale}`}
+                  fieldPath={`seoTitle.${activeLocale}`}
+                  requiredToPublish={activeLocale === "es-AR"}
+                  requiredMarkLabel={tContent("errors.requiredMark")}
+                  hint={t("fields.charCount", { count: seoTitleVal.length })}
+                  error={
+                    getError(`seoTitle.${activeLocale}`) ?? getError("seoTitle")
+                  }
+                >
+                  <Input
+                    id={`sermon-seo-title-${activeLocale}`}
+                    value={seoTitleVal}
+                    disabled={readOnly}
+                    placeholder={
+                      activeLocale === "en-US" ? seoTitleEs : undefined
                     }
-                  >
-                    <Input
-                      id={`sermon-seo-title-${activeLocale}`}
-                      value={seoTitleVal}
-                      disabled={readOnly}
-                      placeholder={
-                        activeLocale === "en-US" ? seoTitleEs : undefined
-                      }
-                      onChange={(e) =>
-                        form.setField(
-                          "seoTitle",
-                          setLocalizedString(
-                            values.seoTitle,
-                            activeLocale,
-                            e.target.value,
-                          ),
-                        )
-                      }
-                    />
-                    <LocalizedFieldReference
-                      activeLocale={activeLocale}
-                      spanishOriginal={seoTitleEs}
-                      isEnglishEmpty={isEmptyValue(seoTitleVal)}
-                      readOnly={readOnly}
-                      onCopyFromSpanish={() =>
-                        form.setField(
-                          "seoTitle",
-                          setLocalizedString(
-                            values.seoTitle,
-                            "en-US",
-                            seoTitleEs,
-                          ),
-                        )
-                      }
-                    />
-                  </Field>
-
-                  <Field
-                    label={t("fields.seoDescription")}
-                    htmlFor={`sermon-seo-desc-${activeLocale}`}
-                    fieldPath={`seoDescription.${activeLocale}`}
-                    requiredToPublish={activeLocale === "es-AR"}
-                    requiredMarkLabel={tContent("errors.requiredMark")}
-                    hint={t("fields.charCount", { count: seoDescVal.length })}
-                    error={
-                      getError(`seoDescription.${activeLocale}`) ??
-                      getError("seoDescription")
+                    onChange={(e) =>
+                      form.setField(
+                        "seoTitle",
+                        setLocalizedString(
+                          values.seoTitle,
+                          activeLocale,
+                          e.target.value,
+                        ),
+                      )
                     }
-                  >
-                    <Textarea
-                      id={`sermon-seo-desc-${activeLocale}`}
-                      rows={2}
-                      value={seoDescVal}
-                      disabled={readOnly}
-                      placeholder={
-                        activeLocale === "en-US" ? seoDescEs : undefined
-                      }
-                      onChange={(e) =>
-                        form.setField(
-                          "seoDescription",
-                          setLocalizedString(
-                            values.seoDescription,
-                            activeLocale,
-                            e.target.value,
-                          ),
-                        )
-                      }
-                    />
-                    <LocalizedFieldReference
-                      activeLocale={activeLocale}
-                      spanishOriginal={seoDescEs}
-                      isEnglishEmpty={isEmptyValue(seoDescVal)}
-                      readOnly={readOnly}
-                      onCopyFromSpanish={() =>
-                        form.setField(
-                          "seoDescription",
-                          setLocalizedString(
-                            values.seoDescription,
-                            "en-US",
-                            seoDescEs,
-                          ),
-                        )
-                      }
-                    />
-                  </Field>
+                  />
+                  <LocalizedFieldReference
+                    activeLocale={activeLocale}
+                    spanishOriginal={seoTitleEs}
+                    isEnglishEmpty={isEmptyValue(seoTitleVal)}
+                    readOnly={readOnly}
+                    onCopyFromSpanish={() =>
+                      form.setField(
+                        "seoTitle",
+                        setLocalizedString(
+                          values.seoTitle,
+                          "en-US",
+                          seoTitleEs,
+                        ),
+                      )
+                    }
+                  />
+                </Field>
 
-                  <Field
-                    label={t("fields.keywords")}
-                    fieldPath={`keywords.${activeLocale}`}
-                  >
-                    <SortableList<string>
-                      items={keywordsList}
-                      getKey={(_item, idx) => `${activeLocale}-kw-${idx}`}
-                      onChange={(next) =>
-                        form.setField(
-                          "keywords",
-                          setLocalizedStringList(
-                            values.keywords,
-                            activeLocale,
-                            next,
-                          ),
-                        )
-                      }
-                      onAdd={() =>
-                        form.setField(
-                          "keywords",
-                          setLocalizedStringList(
-                            values.keywords,
-                            activeLocale,
-                            [...keywordsList, ""],
-                          ),
-                        )
-                      }
-                      addLabel={t("fields.addKeyword")}
-                      moveUpLabel={t("list.moveUp")}
-                      moveDownLabel={t("list.moveDown")}
-                      removeLabel={t("list.remove")}
-                      readOnly={readOnly}
-                      renderItem={(kw, idx) => (
-                        <Input
-                          value={kw}
-                          disabled={readOnly}
-                          placeholder={t("fields.keywordPlaceholder")}
-                          aria-label={`${t("fields.keywords")} ${idx + 1}`}
-                          onChange={(e) => {
-                            const next = [...keywordsList];
-                            next[idx] = e.target.value;
-                            form.setField(
-                              "keywords",
-                              setLocalizedStringList(
-                                values.keywords,
-                                activeLocale,
-                                next,
-                              ),
-                            );
-                          }}
-                        />
-                      )}
-                    />
-                    <LocalizedFieldReference
-                      activeLocale={activeLocale}
-                      spanishOriginal={
-                        keywordsEs.length > 0 ? keywordsEs.join(", ") : undefined
-                      }
-                      isEnglishEmpty={keywordsList.every(
-                        (k) => k.trim().length === 0,
-                      )}
-                      readOnly={readOnly}
-                      onCopyFromSpanish={() =>
-                        form.setField(
-                          "keywords",
-                          setLocalizedStringList(values.keywords, "en-US", [
-                            ...keywordsEs,
-                          ]),
-                        )
-                      }
-                    />
-                  </Field>
+                <Field
+                  label={t("fields.seoDescription")}
+                  htmlFor={`sermon-seo-desc-${activeLocale}`}
+                  fieldPath={`seoDescription.${activeLocale}`}
+                  requiredToPublish={activeLocale === "es-AR"}
+                  requiredMarkLabel={tContent("errors.requiredMark")}
+                  hint={t("fields.charCount", { count: seoDescVal.length })}
+                  error={
+                    getError(`seoDescription.${activeLocale}`) ??
+                    getError("seoDescription")
+                  }
+                >
+                  <Textarea
+                    id={`sermon-seo-desc-${activeLocale}`}
+                    rows={2}
+                    value={seoDescVal}
+                    disabled={readOnly}
+                    placeholder={
+                      activeLocale === "en-US" ? seoDescEs : undefined
+                    }
+                    onChange={(e) =>
+                      form.setField(
+                        "seoDescription",
+                        setLocalizedString(
+                          values.seoDescription,
+                          activeLocale,
+                          e.target.value,
+                        ),
+                      )
+                    }
+                  />
+                  <LocalizedFieldReference
+                    activeLocale={activeLocale}
+                    spanishOriginal={seoDescEs}
+                    isEnglishEmpty={isEmptyValue(seoDescVal)}
+                    readOnly={readOnly}
+                    onCopyFromSpanish={() =>
+                      form.setField(
+                        "seoDescription",
+                        setLocalizedString(
+                          values.seoDescription,
+                          "en-US",
+                          seoDescEs,
+                        ),
+                      )
+                    }
+                  />
+                </Field>
+
+                <Field
+                  label={t("fields.keywords")}
+                  fieldPath={`keywords.${activeLocale}`}
+                >
+                  <SortableList<string>
+                    items={keywordsList}
+                    getKey={(_item, idx) => `${activeLocale}-kw-${idx}`}
+                    onChange={(next) =>
+                      form.setField(
+                        "keywords",
+                        setLocalizedStringList(
+                          values.keywords,
+                          activeLocale,
+                          next,
+                        ),
+                      )
+                    }
+                    onAdd={() =>
+                      form.setField(
+                        "keywords",
+                        setLocalizedStringList(values.keywords, activeLocale, [
+                          ...keywordsList,
+                          "",
+                        ]),
+                      )
+                    }
+                    addLabel={t("fields.addKeyword")}
+                    moveUpLabel={t("list.moveUp")}
+                    moveDownLabel={t("list.moveDown")}
+                    removeLabel={t("list.remove")}
+                    readOnly={readOnly}
+                    renderItem={(kw, idx) => (
+                      <Input
+                        value={kw}
+                        disabled={readOnly}
+                        placeholder={t("fields.keywordPlaceholder")}
+                        aria-label={`${t("fields.keywords")} ${idx + 1}`}
+                        onChange={(e) => {
+                          const next = [...keywordsList];
+                          next[idx] = e.target.value;
+                          form.setField(
+                            "keywords",
+                            setLocalizedStringList(
+                              values.keywords,
+                              activeLocale,
+                              next,
+                            ),
+                          );
+                        }}
+                      />
+                    )}
+                  />
+                  <LocalizedFieldReference
+                    activeLocale={activeLocale}
+                    spanishOriginal={
+                      keywordsEs.length > 0 ? keywordsEs.join(", ") : undefined
+                    }
+                    isEnglishEmpty={keywordsList.every(
+                      (k) => k.trim().length === 0,
+                    )}
+                    readOnly={readOnly}
+                    onCopyFromSpanish={() =>
+                      form.setField(
+                        "keywords",
+                        setLocalizedStringList(values.keywords, "en-US", [
+                          ...keywordsEs,
+                        ]),
+                      )
+                    }
+                  />
+                </Field>
               </SermonSeoDetails>
             </div>
           </SermonEmbeddedMediaContext.Provider>
@@ -992,10 +990,7 @@ export function SermonEditor({
               error={getError("preacherId")}
               onChange={(nextId) => {
                 form.setField("preacherId", nextId);
-                if (
-                  nextId &&
-                  values.additionalPreacherIds?.includes(nextId)
-                ) {
+                if (nextId && values.additionalPreacherIds?.includes(nextId)) {
                   form.setField(
                     "additionalPreacherIds",
                     values.additionalPreacherIds.filter((id) => id !== nextId),

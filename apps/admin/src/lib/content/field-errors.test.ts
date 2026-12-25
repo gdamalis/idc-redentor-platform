@@ -16,14 +16,17 @@ describe("translateFieldErrors", () => {
       {
         featuredImageId: ["Invalid input: expected string, received undefined"],
         "title.es-AR": ["Required"],
-        "items.0.description.en-US": ["English (en-US) description is required"],
+        "items.0.description.en-US": [
+          "English (en-US) description is required",
+        ],
         slug: ["duplicate-key"],
         unknownField: ["Some raw Zod string"],
       },
       {
         lookupFieldMessage: (key) => esFields[key],
         slugTakenMessage: "Esa dirección ya la usa otra entrada. Elegí otra.",
-        duplicateKeyMessage: "Ya existe otra entrada con este mismo identificador.",
+        duplicateKeyMessage:
+          "Ya existe otra entrada con este mismo identificador.",
         fallbackMessage: "Revisá este campo.",
       },
     );

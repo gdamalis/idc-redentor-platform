@@ -213,5 +213,7 @@ export function computeTipTapSermonContentHash(
     ),
     byline: buildCanonicalByline(sermonEsAR, sermonEnUS),
   };
-  return createHash("sha256").update(canonicalStringify(canonical)).digest("hex");
+  return createHash("sha256")
+    .update(canonicalStringify(canonical))
+    .digest("hex");
 }

@@ -21,7 +21,10 @@ export async function checkSermonSlugConflict(
   slug: string | undefined,
   excludeDocId?: string,
   deps: SermonSlugCheckDeps = defaultDeps,
-): Promise<Extract<SerializedContentFailure, { reason: "duplicate-key" }> | null> {
+): Promise<Extract<
+  SerializedContentFailure,
+  { reason: "duplicate-key" }
+> | null> {
   const trimmed = slug?.trim();
   if (!trimmed) return null;
 

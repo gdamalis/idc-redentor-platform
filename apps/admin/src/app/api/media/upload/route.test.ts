@@ -26,7 +26,11 @@ const ADMIN_CALLER: UserContentCaller = {
   userId: "65f1234567890abcdef12345",
   email: "admin@example.org",
   displayName: "Admin",
-  permissions: new Set<PermissionKey>(["media:manage", "content:read", "content:write"]),
+  permissions: new Set<PermissionKey>([
+    "media:manage",
+    "content:read",
+    "content:write",
+  ]),
 };
 
 function makeTokenBody(
@@ -155,9 +159,24 @@ describe("POST /api/media/upload (AC1 & AC2)", () => {
   });
 
   it.each([
-    ["image", "image/jpeg", `media/${SAMPLE_ID}/big.jpg`, MEDIA_SIZE_CAPS.image + 1],
-    ["pdf", "application/pdf", `media/${SAMPLE_ID}/big.pdf`, MEDIA_SIZE_CAPS.pdf + 1],
-    ["audio", "audio/mpeg", `media/${SAMPLE_ID}/big.mp3`, MEDIA_SIZE_CAPS.audio + 1],
+    [
+      "image",
+      "image/jpeg",
+      `media/${SAMPLE_ID}/big.jpg`,
+      MEDIA_SIZE_CAPS.image + 1,
+    ],
+    [
+      "pdf",
+      "application/pdf",
+      `media/${SAMPLE_ID}/big.pdf`,
+      MEDIA_SIZE_CAPS.pdf + 1,
+    ],
+    [
+      "audio",
+      "audio/mpeg",
+      `media/${SAMPLE_ID}/big.mp3`,
+      MEDIA_SIZE_CAPS.audio + 1,
+    ],
   ])(
     "refuses %s file exceeding its server-side size cap without issuing a token",
     async (_label, contentType, pathname, size) => {

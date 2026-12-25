@@ -85,10 +85,7 @@ export function SingleEmailFormEditor({
 
   const actionOverrides = React.useMemo(
     () =>
-      createNormalizedSiteActions(
-        initialValues,
-        normalizeSingleEmailFormDraft,
-      ),
+      createNormalizedSiteActions(initialValues, normalizeSingleEmailFormDraft),
     [initialValues],
   );
 
@@ -114,7 +111,13 @@ export function SingleEmailFormEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countSingleEmailFormMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const titleEs = values.title?.["es-AR"] ?? "";
         const titleVal = values.title?.[activeLocale] ?? "";
         const descEs = values.shortDescription?.["es-AR"] ?? "";

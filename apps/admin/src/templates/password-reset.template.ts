@@ -41,7 +41,14 @@ export async function buildPasswordResetEmail({
 </div>
 `.trim();
 
-  const text = [heading, body, `${cta}: ${resetUrl}`, expiryNote, ignoreNote, footer].join("\n\n");
+  const text = [
+    heading,
+    body,
+    `${cta}: ${resetUrl}`,
+    expiryNote,
+    ignoreNote,
+    footer,
+  ].join("\n\n");
 
   return { subject, html, text };
 }

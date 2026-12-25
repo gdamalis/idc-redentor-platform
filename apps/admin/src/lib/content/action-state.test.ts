@@ -20,8 +20,12 @@ const base: EditorActionStateInput = {
 
 describe("computeEditorActionState (UX §2.2 matrix)", () => {
   it("disables Save when clean and enables Save when dirty", () => {
-    expect(computeEditorActionState({ ...base, isDirty: false }).save.disabled).toBe(true);
-    expect(computeEditorActionState({ ...base, isDirty: true }).save.disabled).toBe(false);
+    expect(
+      computeEditorActionState({ ...base, isDirty: false }).save.disabled,
+    ).toBe(true);
+    expect(
+      computeEditorActionState({ ...base, isDirty: true }).save.disabled,
+    ).toBe(false);
   });
 
   it("marks read-only users properly and disables Save and Publish", () => {

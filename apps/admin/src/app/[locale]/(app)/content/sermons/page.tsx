@@ -42,7 +42,9 @@ export default async function SermonsListPage({
     sermonService.list(caller, {
       page: 1,
       pageSize: 500,
-      ...(sp.status ? { status: sp.status as "draft" | "changed" | "published" } : {}),
+      ...(sp.status
+        ? { status: sp.status as "draft" | "changed" | "published" }
+        : {}),
     }),
     authorService.list(caller, { page: 1, pageSize: 500 }),
   ]);

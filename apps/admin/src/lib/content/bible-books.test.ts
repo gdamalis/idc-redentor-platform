@@ -68,10 +68,8 @@ describe("bible-books", () => {
       { book: { "es-AR": "Génesis" }, chapter: 1, fromVerse: 1 },
       { book: { "es-AR": "Juan" }, chapter: 1, fromVerse: 1 },
     ].sort(compareBibleVerses);
-    expect(sorted.map((v) => `${v.book["es-AR"]} ${v.chapter}:${v.fromVerse}`)).toEqual([
-      "Génesis 1:1",
-      "Juan 1:1",
-      "Juan 3:16",
-    ]);
+    expect(
+      sorted.map((v) => `${v.book["es-AR"]} ${v.chapter}:${v.fromVerse}`),
+    ).toEqual(["Génesis 1:1", "Juan 1:1", "Juan 3:16"]);
   });
 });

@@ -17,7 +17,9 @@ const mockedConnect = vi.mocked(connect);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockedConnect.mockResolvedValue({ db } as unknown as Awaited<ReturnType<typeof connect>>);
+  mockedConnect.mockResolvedValue({ db } as unknown as Awaited<
+    ReturnType<typeof connect>
+  >);
   updateOne.mockResolvedValue({ acknowledged: true });
   createIndex.mockResolvedValue("broadcastId_1");
 });
@@ -70,14 +72,21 @@ describe("markSent / markFailed", () => {
     await markSent("b1", "camp_1");
     expect(updateOne).toHaveBeenCalledWith(
       { broadcastId: "b1" },
-      expect.objectContaining({ $set: expect.objectContaining({ status: "sent", campaignId: "camp_1" }) }),
+      expect.objectContaining({
+        $set: expect.objectContaining({ status: "sent", campaignId: "camp_1" }),
+      }),
     );
   });
   it("markFailed sets status failed + reason", async () => {
     await markFailed("b1", "send-failed");
     expect(updateOne).toHaveBeenCalledWith(
       { broadcastId: "b1" },
-      expect.objectContaining({ $set: expect.objectContaining({ status: "failed", reason: "send-failed" }) }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: "failed",
+          reason: "send-failed",
+        }),
+      }),
     );
   });
 });

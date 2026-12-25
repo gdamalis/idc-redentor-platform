@@ -204,7 +204,9 @@ export async function findPendingInvite(email: string): Promise<Invite | null> {
  * finds the accepted doc whenever one exists, regardless of how many other
  * (revoked/expired) docs also match this email.
  */
-export async function findAcceptedInviteByEmail(email: string): Promise<Invite | null> {
+export async function findAcceptedInviteByEmail(
+  email: string,
+): Promise<Invite | null> {
   await ensureAuthIndexes();
   const doc = await getAdminDb()
     .collection(INVITES_COLLECTION)

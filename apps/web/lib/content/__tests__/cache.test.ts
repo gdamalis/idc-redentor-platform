@@ -17,10 +17,16 @@ vi.mock("react", async () => {
 });
 
 vi.mock("next/cache", () => ({
-  unstable_cache: (...args: Parameters<ReturnType<typeof createNextCacheHarness>["unstable_cache"]>) =>
-    harness.current!.unstable_cache(...args),
-  revalidateTag: (...args: Parameters<ReturnType<typeof createNextCacheHarness>["revalidateTag"]>) =>
-    harness.current!.revalidateTag(...args),
+  unstable_cache: (
+    ...args: Parameters<
+      ReturnType<typeof createNextCacheHarness>["unstable_cache"]
+    >
+  ) => harness.current!.unstable_cache(...args),
+  revalidateTag: (
+    ...args: Parameters<
+      ReturnType<typeof createNextCacheHarness>["revalidateTag"]
+    >
+  ) => harness.current!.revalidateTag(...args),
 }));
 
 import {
@@ -31,9 +37,9 @@ import {
 
 // Compile-time contract check against the REAL installed Next.js 16 `revalidateTag` signature:
 // ensures `{ expire: 0 }` remains a valid second argument on upgrades.
-const _assertRevalidateSignature: (
-  fn: typeof RealRevalidateTag,
-) => void = (fn) => {
+const _assertRevalidateSignature: (fn: typeof RealRevalidateTag) => void = (
+  fn,
+) => {
   fn(SITE_CONTENT_CACHE_TAG, { expire: 0 });
 };
 void _assertRevalidateSignature;

@@ -12,10 +12,18 @@ import { z } from "zod";
  */
 const firebaseClientConfigSchema = z.object({
   apiKey: z.string().min(1, "NEXT_PUBLIC_FIREBASE_API_KEY is not defined"),
-  authDomain: z.string().min(1, "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is not defined"),
-  projectId: z.string().min(1, "NEXT_PUBLIC_FIREBASE_PROJECT_ID is not defined"),
-  storageBucket: z.string().min(1, "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is not defined"),
-  messagingSenderId: z.string().min(1, "NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID is not defined"),
+  authDomain: z
+    .string()
+    .min(1, "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is not defined"),
+  projectId: z
+    .string()
+    .min(1, "NEXT_PUBLIC_FIREBASE_PROJECT_ID is not defined"),
+  storageBucket: z
+    .string()
+    .min(1, "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is not defined"),
+  messagingSenderId: z
+    .string()
+    .min(1, "NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID is not defined"),
   appId: z.string().min(1, "NEXT_PUBLIC_FIREBASE_APP_ID is not defined"),
 });
 
@@ -37,7 +45,9 @@ function parseFirebaseClientConfig(): FirebaseOptions {
  * runs at import time — only when a caller actually invokes this function.
  */
 export function getFirebaseClientApp(): FirebaseApp {
-  return getApps().length ? getApp() : initializeApp(parseFirebaseClientConfig());
+  return getApps().length
+    ? getApp()
+    : initializeApp(parseFirebaseClientConfig());
 }
 
 /**
