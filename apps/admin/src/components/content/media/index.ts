@@ -1,4 +1,7 @@
-export { MediaUploadPanel, type MediaUploadPanelProps } from "./media-upload-panel";
+export {
+  MediaUploadPanel,
+  type MediaUploadPanelProps,
+} from "./media-upload-panel";
 export { MediaPicker, type MediaPickerProps } from "./media-picker";
 export {
   MediaField,

@@ -374,7 +374,10 @@ export function renderRichText(
   preset: RichTextPreset,
 ): ReactNode {
   if (!value || !isRecord(value.doc)) return null;
-  if (value.doc.type !== RICH_TEXT_NODE.doc || !Array.isArray(value.doc.content)) {
+  if (
+    value.doc.type !== RICH_TEXT_NODE.doc ||
+    !Array.isArray(value.doc.content)
+  ) {
     return null;
   }
 

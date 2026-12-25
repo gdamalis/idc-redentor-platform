@@ -28,7 +28,14 @@ vi.mock("@src/app/[locale]/(app)/content/media/actions", () => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -89,7 +96,9 @@ describe("SectionEditor", () => {
       body: {
         "es-AR": {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Texto" }] }],
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Texto" }] },
+          ],
         },
       },
       ctaText: { "es-AR": "Conocenos" },
@@ -125,11 +134,15 @@ describe("SectionEditor", () => {
     expect(screen.getByLabelText(/Página destino/i)).toBeInTheDocument();
     // Inline rich-text profile: Bold & Italic present, Heading/List/Link absent (kills M6)
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Negrita" })).toBeInTheDocument(),
+      expect(
+        screen.getByRole("button", { name: "Negrita" }),
+      ).toBeInTheDocument(),
     );
     expect(screen.getByRole("button", { name: "Cursiva" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enlace" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Lista con viñetas" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Lista con viñetas" }),
+    ).toBeNull();
     expect(screen.queryByLabelText("Estilo de párrafo")).toBeNull();
     // Fixed entry offers no Delete or Unpublish
     expect(screen.queryByRole("button", { name: /Eliminar/i })).toBeNull();
@@ -201,7 +214,9 @@ describe("SectionEditor", () => {
       body: {
         "es-AR": {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Hola" }] }],
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Hola" }] },
+          ],
         },
       },
       images: ["67a000000000000000000002"],

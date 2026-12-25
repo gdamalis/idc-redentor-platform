@@ -1,3 +1,5 @@
-src/**/__generated
 # pnpm owns this file's format; lint-staged must not reformat it (ICR-214)
 pnpm-lock.yaml
+# Static design-system HTML artifacts and mockups (verified verbatim by verify-artifacts.mjs)
+tasks/specs/design-system/**/*.html
+tasks/specs/design-mockups/**/*.html

@@ -3,7 +3,7 @@ import type { EmailAdapter, EmailContent } from "./types";
 
 export function createSendGridAdapter(): EmailAdapter {
   const apiKey = process.env.SENDGRID_API_KEY;
-  
+
   if (!apiKey) {
     throw new Error("SENDGRID_API_KEY is not defined in environment variables");
   }
@@ -30,4 +30,3 @@ export function createSendGridAdapter(): EmailAdapter {
     },
   };
 }
-

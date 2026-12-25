@@ -13,7 +13,9 @@ const CASES = [
 
 for (const { path, region } of CASES) {
   test.describe(`shared UI on ${path}`, () => {
-    test("has one h1 inside the page header and a notifications region", async ({ page }) => {
+    test("has one h1 inside the page header and a notifications region", async ({
+      page,
+    }) => {
       const problems: string[] = [];
       page.on("console", (message) => {
         const text = message.text();
@@ -21,7 +23,9 @@ for (const { path, region } of CASES) {
           problems.push(`${message.type()}: ${text}`);
         }
       });
-      page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+      page.on("pageerror", (error) =>
+        problems.push(`pageerror: ${error.message}`),
+      );
 
       await page.goto(path);
       await page.waitForLoadState("networkidle");

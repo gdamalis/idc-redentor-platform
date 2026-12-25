@@ -18,7 +18,10 @@ function renderToNormalizedHtml(element: ReactNode): string {
   const walk = (node: Node) => {
     for (const child of Array.from(node.childNodes)) {
       if (child.nodeType === Node.TEXT_NODE) {
-        child.textContent = (child.textContent ?? "").replace(/[ \t\r\n]+/g, " ");
+        child.textContent = (child.textContent ?? "").replace(
+          /[ \t\r\n]+/g,
+          " ",
+        );
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         walk(child);
       }
@@ -53,15 +56,44 @@ describe("Allowlisted renderer security & fail-closed boundary (AC6)", () => {
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "Safe" }] },
-        { type: "table", content: [{ type: "paragraph", content: [{ type: "text", text: "SecretTable" }] }] },
-        { type: "codeBlock", content: [{ type: "text", text: "<script>alert(1)</script>" }] },
+        {
+          type: "table",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "SecretTable" }],
+            },
+          ],
+        },
+        {
+          type: "codeBlock",
+          content: [{ type: "text", text: "<script>alert(1)</script>" }],
+        },
         { type: "horizontalRule" },
         { type: "image", attrs: { src: "https://evil.example/x.png" } },
-        { type: "postLink", attrs: { postId: "abc" }, content: [{ type: "text", text: "DebugLink" }] },
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "BadH1" }] },
-        { type: "heading", attrs: { level: 4 }, content: [{ type: "text", text: "BadH4" }] },
-        { type: "unknownWidget", attrs: { html: "<img src=x onerror=alert(1)>" } },
-        { type: "embeddedMedia", attrs: { mediaId: "should-not-render-in-article" } },
+        {
+          type: "postLink",
+          attrs: { postId: "abc" },
+          content: [{ type: "text", text: "DebugLink" }],
+        },
+        {
+          type: "heading",
+          attrs: { level: 1 },
+          content: [{ type: "text", text: "BadH1" }],
+        },
+        {
+          type: "heading",
+          attrs: { level: 4 },
+          content: [{ type: "text", text: "BadH4" }],
+        },
+        {
+          type: "unknownWidget",
+          attrs: { html: "<img src=x onerror=alert(1)>" },
+        },
+        {
+          type: "embeddedMedia",
+          attrs: { mediaId: "should-not-render-in-article" },
+        },
       ],
     } as unknown as RichTextDoc;
 
@@ -87,17 +119,31 @@ describe("Allowlisted renderer security & fail-closed boundary (AC6)", () => {
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "Allowed" }] },
-        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "DroppedHeading" }] },
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "DroppedHeading" }],
+        },
         {
           type: "blockquote",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "DroppedQuote" }] }],
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "DroppedQuote" }],
+            },
+          ],
         },
         {
           type: "bulletList",
           content: [
             {
               type: "listItem",
-              content: [{ type: "paragraph", content: [{ type: "text", text: "DroppedList" }] }],
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "DroppedList" }],
+                },
+              ],
             },
           ],
         },
@@ -136,7 +182,11 @@ describe("Allowlisted renderer security & fail-closed boundary (AC6)", () => {
           type: "paragraph",
           content: [
             { type: "text", text: "KeepMe" },
-            { type: "text", text: "BadUnderline", marks: [{ type: "underline" }] },
+            {
+              type: "text",
+              text: "BadUnderline",
+              marks: [{ type: "underline" }],
+            },
             { type: "text", text: "BadStrike", marks: [{ type: "strike" }] },
             { type: "text", text: "BadCode", marks: [{ type: "code" }] },
             { type: "text", text: "BadCustom", marks: [{ type: "textStyle" }] },
@@ -188,7 +238,10 @@ describe("Allowlisted renderer security & fail-closed boundary (AC6)", () => {
       ],
     } as unknown as RichTextDoc;
     const inlineHtml = renderToNormalizedHtml(
-      renderRichText({ doc: linkInInlineDoc, media: {} }, sectionDescriptionPreset),
+      renderRichText(
+        { doc: linkInInlineDoc, media: {} },
+        sectionDescriptionPreset,
+      ),
     );
     expect(inlineHtml).toContain("Ok");
     expect(inlineHtml).not.toContain("NoLinkHere");

@@ -41,7 +41,10 @@ describe("Tabs", () => {
     render(
       <Tabs value="es-AR" onValueChange={onValueChange}>
         <TabsList aria-label="Idioma del contenido">
-          <TabsTrigger value="es-AR" badge={<span data-testid="es-badge">2</span>}>
+          <TabsTrigger
+            value="es-AR"
+            badge={<span data-testid="es-badge">2</span>}
+          >
             Español
           </TabsTrigger>
           <TabsTrigger value="en-US">English</TabsTrigger>

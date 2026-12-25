@@ -166,7 +166,9 @@ describe("listUsers", () => {
   it("forwards the caller's session", async () => {
     const { listUsers } = await loadService();
     toArray.mockResolvedValueOnce([]);
-    const session = { id: "session" } as unknown as import("mongodb").ClientSession;
+    const session = {
+      id: "session",
+    } as unknown as import("mongodb").ClientSession;
 
     await listUsers(session);
 
@@ -178,7 +180,9 @@ describe("updateUserRoles", () => {
   it("$sets roleIds (spread into a plain array) and forwards the session", async () => {
     const { updateUserRoles } = await loadService();
     updateOne.mockResolvedValueOnce({ matchedCount: 1 });
-    const session = { id: "session" } as unknown as import("mongodb").ClientSession;
+    const session = {
+      id: "session",
+    } as unknown as import("mongodb").ClientSession;
 
     await updateUserRoles("507f1f77bcf86cd799439011", ["r1", "r2"], session);
 
@@ -195,7 +199,9 @@ describe("updateUserStatus", () => {
   it("$sets status and forwards the session", async () => {
     const { updateUserStatus } = await loadService();
     updateOne.mockResolvedValueOnce({ matchedCount: 1 });
-    const session = { id: "session" } as unknown as import("mongodb").ClientSession;
+    const session = {
+      id: "session",
+    } as unknown as import("mongodb").ClientSession;
 
     await updateUserStatus("507f1f77bcf86cd799439011", "disabled", session);
 
@@ -210,7 +216,9 @@ describe("deleteUser", () => {
   it("deletes by _id and forwards the session", async () => {
     const { deleteUser } = await loadService();
     deleteOne.mockResolvedValueOnce({ deletedCount: 1 });
-    const session = { id: "session" } as unknown as import("mongodb").ClientSession;
+    const session = {
+      id: "session",
+    } as unknown as import("mongodb").ClientSession;
 
     await deleteUser("507f1f77bcf86cd799439011", session);
 
@@ -224,7 +232,9 @@ describe("deleteUser", () => {
 describe("isDuplicateKeyError", () => {
   it("recognizes a Mongo E11000 error", async () => {
     const { isDuplicateKeyError } = await loadService();
-    expect(isDuplicateKeyError(Object.assign(new Error("dup"), { code: 11000 }))).toBe(true);
+    expect(
+      isDuplicateKeyError(Object.assign(new Error("dup"), { code: 11000 })),
+    ).toBe(true);
   });
 
   it("rejects a non-duplicate-key error and non-error values", async () => {

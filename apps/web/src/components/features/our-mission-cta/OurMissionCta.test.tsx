@@ -66,7 +66,11 @@ describe("OurMissionCta hero", () => {
       },
       media: {},
     };
-    render(<OurMissionCta content={{ ...CONTENT, body } as unknown as SectionView} />);
+    render(
+      <OurMissionCta
+        content={{ ...CONTENT, body } as unknown as SectionView}
+      />,
+    );
     const panel = screen.getByText("Cuerpo").closest("div")!;
     expect(panel.className.split(/\s+/)).toContain("bg-black/60");
   });

@@ -39,6 +39,9 @@ export async function sendPasswordResetEmail({
   resetUrl,
   locale,
 }: SendPasswordResetEmailParams): Promise<boolean> {
-  const { subject, html, text } = await buildPasswordResetEmail({ resetUrl, locale });
+  const { subject, html, text } = await buildPasswordResetEmail({
+    resetUrl,
+    locale,
+  });
   return sendEmail({ to, subject, html, text });
 }

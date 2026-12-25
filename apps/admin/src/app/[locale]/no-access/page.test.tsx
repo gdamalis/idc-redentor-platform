@@ -5,7 +5,8 @@ import { render, screen } from "@testing-library/react";
 // so assertions can target the exact message key (mirrors login-form.test.tsx's
 // next-intl mocking style, adapted for the server-side API).
 vi.mock("next-intl/server", () => ({
-  getTranslations: async (namespace: string) => (key: string) => `${namespace}.${key}`,
+  getTranslations: async (namespace: string) => (key: string) =>
+    `${namespace}.${key}`,
 }));
 
 // SignOutButton carries its own client-side wiring + test (topbar.test.tsx

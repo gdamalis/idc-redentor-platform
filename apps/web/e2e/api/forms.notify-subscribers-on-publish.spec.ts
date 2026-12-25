@@ -69,7 +69,10 @@ test.describe("/api/subscribe validation", () => {
       let capturedBody: Record<string, unknown> | null = null;
 
       await page.route("**/api/subscribe", async (route) => {
-        capturedBody = route.request().postDataJSON() as Record<string, unknown>;
+        capturedBody = route.request().postDataJSON() as Record<
+          string,
+          unknown
+        >;
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -159,8 +162,12 @@ test.describe("SubscribeBanner — es-AR locale", () => {
     // Verify es-AR subscribe copy is present
     const section = page.locator("section").filter({ hasText: "Suscribite" });
     await expect(section).toBeVisible();
-    await expect(section.locator("h3")).toContainText("Suscribite a nuestro boletín");
-    await expect(section.getByRole("button", { name: /Suscribite/i })).toBeVisible();
+    await expect(section.locator("h3")).toContainText(
+      "Suscribite a nuestro boletín",
+    );
+    await expect(
+      section.getByRole("button", { name: /Suscribite/i }),
+    ).toBeVisible();
 
     // Submit the form
     await section.getByRole("textbox").fill("qa-icr44-spec-esar@example.com");
@@ -197,8 +204,12 @@ test.describe("SubscribeBanner — en-US locale", () => {
     // Verify en-US subscribe copy is present
     const section = page.locator("section").filter({ hasText: "Subscribe" });
     await expect(section).toBeVisible();
-    await expect(section.locator("h3")).toContainText("Subscribe to our newsletter");
-    await expect(section.getByRole("button", { name: /Subscribe/i })).toBeVisible();
+    await expect(section.locator("h3")).toContainText(
+      "Subscribe to our newsletter",
+    );
+    await expect(
+      section.getByRole("button", { name: /Subscribe/i }),
+    ).toBeVisible();
 
     // Submit the form
     await section.getByRole("textbox").fill("qa-icr44-spec-enus@example.com");
@@ -226,7 +237,9 @@ test.describe("SubscribeBanner error state — locale-correct messages", () => {
       await route.fulfill({
         status: 400,
         contentType: "application/json",
-        body: JSON.stringify({ messageKey: "SubscribeBanner.error-unexpected" }),
+        body: JSON.stringify({
+          messageKey: "SubscribeBanner.error-unexpected",
+        }),
       });
     });
 
@@ -236,10 +249,14 @@ test.describe("SubscribeBanner error state — locale-correct messages", () => {
     await section.getByRole("button", { name: /Suscribite/i }).click();
 
     // Wait for error paragraph
-    const errorParagraph = page.locator("p.text-red-600, p.text-red-500, span.text-red-600");
+    const errorParagraph = page.locator(
+      "p.text-red-600, p.text-red-500, span.text-red-600",
+    );
     await expect(errorParagraph.first()).toBeVisible({ timeout: 5000 });
     // Error text should be in Spanish
-    await expect(errorParagraph.first()).toContainText("Ocurrió un error inesperado");
+    await expect(errorParagraph.first()).toContainText(
+      "Ocurrió un error inesperado",
+    );
   });
 
   test("shows en-US error message after a failed subscribe attempt", async ({
@@ -249,7 +266,9 @@ test.describe("SubscribeBanner error state — locale-correct messages", () => {
       await route.fulfill({
         status: 400,
         contentType: "application/json",
-        body: JSON.stringify({ messageKey: "SubscribeBanner.error-unexpected" }),
+        body: JSON.stringify({
+          messageKey: "SubscribeBanner.error-unexpected",
+        }),
       });
     });
 
@@ -258,9 +277,13 @@ test.describe("SubscribeBanner error state — locale-correct messages", () => {
     await section.getByRole("textbox").fill("qa-icr44-errtest@example.com");
     await section.getByRole("button", { name: /Subscribe/i }).click();
 
-    const errorParagraph = page.locator("p.text-red-600, p.text-red-500, span.text-red-600");
+    const errorParagraph = page.locator(
+      "p.text-red-600, p.text-red-500, span.text-red-600",
+    );
     await expect(errorParagraph.first()).toBeVisible({ timeout: 5000 });
     // Error text should be in English
-    await expect(errorParagraph.first()).toContainText("An unexpected error occurred");
+    await expect(errorParagraph.first()).toContainText(
+      "An unexpected error occurred",
+    );
   });
 });

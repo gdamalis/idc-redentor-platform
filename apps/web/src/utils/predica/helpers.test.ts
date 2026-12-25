@@ -7,7 +7,11 @@
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { BRAND_COLORS, BRAND_FONTS } from "@idcr/ui";
-import { escapeHtml, formatSermonDate, buildPdfHtml } from "@src/utils/predica/helpers";
+import {
+  escapeHtml,
+  formatSermonDate,
+  buildPdfHtml,
+} from "@src/utils/predica/helpers";
 import type {
   ContentBlock,
   SermonCommon,
@@ -98,8 +102,16 @@ const SCRIPTURE_FIXTURE: SermonScriptureRef[] = [
     chapter: "2",
     fromVerse: "11",
     toVerse: "22",
-    "es-AR": { book: "Efesios", verseContent: "Por tanto, recuerden ustedes...", bibleVersion: "RVR1960" },
-    "en-US": { book: "Ephesians", verseContent: "Therefore, remember that...", bibleVersion: "ESV" },
+    "es-AR": {
+      book: "Efesios",
+      verseContent: "Por tanto, recuerden ustedes...",
+      bibleVersion: "RVR1960",
+    },
+    "en-US": {
+      book: "Ephesians",
+      verseContent: "Therefore, remember that...",
+      bibleVersion: "ESV",
+    },
   },
 ];
 
@@ -118,7 +130,10 @@ const ES_LOCALE_DATA: SermonLocaleData = {
   content: [
     { type: "h2", text: "La división humana" },
     { type: "p", text: "Dios reconcilia a toda la humanidad." },
-    { type: "blockquote", text: "«Porque él es nuestra paz» — Efesios 2:14 (NVI)" },
+    {
+      type: "blockquote",
+      text: "«Porque él es nuestra paz» — Efesios 2:14 (NVI)",
+    },
     { type: "h3", text: "El llamado a la unidad" },
     { type: "ul", items: ["Primera idea", "Segunda idea"] },
     { type: "embeddedAsset", assetId: "AUDIO_ASSET_1" },
@@ -130,7 +145,10 @@ const EN_LOCALE_DATA: SermonLocaleData = {
   content: [
     { type: "h2", text: "Human division" },
     { type: "p", text: "God reconciles all of humanity." },
-    { type: "blockquote", text: "“For he himself is our peace” — Ephesians 2:14 (NIV)" },
+    {
+      type: "blockquote",
+      text: "“For he himself is our peace” — Ephesians 2:14 (NIV)",
+    },
     { type: "ol", items: ["First idea", "Second idea"] },
   ],
 };
@@ -157,7 +175,9 @@ describe("buildPdfHtml — es-AR", () => {
     expect(html).toContain(`--color-sand:       ${BRAND_COLORS.secondary};`);
     expect(html).toContain(`--color-slate:      ${BRAND_COLORS.foreground};`);
     expect(html).toContain(`--color-bg:         ${BRAND_COLORS.card};`);
-    expect(html).toContain(`--color-muted:      ${BRAND_COLORS.mutedForeground};`);
+    expect(html).toContain(
+      `--color-muted:      ${BRAND_COLORS.mutedForeground};`,
+    );
     expect(html).toContain(`--color-border:     ${BRAND_COLORS.border};`);
     expect(html).toContain(`--color-accent:     ${BRAND_COLORS.terracotta};`);
     expect(html).toContain(BRAND_FONTS.sans);
@@ -174,7 +194,9 @@ describe("buildPdfHtml — es-AR", () => {
   it("renders the content body blocks (h2/p/blockquote/h3/list)", () => {
     expect(html).toContain("<h2>La división humana</h2>");
     expect(html).toContain("<p>Dios reconcilia a toda la humanidad.</p>");
-    expect(html).toContain("<blockquote>«Porque él es nuestra paz» — Efesios 2:14 (NVI)</blockquote>");
+    expect(html).toContain(
+      "<blockquote>«Porque él es nuestra paz» — Efesios 2:14 (NVI)</blockquote>",
+    );
     expect(html).toContain("<h3>El llamado a la unidad</h3>");
     expect(html).toContain("<li>Primera idea</li>");
     expect(html).toContain("<li>Segunda idea</li>");
@@ -244,12 +266,20 @@ describe("buildPdfHtml — es-AR", () => {
   });
 
   it("omits the scripture section entirely when there are no references", () => {
-    const noRefs = buildPdfHtml(ES_LOCALE_DATA, { ...COMMON_FIXTURE, scriptureReferences: [] }, "es-AR");
+    const noRefs = buildPdfHtml(
+      ES_LOCALE_DATA,
+      { ...COMMON_FIXTURE, scriptureReferences: [] },
+      "es-AR",
+    );
     expect(noRefs).not.toContain("Referencias bíblicas");
   });
 
   it("renders only the primary preacher when there are no co-preachers", () => {
-    const solo = buildPdfHtml(ES_LOCALE_DATA, { ...COMMON_FIXTURE, additionalPreachers: undefined }, "es-AR");
+    const solo = buildPdfHtml(
+      ES_LOCALE_DATA,
+      { ...COMMON_FIXTURE, additionalPreachers: undefined },
+      "es-AR",
+    );
     expect(solo).toContain("Jonathan Hanegan");
     expect(solo).not.toContain("Gabriel Damalis");
   });

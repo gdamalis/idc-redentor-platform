@@ -33,7 +33,12 @@ function makeFakeResponse(
     type,
     headers,
     bodyText,
-    clone: () => makeFakeResponse(bodyText, { status, type, headers: Object.fromEntries(headers.entries()) }),
+    clone: () =>
+      makeFakeResponse(bodyText, {
+        status,
+        type,
+        headers: Object.fromEntries(headers.entries()),
+      }),
     text: async () => bodyText,
   };
   return res;
@@ -82,7 +87,9 @@ function createFakeCacheStorage(
 
   const normalizeKey = (request: string | FakeRequest): string => {
     const raw = typeof request === "string" ? request : request.url;
-    return raw.startsWith("http") ? new URL(raw).pathname + new URL(raw).search : raw;
+    return raw.startsWith("http")
+      ? new URL(raw).pathname + new URL(raw).search
+      : raw;
   };
 
   const getStore = (cacheName: string) => {
@@ -97,9 +104,11 @@ function createFakeCacheStorage(
   const open = vi.fn(async (cacheName: string) => {
     const store = getStore(cacheName);
     return {
-      put: vi.fn(async (request: string | FakeRequest, response: FakeResponse) => {
-        store.set(normalizeKey(request), response);
-      }),
+      put: vi.fn(
+        async (request: string | FakeRequest, response: FakeResponse) => {
+          store.set(normalizeKey(request), response);
+        },
+      ),
       match: vi.fn(async (request: string | FakeRequest) => {
         return store.get(normalizeKey(request));
       }),
@@ -124,10 +133,15 @@ function createFakeCacheStorage(
   };
 }
 
-function loadServiceWorker(options: {
-  initialCaches?: Record<string, Record<string, FakeResponse>>;
-  fetchImpl?: (input: string | FakeRequest, init?: Record<string, unknown>) => Promise<FakeResponse>;
-} = {}) {
+function loadServiceWorker(
+  options: {
+    initialCaches?: Record<string, Record<string, FakeResponse>>;
+    fetchImpl?: (
+      input: string | FakeRequest,
+      init?: Record<string, unknown>,
+    ) => Promise<FakeResponse>;
+  } = {},
+) {
   const listeners = new Map<string, Array<(event: unknown) => void>>();
   const cacheStorage = createFakeCacheStorage(options.initialCaches);
   const skipWaiting = vi.fn(async () => undefined);
@@ -252,9 +266,13 @@ describe("public/sw.js (PII-safe service worker)", () => {
     const sw = loadServiceWorker({
       initialCaches: {
         "idcr-admin-precache-v0": { "/offline/es-AR": makeFakeResponse("old") },
-        "idcr-admin-runtime-v0": { "/_next/static/old.js": makeFakeResponse("old") },
+        "idcr-admin-runtime-v0": {
+          "/_next/static/old.js": makeFakeResponse("old"),
+        },
         "idcr-admin-precache-v1": { "/offline/es-AR": makeFakeResponse("cur") },
-        "idcr-admin-runtime-v1": { "/_next/static/cur.js": makeFakeResponse("cur") },
+        "idcr-admin-runtime-v1": {
+          "/_next/static/cur.js": makeFakeResponse("cur"),
+        },
         "third-party-cache": { "/foo": makeFakeResponse("keep") },
       },
     });
@@ -302,17 +320,21 @@ describe("public/sw.js (PII-safe service worker)", () => {
 
     for (const req of bypassedRequests) {
       const result = await sw.dispatchFetch(req);
-      expect(result.handled, `expected bypass for ${req.method} ${req.url}`).toBe(
-        false,
-      );
+      expect(
+        result.handled,
+        `expected bypass for ${req.method} ${req.url}`,
+      ).toBe(false);
     }
     expect(sw.cacheStorage.stores.size).toBe(0);
   });
 
   it("handles online document navigations network-first without ever writing HTML to Cache Storage", async () => {
-    const liveHtml = makeFakeResponse("<html><body>Secret congregant PII</body></html>", {
-      headers: { "content-type": "text/html; charset=utf-8" },
-    });
+    const liveHtml = makeFakeResponse(
+      "<html><body>Secret congregant PII</body></html>",
+      {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      },
+    );
     const sw = loadServiceWorker({
       fetchImpl: async () => liveHtml,
     });
@@ -332,8 +354,12 @@ describe("public/sw.js (PII-safe service worker)", () => {
     const sw = loadServiceWorker({
       initialCaches: {
         "idcr-admin-precache-v1": {
-          "/offline/es-AR": makeFakeResponse("<html lang=\"es-AR\">Sin conexión</html>"),
-          "/offline/en-US": makeFakeResponse("<html lang=\"en-US\">Offline</html>"),
+          "/offline/es-AR": makeFakeResponse(
+            '<html lang="es-AR">Sin conexión</html>',
+          ),
+          "/offline/en-US": makeFakeResponse(
+            '<html lang="en-US">Offline</html>',
+          ),
         },
       },
       fetchImpl: async () => {
@@ -385,7 +411,8 @@ describe("public/sw.js (PII-safe service worker)", () => {
   it("runtime-caches only 200 basic non-private non-HTML/non-RSC responses under /_next/static/ and /assets/", async () => {
     const sw = loadServiceWorker({
       fetchImpl: async (input) => {
-        const pathname = new URL(typeof input === "string" ? input : input.url).pathname;
+        const pathname = new URL(typeof input === "string" ? input : input.url)
+          .pathname;
         if (pathname === "/_next/static/chunks/main.js") {
           return makeFakeResponse("console.log('ok')", {
             headers: {

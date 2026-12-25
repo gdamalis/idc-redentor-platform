@@ -4,12 +4,7 @@ import * as React from "react";
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { slugify } from "@idcr/content";
-import {
-  Button,
-  ConfirmDialog,
-  Field,
-  Input,
-} from "@idcr/ui";
+import { Button, ConfirmDialog, Field, Input } from "@idcr/ui";
 
 export interface SlugFieldProps {
   readonly id?: string;
@@ -76,7 +71,10 @@ export function SlugField({
         {isLocked ? (
           <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
             <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-foreground">
-              <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Lock
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span className="truncate">
                 {prefix ? `${prefix}${value}` : value}
               </span>

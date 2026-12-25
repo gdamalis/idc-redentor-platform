@@ -45,7 +45,9 @@ export function RelatedPostsField({
   );
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
-  const [options, setOptions] = React.useState<readonly ContentPickerOption[]>([]);
+  const [options, setOptions] = React.useState<readonly ContentPickerOption[]>(
+    [],
+  );
   const [draftSelection, setDraftSelection] = React.useState<string[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
 

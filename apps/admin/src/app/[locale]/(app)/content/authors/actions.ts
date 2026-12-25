@@ -14,7 +14,9 @@ const MAX_RESULTS = 50;
  */
 export async function searchPlatformUsersAction(input: {
   readonly query?: string;
-}): Promise<ContentActionResult<{ readonly items: readonly LinkedPlatformUser[] }>> {
+}): Promise<
+  ContentActionResult<{ readonly items: readonly LinkedPlatformUser[] }>
+> {
   const authz = await requireActionPermission("users:read");
   if (!authz.ok) {
     return {

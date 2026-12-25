@@ -53,7 +53,7 @@ async function fetchSection(
     targetPage: fields.targetPage ? { slug: fields.targetPage } : null,
     urlParameters: fields.urlParameters ?? null,
     image: fields.image
-      ? toImageView(mediaMap.get(fields.image), locale) ?? null
+      ? (toImageView(mediaMap.get(fields.image), locale) ?? null)
       : null,
     imagesCollection: { items: imagesItems },
     sys: { id: doc._id.toHexString() },

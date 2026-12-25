@@ -35,7 +35,10 @@ export function SharedLocationCard({ location }: SharedLocationCardProps) {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 font-medium text-foreground">
-          <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <MapPin
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <span>{t("sharedAddressTitle")}</span>
         </div>
         <Link
@@ -50,7 +53,9 @@ export function SharedLocationCard({ location }: SharedLocationCardProps) {
       {hasAddress ? (
         <div className="space-y-1 text-xs text-muted-foreground">
           {location?.addressLine1 && (
-            <p className="font-medium text-foreground">{location.addressLine1}</p>
+            <p className="font-medium text-foreground">
+              {location.addressLine1}
+            </p>
           )}
           {localityLine && <p>{localityLine}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
@@ -67,7 +72,9 @@ export function SharedLocationCard({ location }: SharedLocationCardProps) {
           </div>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">{t("sharedAddressEmpty")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("sharedAddressEmpty")}
+        </p>
       )}
     </div>
   );

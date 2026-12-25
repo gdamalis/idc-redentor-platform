@@ -5,7 +5,9 @@ const buildPasswordResetEmail = vi.fn();
 const sendEmail = vi.fn();
 
 vi.mock("@src/templates/invite.template", () => ({ buildInviteEmail }));
-vi.mock("@src/templates/password-reset.template", () => ({ buildPasswordResetEmail }));
+vi.mock("@src/templates/password-reset.template", () => ({
+  buildPasswordResetEmail,
+}));
 vi.mock("@src/service/mailing/mailing.service", () => ({ sendEmail }));
 
 beforeEach(() => vi.clearAllMocks());

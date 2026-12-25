@@ -1,8 +1,4 @@
-import {
-  isEmptyValue,
-  type ContentDoc,
-  type Localized,
-} from "@idcr/content";
+import { isEmptyValue, type ContentDoc, type Localized } from "@idcr/content";
 
 /**
  * True when `updatedBy` belongs to an automated service identity (e.g.
@@ -64,7 +60,10 @@ export function collectLocalizedFields(
     }
 
     const record = current as Record<string, unknown>;
-    if ("es-AR" in record && Object.keys(record).every((k) => k === "es-AR" || k === "en-US")) {
+    if (
+      "es-AR" in record &&
+      Object.keys(record).every((k) => k === "es-AR" || k === "en-US")
+    ) {
       result.push(record as unknown as Localized<unknown>);
       continue;
     }

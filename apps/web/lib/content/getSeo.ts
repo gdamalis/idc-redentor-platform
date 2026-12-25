@@ -27,7 +27,7 @@ async function fetchSeo(
 
   const mediaMap = await loadMediaMap(db, [fields.imageId]);
   const image = fields.imageId
-    ? toSizedImageView(mediaMap.get(fields.imageId), locale) ?? null
+    ? (toSizedImageView(mediaMap.get(fields.imageId), locale) ?? null)
     : null;
 
   return {

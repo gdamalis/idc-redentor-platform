@@ -13,7 +13,10 @@ const originalImage = globalThis.Image;
 
 function installImageStub() {
   globalThis.Image = function MockImage() {
-    const listeners = new Map<string, Set<(event: { currentTarget: unknown }) => void>>();
+    const listeners = new Map<
+      string,
+      Set<(event: { currentTarget: unknown }) => void>
+    >();
     let currentSrc = "";
 
     const instance = {
@@ -110,15 +113,14 @@ describe("Avatar", () => {
 
     rerender(
       <Avatar>
-        <AvatarImage
-          src="https://example.com/broken.png"
-          alt="Foto rota"
-        />
+        <AvatarImage src="https://example.com/broken.png" alt="Foto rota" />
         <AvatarFallback aria-hidden="true">JP</AvatarFallback>
       </Avatar>,
     );
 
-    expect(screen.queryByRole("img", { name: "Foto rota" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "Foto rota" }),
+    ).not.toBeInTheDocument();
     const brokenFallback = screen.getByText("JP");
     expect(brokenFallback).toHaveAttribute("aria-hidden", "true");
   });

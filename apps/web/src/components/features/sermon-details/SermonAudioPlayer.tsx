@@ -141,8 +141,7 @@ export function SermonAudioPlayer({
   }, [state.speed]);
 
   const { isPlaying, currentTime, duration, isBuffering, speed } = state;
-  const safeDuration =
-    Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
   const progressPercent =
     safeDuration > 0
       ? Math.min(100, Math.max(0, (currentTime / safeDuration) * 100))

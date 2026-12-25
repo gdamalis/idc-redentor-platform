@@ -32,9 +32,9 @@ describe("createSiteFieldErrorMapper", () => {
     expect(mapEn("items.0.description.es-AR", ["Required"])).toBe(
       "Item 1: Spanish description is missing.",
     );
-    expect(mapEs("items.0.description.es-AR", ["Disallowed node heading"])).toBe(
-      "Este texto solo permite párrafos, negrita y cursiva.",
-    );
+    expect(
+      mapEs("items.0.description.es-AR", ["Disallowed node heading"]),
+    ).toBe("Este texto solo permite párrafos, negrita y cursiva.");
     expect(mapEs("items", ["Too small"])).toBe(
       "Agregá al menos un elemento antes de publicar.",
     );

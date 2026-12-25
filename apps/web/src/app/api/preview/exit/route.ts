@@ -4,10 +4,7 @@ import { classifyPreviewPath } from "@idcr/content/preview";
 import { getBlogPostPage } from "@lib/content/getBlogPostPages";
 import { getChurchInfoTopic } from "@lib/content/getChurchInfoTopic";
 import { getSermon } from "@lib/content/getSermons";
-import {
-  DRAFT_CACHE_CONTROL,
-  DRAFT_ROBOTS_TAG,
-} from "@src/lib/draft-headers";
+import { DRAFT_CACHE_CONTROL, DRAFT_ROBOTS_TAG } from "@src/lib/draft-headers";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": DRAFT_CACHE_CONTROL,

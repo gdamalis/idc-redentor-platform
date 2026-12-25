@@ -7,14 +7,21 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@src/i18n/config", () => ({
-  buildLocaleAlternates: vi.fn().mockReturnValue({ "es-AR": "/es-AR/predicas/slug", "en-US": "/en-US/predicas/slug" }),
+  buildLocaleAlternates: vi.fn().mockReturnValue({
+    "es-AR": "/es-AR/predicas/slug",
+    "en-US": "/en-US/predicas/slug",
+  }),
 }));
 
 vi.mock("./content/draft-mode", () => ({
   shouldUseDraftMode: vi.fn().mockResolvedValue(false),
 }));
 
-import { buildSermonMetadata, buildSermonJsonLd, formatIsoDuration } from "./sermonMetadata";
+import {
+  buildSermonMetadata,
+  buildSermonJsonLd,
+  formatIsoDuration,
+} from "./sermonMetadata";
 
 const BASE_URL = "https://www.idcredentor.org";
 
@@ -29,20 +36,40 @@ const FULL_SERMON: SermonView = {
   sermonDate: "2025-03-16",
   preacher: {
     name: "Juan García",
-    avatar: { url: "https://media.public.blob.vercel-storage.com/avatar.jpg", title: "Juan García" },
+    avatar: {
+      url: "https://media.public.blob.vercel-storage.com/avatar.jpg",
+      title: "Juan García",
+    },
     email: "juan@example.com",
   },
   additionalPreachers: [],
   audioLanguages: ["es-AR"],
   scriptureReferences: [
-    { book: "Efesios", chapter: 2, fromVerse: 8, toVerse: 9, verseContent: "...", bibleVersion: "RVR60" },
-    { book: "Romanos", chapter: 3, fromVerse: 24, toVerse: null, verseContent: "...", bibleVersion: "RVR60" },
+    {
+      book: "Efesios",
+      chapter: 2,
+      fromVerse: 8,
+      toVerse: 9,
+      verseContent: "...",
+      bibleVersion: "RVR60",
+    },
+    {
+      book: "Romanos",
+      chapter: 3,
+      fromVerse: 24,
+      toVerse: null,
+      verseContent: "...",
+      bibleVersion: "RVR60",
+    },
   ],
   thesis: "Somos salvos por gracia.",
   mainPoints: ["Gracia definida", "Gracia vivida"],
   excerpt: "Un mensaje sobre la gracia.",
   content: { doc: { type: "doc", content: [] }, media: {} },
-  featuredImage: { url: "https://media.public.blob.vercel-storage.com/hero.jpg", title: "Hero image" },
+  featuredImage: {
+    url: "https://media.public.blob.vercel-storage.com/hero.jpg",
+    title: "Hero image",
+  },
   audio: {
     url: "https://media.public.blob.vercel-storage.com/sermon.mp3",
     title: "Audio del sermón",
@@ -102,39 +129,75 @@ describe("formatIsoDuration", () => {
 
 describe("buildSermonMetadata", () => {
   it("uses the sermon seoTitle and seoDescription", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
     expect(meta.title).toBe("La gracia de Dios | IDC Redentor");
     expect(meta.description).toBe("Un mensaje sobre la gracia de Dios.");
   });
 
   it("sets openGraph type to article", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
     expect((meta.openGraph as Record<string, unknown>)?.type).toBe("article");
   });
 
   it("sets openGraph authors from preacher name", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    expect((meta.openGraph as Record<string, unknown>)?.authors).toEqual(["Juan García"]);
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    expect((meta.openGraph as Record<string, unknown>)?.authors).toEqual([
+      "Juan García",
+    ]);
   });
 
   it("sets openGraph publishedTime from sermonDate", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    expect((meta.openGraph as Record<string, unknown>)?.publishedTime).toBe("2025-03-16");
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    expect((meta.openGraph as Record<string, unknown>)?.publishedTime).toBe(
+      "2025-03-16",
+    );
   });
 
   it("sets openGraph modifiedTime from sys.publishedAt when present", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    expect((meta.openGraph as Record<string, unknown>)?.modifiedTime).toBe("2025-03-17T10:00:00Z");
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    expect((meta.openGraph as Record<string, unknown>)?.modifiedTime).toBe(
+      "2025-03-17T10:00:00Z",
+    );
   });
 
   it("falls back modifiedTime to sermonDate when sys.publishedAt is absent", () => {
     const sermon: SermonView = { ...FULL_SERMON, sys: { id: "x" } };
-    const meta = buildSermonMetadata({ sermon, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    expect((meta.openGraph as Record<string, unknown>)?.modifiedTime).toBe("2025-03-16");
+    const meta = buildSermonMetadata({
+      sermon,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    expect((meta.openGraph as Record<string, unknown>)?.modifiedTime).toBe(
+      "2025-03-16",
+    );
   });
 
   it("includes openGraph.audio when sermon.audio is present", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
     const og = meta.openGraph as Record<string, unknown>;
     expect(og.audio).toMatchObject({
       url: "https://media.public.blob.vercel-storage.com/sermon.mp3",
@@ -143,39 +206,70 @@ describe("buildSermonMetadata", () => {
   });
 
   it("omits openGraph.audio when sermon.audio is absent", () => {
-    const meta = buildSermonMetadata({ sermon: SERMON_NO_AUDIO, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
+    const meta = buildSermonMetadata({
+      sermon: SERMON_NO_AUDIO,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
     const og = meta.openGraph as Record<string, unknown>;
     expect(og.audio).toBeUndefined();
   });
 
   it("builds canonical URL containing /predicas/", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    expect((meta.alternates as Record<string, unknown>)?.canonical as string).toContain("/predicas/");
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    expect(
+      (meta.alternates as Record<string, unknown>)?.canonical as string,
+    ).toContain("/predicas/");
   });
 
   it("includes keywords", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
     expect(meta.keywords).toEqual(["gracia", "fe", "salvación"]);
   });
 
   it("does not throw when featuredImage is absent (draft preview)", () => {
     expect(() =>
-      buildSermonMetadata({ sermon: SERMON_NO_IMAGE, locale: "es-AR", path: "predicas/la-gracia-de-dios" }),
+      buildSermonMetadata({
+        sermon: SERMON_NO_IMAGE,
+        locale: "es-AR",
+        path: "predicas/la-gracia-de-dios",
+      }),
     ).not.toThrow();
   });
 
   it("falls back to the default OG image when featuredImage is absent", () => {
-    const meta = buildSermonMetadata({ sermon: SERMON_NO_IMAGE, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    const ogImages = (meta.openGraph as Record<string, unknown>)?.images as Array<{ url: string }>;
-    const twImages = (meta.twitter as Record<string, unknown>)?.images as Array<{ url: string }>;
+    const meta = buildSermonMetadata({
+      sermon: SERMON_NO_IMAGE,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    const ogImages = (meta.openGraph as Record<string, unknown>)
+      ?.images as Array<{ url: string }>;
+    const twImages = (meta.twitter as Record<string, unknown>)
+      ?.images as Array<{ url: string }>;
     expect(ogImages?.[0]?.url).toContain("og_default.jpeg");
     expect(twImages?.[0]?.url).toContain("og_default.jpeg");
   });
 
   it("uses the sermon's featuredImage for OG when present", () => {
-    const meta = buildSermonMetadata({ sermon: FULL_SERMON, locale: "es-AR", path: "predicas/la-gracia-de-dios" });
-    const ogImages = (meta.openGraph as Record<string, unknown>)?.images as Array<{ url: string }>;
-    expect(ogImages?.[0]?.url).toBe("https://media.public.blob.vercel-storage.com/hero.jpg");
+    const meta = buildSermonMetadata({
+      sermon: FULL_SERMON,
+      locale: "es-AR",
+      path: "predicas/la-gracia-de-dios",
+    });
+    const ogImages = (meta.openGraph as Record<string, unknown>)
+      ?.images as Array<{ url: string }>;
+    expect(ogImages?.[0]?.url).toBe(
+      "https://media.public.blob.vercel-storage.com/hero.jpg",
+    );
   });
 });
 
@@ -223,12 +317,16 @@ describe("buildSermonJsonLd", () => {
   it("sets publisher logo to redentor_logo.png (not og-default.jpeg) and localizes publisher.name", () => {
     const ldEs = buildSermonJsonLd(FULL_SERMON, "es-AR");
     expect(ldEs.publisher.name).toBe("Iglesia de Cristo Redentor");
-    expect(ldEs.publisher.logo.url).toBe(`${BASE_URL}/assets/img/redentor_logo.png`);
+    expect(ldEs.publisher.logo.url).toBe(
+      `${BASE_URL}/assets/img/redentor_logo.png`,
+    );
     expect(ldEs.publisher.logo.url).not.toContain("og-default.jpeg");
 
     const ldEn = buildSermonJsonLd(FULL_SERMON, "en-US");
     expect(ldEn.publisher.name).toBe("Redentor Church of Christ");
-    expect(ldEn.publisher.logo.url).toBe(`${BASE_URL}/assets/img/redentor_logo.png`);
+    expect(ldEn.publisher.logo.url).toBe(
+      `${BASE_URL}/assets/img/redentor_logo.png`,
+    );
   });
 
   it("includes AudioObject with ISO duration when audio and durationSeconds present", () => {
@@ -259,10 +357,12 @@ describe("buildSermonJsonLd", () => {
 
   it("includes associatedMedia array when audio present", () => {
     const ld = buildSermonJsonLd(FULL_SERMON, "es-AR");
-    expect(ld.associatedMedia).toEqual([{
-      "@type": "AudioObject",
-      contentUrl: "https://media.public.blob.vercel-storage.com/sermon.mp3",
-    }]);
+    expect(ld.associatedMedia).toEqual([
+      {
+        "@type": "AudioObject",
+        contentUrl: "https://media.public.blob.vercel-storage.com/sermon.mp3",
+      },
+    ]);
   });
 
   it("formats citation array from scriptureReferences (book chapter:fromVerse-toVerse (version))", () => {
@@ -291,7 +391,9 @@ describe("buildSermonJsonLd", () => {
       locale: "es-AR",
       path: "predicas/la-gracia-de-dios",
     });
-    expect((meta.openGraph as Record<string, unknown>)?.authors).toBeUndefined();
+    expect(
+      (meta.openGraph as Record<string, unknown>)?.authors,
+    ).toBeUndefined();
 
     const ld = buildSermonJsonLd(noPreacher, "es-AR");
     expect(ld.author).toBeUndefined();

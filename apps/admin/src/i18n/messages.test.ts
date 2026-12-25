@@ -8,8 +8,8 @@ const enUS = loadMessages("en-US");
 /** Flattens {a:{b:"x"}} => ["a.b"], so a nested key can never drift between locales. */
 function flattenKeys(value: unknown, prefix = ""): string[] {
   if (value === null || typeof value !== "object") return [prefix];
-  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
-    flattenKeys(child, prefix ? `${prefix}.${key}` : key),
+  return Object.entries(value as Record<string, unknown>).flatMap(
+    ([key, child]) => flattenKeys(child, prefix ? `${prefix}.${key}` : key),
   );
 }
 
@@ -96,23 +96,38 @@ describe("auth.resetPassword + auth.email.{invite,reset} (ICR-127)", () => {
   it.each([
     ["es-AR", esAR],
     ["en-US", enUS],
-  ])("%s carries the auth.resetPassword subtree with every expected key", (_locale, messages) => {
-    expect(Object.keys(messages.auth.resetPassword).sort()).toEqual(resetPasswordKeys);
-  });
+  ])(
+    "%s carries the auth.resetPassword subtree with every expected key",
+    (_locale, messages) => {
+      expect(Object.keys(messages.auth.resetPassword).sort()).toEqual(
+        resetPasswordKeys,
+      );
+    },
+  );
 
   it.each([
     ["es-AR", esAR],
     ["en-US", enUS],
-  ])("%s carries the auth.email.invite subtree with every expected key", (_locale, messages) => {
-    expect(Object.keys(messages.auth.email.invite).sort()).toEqual(inviteEmailKeys);
-  });
+  ])(
+    "%s carries the auth.email.invite subtree with every expected key",
+    (_locale, messages) => {
+      expect(Object.keys(messages.auth.email.invite).sort()).toEqual(
+        inviteEmailKeys,
+      );
+    },
+  );
 
   it.each([
     ["es-AR", esAR],
     ["en-US", enUS],
-  ])("%s carries the auth.email.reset subtree with every expected key", (_locale, messages) => {
-    expect(Object.keys(messages.auth.email.reset).sort()).toEqual(resetEmailKeys);
-  });
+  ])(
+    "%s carries the auth.email.reset subtree with every expected key",
+    (_locale, messages) => {
+      expect(Object.keys(messages.auth.email.reset).sort()).toEqual(
+        resetEmailKeys,
+      );
+    },
+  );
 });
 
 describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
@@ -153,9 +168,17 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
     "%s carries a non-empty .label and .description for EVERY PERMISSION_KEYS entry",
     (_locale, messages) => {
       for (const key of PERMISSION_KEYS) {
-        const entry = (messages.permissions as Record<string, { label?: string; description?: string }>)[key];
+        const entry = (
+          messages.permissions as Record<
+            string,
+            { label?: string; description?: string }
+          >
+        )[key];
         expect(entry, `missing permissions.${key}`).toBeDefined();
-        expect(entry.label?.length ?? 0, `missing permissions.${key}.label`).toBeGreaterThan(0);
+        expect(
+          entry.label?.length ?? 0,
+          `missing permissions.${key}.label`,
+        ).toBeGreaterThan(0);
         expect(
           entry.description?.length ?? 0,
           `missing permissions.${key}.description`,
@@ -175,7 +198,13 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
     "form",
     "system",
   ].sort();
-  const rolesTableKeys = ["name", "description", "members", "actions", "systemBadge"].sort();
+  const rolesTableKeys = [
+    "name",
+    "description",
+    "members",
+    "actions",
+    "systemBadge",
+  ].sort();
   const rolesMatrixKeys = ["permissionColumn", "save", "saved"].sort();
   const rolesFormKeys = [
     "nameLabel",
@@ -189,23 +218,37 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
   it.each([
     ["es-AR", esAR],
     ["en-US", enUS],
-  ])("%s carries the roles subtree with every expected key", (_locale, messages) => {
-    expect(Object.keys(messages.roles).sort()).toEqual(rolesTopLevelKeys);
-    expect(Object.keys(messages.roles.table).sort()).toEqual(rolesTableKeys);
-    expect(Object.keys(messages.roles.matrix).sort()).toEqual(rolesMatrixKeys);
-    expect(Object.keys(messages.roles.form).sort()).toEqual(rolesFormKeys);
-    // The three seeded SystemRoleKeys (role.service.ts's SYSTEM_ROLE_SEEDS) —
-    // each rendered via roles.system.<key>.{name,description}, never the raw
-    // (English-only) DB Role.name/description.
-    expect(Object.keys(messages.roles.system).sort()).toEqual(
-      ["admin", "leader", "member"].sort(),
-    );
-    for (const key of ["admin", "leader", "member"] as const) {
-      expect(Object.keys(messages.roles.system[key]).sort()).toEqual(systemRoleKeys);
-    }
-  });
+  ])(
+    "%s carries the roles subtree with every expected key",
+    (_locale, messages) => {
+      expect(Object.keys(messages.roles).sort()).toEqual(rolesTopLevelKeys);
+      expect(Object.keys(messages.roles.table).sort()).toEqual(rolesTableKeys);
+      expect(Object.keys(messages.roles.matrix).sort()).toEqual(
+        rolesMatrixKeys,
+      );
+      expect(Object.keys(messages.roles.form).sort()).toEqual(rolesFormKeys);
+      // The three seeded SystemRoleKeys (role.service.ts's SYSTEM_ROLE_SEEDS) —
+      // each rendered via roles.system.<key>.{name,description}, never the raw
+      // (English-only) DB Role.name/description.
+      expect(Object.keys(messages.roles.system).sort()).toEqual(
+        ["admin", "leader", "member"].sort(),
+      );
+      for (const key of ["admin", "leader", "member"] as const) {
+        expect(Object.keys(messages.roles.system[key]).sort()).toEqual(
+          systemRoleKeys,
+        );
+      }
+    },
+  );
 
-  const usersTopLevelKeys = ["title", "subtitle", "table", "status", "invite", "errors"].sort();
+  const usersTopLevelKeys = [
+    "title",
+    "subtitle",
+    "table",
+    "status",
+    "invite",
+    "errors",
+  ].sort();
   const usersTableKeys = [
     "email",
     "displayName",
@@ -243,13 +286,22 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
   it.each([
     ["es-AR", esAR],
     ["en-US", enUS],
-  ])("%s carries the users subtree with every expected key", (_locale, messages) => {
-    expect(Object.keys(messages.users).sort()).toEqual(usersTopLevelKeys);
-    expect(Object.keys(messages.users.table).sort()).toEqual(usersTableKeys);
-    expect(Object.keys(messages.users.status).sort()).toEqual(usersStatusKeys);
-    expect(Object.keys(messages.users.invite).sort()).toEqual(usersInviteKeys);
-    expect(Object.keys(messages.users.errors).sort()).toEqual(usersErrorsKeys);
-  });
+  ])(
+    "%s carries the users subtree with every expected key",
+    (_locale, messages) => {
+      expect(Object.keys(messages.users).sort()).toEqual(usersTopLevelKeys);
+      expect(Object.keys(messages.users.table).sort()).toEqual(usersTableKeys);
+      expect(Object.keys(messages.users.status).sort()).toEqual(
+        usersStatusKeys,
+      );
+      expect(Object.keys(messages.users.invite).sort()).toEqual(
+        usersInviteKeys,
+      );
+      expect(Object.keys(messages.users.errors).sort()).toEqual(
+        usersErrorsKeys,
+      );
+    },
+  );
 
   const rbacDeniedKeys = ["title", "body", "backToDashboard"].sort();
   // One key per `ActionFailureReason` that a Server Action can actually
@@ -268,9 +320,14 @@ describe("permissions.*, roles.*, users.*, rbac.* (ICR-128)", () => {
   it.each([
     ["es-AR", esAR],
     ["en-US", enUS],
-  ])("%s carries the rbac subtree with every expected key", (_locale, messages) => {
-    expect(Object.keys(messages.rbac).sort()).toEqual(["denied", "errors"].sort());
-    expect(Object.keys(messages.rbac.denied).sort()).toEqual(rbacDeniedKeys);
-    expect(Object.keys(messages.rbac.errors).sort()).toEqual(rbacErrorKeys);
-  });
+  ])(
+    "%s carries the rbac subtree with every expected key",
+    (_locale, messages) => {
+      expect(Object.keys(messages.rbac).sort()).toEqual(
+        ["denied", "errors"].sort(),
+      );
+      expect(Object.keys(messages.rbac.denied).sort()).toEqual(rbacDeniedKeys);
+      expect(Object.keys(messages.rbac.errors).sort()).toEqual(rbacErrorKeys);
+    },
+  );
 });

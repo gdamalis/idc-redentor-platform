@@ -182,7 +182,10 @@ export async function updateUserStatus(
     );
 }
 
-export async function deleteUser(userId: string, session: ClientSession): Promise<void> {
+export async function deleteUser(
+  userId: string,
+  session: ClientSession,
+): Promise<void> {
   await ensureAuthIndexes();
   await getAdminDb()
     .collection(USERS_COLLECTION)

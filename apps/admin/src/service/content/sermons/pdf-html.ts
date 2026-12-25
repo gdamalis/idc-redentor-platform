@@ -39,7 +39,10 @@ export interface SermonPdfCommon {
   readonly sermonDate: string;
   readonly preacher: string;
   readonly additionalPreachers?: readonly string[];
-  readonly serviceLabel?: { readonly "es-AR": string; readonly "en-US": string };
+  readonly serviceLabel?: {
+    readonly "es-AR": string;
+    readonly "en-US": string;
+  };
   readonly scriptureReferences?: readonly SermonPdfScriptureRef[];
   readonly logoDataUri?: string;
 }
@@ -223,7 +226,9 @@ export function buildSelfContainedPdfHtml(
     : `<p class="logo-fallback">Iglesia de Cristo Redentor</p>`;
 
   const footerText =
-    version != null ? `${e(L.footer)} ${L.eyebrowSep} v${version}` : e(L.footer);
+    version != null
+      ? `${e(L.footer)} ${L.eyebrowSep} v${version}`
+      : e(L.footer);
 
   return `<!DOCTYPE html>
 <html lang="${locale}">

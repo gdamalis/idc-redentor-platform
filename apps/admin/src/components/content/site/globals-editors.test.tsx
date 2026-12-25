@@ -37,7 +37,14 @@ vi.mock("@src/app/[locale]/(app)/content/media/actions", () => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -244,10 +251,10 @@ describe("Globals editors (menu, footer, location, subscribe, contact)", () => {
 
     // External reset via "Descartar cambios" resyncs latDraft back to published value (-34.6058)
     await user.click(screen.getByRole("button", { name: /Más acciones/i }));
-    await user.click(screen.getByRole("menuitem", { name: /Descartar cambios/i }));
     await user.click(
-      screen.getByRole("button", { name: "Descartar cambios" }),
+      screen.getByRole("menuitem", { name: /Descartar cambios/i }),
     );
+    await user.click(screen.getByRole("button", { name: "Descartar cambios" }));
     await waitFor(() => expect(latInput).toHaveValue("-34.6058"));
   });
 
@@ -299,7 +306,12 @@ describe("Globals editors (menu, footer, location, subscribe, contact)", () => {
       agreementNote: {
         "es-AR": {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Política" }] }],
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Política" }],
+            },
+          ],
         },
       },
       fields: [
@@ -366,10 +378,14 @@ describe("Globals editors (menu, footer, location, subscribe, contact)", () => {
 
     // agreementNote uses inlineLink profile: Bold/Italic/Link present, Heading/List absent (kills M16)
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Enlace" })).toBeInTheDocument(),
+      expect(
+        screen.getByRole("button", { name: "Enlace" }),
+      ).toBeInTheDocument(),
     );
     expect(screen.getByRole("button", { name: "Negrita" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Lista con viñetas" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Lista con viñetas" }),
+    ).toBeNull();
     expect(screen.queryByLabelText("Estilo de párrafo")).toBeNull();
 
     // Locked fields section shows both fields, read-only inputIds, and NO add/remove field controls
@@ -379,13 +395,19 @@ describe("Globals editors (menu, footer, location, subscribe, contact)", () => {
     expect(within(nameFieldCard).getByText("Texto corto")).toBeInTheDocument();
     expect(within(nameFieldCard).getByText("Obligatorio")).toBeInTheDocument();
     expect(
-      within(nameFieldCard).queryByRole("button", { name: /Quitar|Subir|Bajar/i }),
+      within(nameFieldCard).queryByRole("button", {
+        name: /Quitar|Subir|Bajar/i,
+      }),
     ).toBeNull();
 
     // Dropdown field allows editing/adding options
     const subjectCard = within(lockedBox).getByTestId("contact-field-subject");
-    expect(within(subjectCard).getByDisplayValue("Información")).toBeInTheDocument();
-    expect(within(subjectCard).getByDisplayValue("Oración")).toBeInTheDocument();
+    expect(
+      within(subjectCard).getByDisplayValue("Información"),
+    ).toBeInTheDocument();
+    expect(
+      within(subjectCard).getByDisplayValue("Oración"),
+    ).toBeInTheDocument();
 
     // Edit label on `name` field AND add a blank en-US dropdown option; verify blank en-US is stripped (C1)
     const labelInput = within(nameFieldCard).getByLabelText(/Etiqueta/i);

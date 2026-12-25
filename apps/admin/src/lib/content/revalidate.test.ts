@@ -26,7 +26,12 @@ describe("validateRevalidateConfig (AC8)", () => {
   it.each(PRODUCTION_WEBSITE_HOSTS)(
     "refuses production host %s whenever VERCEL_TARGET_ENV !== 'production'",
     (host) => {
-      for (const targetEnv of [undefined, "preview", "staging", "development"]) {
+      for (const targetEnv of [
+        undefined,
+        "preview",
+        "staging",
+        "development",
+      ]) {
         const res = validateRevalidateConfig({
           WEBSITE_REVALIDATE_URL: `https://${host}`,
           WEBSITE_REVALIDATE_SECRET: "secret-val",
@@ -156,9 +161,10 @@ describe("revalidateWebsite (AC7, AC8)", () => {
       { type: "post", id: "p1", notify: false },
       {
         env,
-        fetchFn: vi
-          .fn()
-          .mockResolvedValue({ ok: false, status: 503 }) as unknown as typeof fetch,
+        fetchFn: vi.fn().mockResolvedValue({
+          ok: false,
+          status: 503,
+        }) as unknown as typeof fetch,
       },
     );
     expect(httpFail).toEqual({ ok: false, reason: "http-error", status: 503 });
@@ -169,7 +175,9 @@ describe("revalidateWebsite (AC7, AC8)", () => {
         env,
         fetchFn: vi
           .fn()
-          .mockRejectedValue(new Error("ECONNREFUSED")) as unknown as typeof fetch,
+          .mockRejectedValue(
+            new Error("ECONNREFUSED"),
+          ) as unknown as typeof fetch,
       },
     );
     expect(netFail).toEqual({ ok: false, reason: "network-error" });

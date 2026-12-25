@@ -11,12 +11,14 @@ interface BroadcastChrome {
 export const BROADCAST_CHROME: Record<BroadcastLocale, BroadcastChrome> = {
   "es-AR": {
     logoAlt: "Logo de Iglesia de Cristo Redentor",
-    footer: "&copy; {{currentYear}} Iglesia de Cristo Redentor. Todos los derechos reservados.",
+    footer:
+      "&copy; {{currentYear}} Iglesia de Cristo Redentor. Todos los derechos reservados.",
     unsubscribeLabel: "Cancelar suscripción",
   },
   "en-US": {
     logoAlt: "Church of Christ the Redeemer logo",
-    footer: "&copy; {{currentYear}} Church of Christ the Redeemer. All rights reserved.",
+    footer:
+      "&copy; {{currentYear}} Church of Christ the Redeemer. All rights reserved.",
     unsubscribeLabel: "Unsubscribe",
   },
 };

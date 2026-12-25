@@ -9,7 +9,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // behavior this checkpoint actually verifies: lazy, env-driven Firebase init.
 vi.mock("server-only", () => ({}));
 
-const ADMIN_ENV_KEYS = ["FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"] as const;
+const ADMIN_ENV_KEYS = [
+  "FIREBASE_PROJECT_ID",
+  "FIREBASE_CLIENT_EMAIL",
+  "FIREBASE_PRIVATE_KEY",
+] as const;
 
 function unsetAdminEnv() {
   for (const key of ADMIN_ENV_KEYS) {

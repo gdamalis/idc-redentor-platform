@@ -215,5 +215,11 @@ export function verifyPreviewLink(input: {
     return { ok: false, reason: "exp-too-far" };
   }
 
-  return { ok: true, path: route.path, locale: route.locale, exp: expNum, route };
+  return {
+    ok: true,
+    path: route.path,
+    locale: route.locale,
+    exp: expNum,
+    route,
+  };
 }

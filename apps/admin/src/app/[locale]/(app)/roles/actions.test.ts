@@ -31,8 +31,8 @@ vi.mock("next/headers", () => ({
 
 const abortTransaction = vi.fn();
 const session = { abortTransaction };
-const withAdminTransaction = vi.fn((fn: (s: typeof session) => Promise<unknown>) =>
-  fn(session),
+const withAdminTransaction = vi.fn(
+  (fn: (s: typeof session) => Promise<unknown>) => fn(session),
 );
 vi.mock("@src/service/database.service", () => ({ withAdminTransaction }));
 
@@ -54,7 +54,9 @@ const appendAuditEntry = vi.fn();
 vi.mock("@src/service/rbac-audit.service", () => ({ appendAuditEntry }));
 
 const touchAdministrabilityGuard = vi.fn();
-vi.mock("@src/service/rbac-guard.service", () => ({ touchAdministrabilityGuard }));
+vi.mock("@src/service/rbac-guard.service", () => ({
+  touchAdministrabilityGuard,
+}));
 
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
@@ -66,8 +68,15 @@ async function loadActions() {
 
 beforeEach(() => vi.clearAllMocks());
 
-const ACTOR = { _id: { toHexString: () => "507f1f77bcf86cd799439001" }, email: "actor@idcr.org" };
-const AUTHORIZED = { ok: true as const, user: ACTOR, permissions: new Set(["roles:manage"]) };
+const ACTOR = {
+  _id: { toHexString: () => "507f1f77bcf86cd799439001" },
+  email: "actor@idcr.org",
+};
+const AUTHORIZED = {
+  ok: true as const,
+  user: ACTOR,
+  permissions: new Set(["roles:manage"]),
+};
 const FORBIDDEN = { ok: false as const, reason: "forbidden" as const };
 
 // Real 24-hex-char ids — `roleUpdateSchema`/`roleDeleteSchema` reject
@@ -135,12 +144,18 @@ function formDataOf(entries: Record<string, string | string[]>): FormData {
 // on its own in `require-action-permission.test.ts`.
 describe("createRoleAction — session-level refusal redirects (P2 fix)", () => {
   it("redirects to /login on an unauthenticated refusal, with no write and no transaction", async () => {
-    requirePermission.mockResolvedValueOnce({ ok: false, reason: "unauthenticated" });
+    requirePermission.mockResolvedValueOnce({
+      ok: false,
+      reason: "unauthenticated",
+    });
     getLocale.mockResolvedValueOnce("es-AR");
     const { createRoleAction } = await loadActions();
 
     await expect(
-      createRoleAction(undefined, formDataOf({ name: "New role", permissions: [] })),
+      createRoleAction(
+        undefined,
+        formDataOf({ name: "New role", permissions: [] }),
+      ),
     ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(redirect).toHaveBeenCalledWith({ href: "/login", locale: "es-AR" });
@@ -154,10 +169,16 @@ describe("createRoleAction — session-level refusal redirects (P2 fix)", () => 
     const { createRoleAction } = await loadActions();
 
     await expect(
-      createRoleAction(undefined, formDataOf({ name: "New role", permissions: [] })),
+      createRoleAction(
+        undefined,
+        formDataOf({ name: "New role", permissions: [] }),
+      ),
     ).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(redirect).toHaveBeenCalledWith({ href: "/no-access", locale: "es-AR" });
+    expect(redirect).toHaveBeenCalledWith({
+      href: "/no-access",
+      locale: "es-AR",
+    });
     expect(createRole).not.toHaveBeenCalled();
     expect(withAdminTransaction).not.toHaveBeenCalled();
   });
@@ -200,12 +221,19 @@ describe("createRoleAction", () => {
 
     const result = await createRoleAction(
       undefined,
-      formDataOf({ name: "New role", description: "desc", permissions: ["people:read"] }),
+      formDataOf({
+        name: "New role",
+        description: "desc",
+        permissions: ["people:read"],
+      }),
     );
 
     expect(result).toEqual({ ok: true, data: undefined });
     expect(createRole).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "New role", permissions: ["people:read"] }),
+      expect.objectContaining({
+        name: "New role",
+        permissions: ["people:read"],
+      }),
       session,
     );
     // P2 fix: the audit snapshot is a faithful record of what was written —
@@ -215,7 +243,11 @@ describe("createRoleAction", () => {
         action: "role.create",
         targetId: "r-new",
         before: null,
-        after: { name: "New role", description: "desc", permissions: ["people:read"] },
+        after: {
+          name: "New role",
+          description: "desc",
+          permissions: ["people:read"],
+        },
       }),
       session,
     );
@@ -250,7 +282,11 @@ describe("updateRoleAction", () => {
 
     const result = await updateRoleAction(
       undefined,
-      formDataOf({ roleId: LEADER_ROLE_ID, name: "Leader", permissions: ["people:read"] }),
+      formDataOf({
+        roleId: LEADER_ROLE_ID,
+        name: "Leader",
+        permissions: ["people:read"],
+      }),
     );
 
     expect(result).toEqual({ ok: false, reason: "forbidden" });
@@ -264,7 +300,11 @@ describe("updateRoleAction", () => {
 
     const result = await updateRoleAction(
       undefined,
-      formDataOf({ roleId: LEADER_ROLE_ID, name: "Leader", permissions: ["*"] }),
+      formDataOf({
+        roleId: LEADER_ROLE_ID,
+        name: "Leader",
+        permissions: ["*"],
+      }),
     );
 
     expect(result.ok).toBe(false);
@@ -388,13 +428,21 @@ describe("updateRoleAction", () => {
     // isolates the last-admin invariant path from the system-role path.
     listRoles.mockResolvedValueOnce([CUSTOM_ADMIN_ROLE]);
     listUsers.mockResolvedValueOnce([
-      { _id: { toHexString: () => ADMIN_USER_ID }, status: "active", roleIds: [CUSTOM_ADMIN_ROLE_ID] },
+      {
+        _id: { toHexString: () => ADMIN_USER_ID },
+        status: "active",
+        roleIds: [CUSTOM_ADMIN_ROLE_ID],
+      },
     ]);
     const { updateRoleAction } = await loadActions();
 
     const result = await updateRoleAction(
       undefined,
-      formDataOf({ roleId: CUSTOM_ADMIN_ROLE_ID, name: "Custom Admin", permissions: [] }),
+      formDataOf({
+        roleId: CUSTOM_ADMIN_ROLE_ID,
+        name: "Custom Admin",
+        permissions: [],
+      }),
     );
 
     expect(result).toEqual({ ok: false, reason: "last-admin" });
@@ -423,11 +471,17 @@ describe("updateRoleAction", () => {
 
     expect(result).toEqual({ ok: true, data: undefined });
     expect(updateRole).toHaveBeenCalledWith(
-      expect.objectContaining({ roleId: LEADER_ROLE_ID, permissions: ["people:read", "people:write"] }),
+      expect.objectContaining({
+        roleId: LEADER_ROLE_ID,
+        permissions: ["people:read", "people:write"],
+      }),
       session,
     );
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "role.update", targetId: LEADER_ROLE_ID }),
+      expect.objectContaining({
+        action: "role.update",
+        targetId: LEADER_ROLE_ID,
+      }),
       session,
     );
     expect(abortTransaction).not.toHaveBeenCalled();
@@ -463,7 +517,9 @@ describe("updateRoleAction", () => {
     expect(appendAuditEntry).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "role.update",
-        before: expect.objectContaining({ description: LEADER_ROLE.description }),
+        before: expect.objectContaining({
+          description: LEADER_ROLE.description,
+        }),
         after: expect.objectContaining({ description: "Updated description" }),
       }),
       session,
@@ -513,7 +569,10 @@ describe("deleteRoleAction", () => {
     requirePermission.mockResolvedValueOnce(FORBIDDEN);
     const { deleteRoleAction } = await loadActions();
 
-    const result = await deleteRoleAction(undefined, formDataOf({ roleId: CUSTOM_ROLE_ID }));
+    const result = await deleteRoleAction(
+      undefined,
+      formDataOf({ roleId: CUSTOM_ROLE_ID }),
+    );
 
     expect(result).toEqual({ ok: false, reason: "forbidden" });
     expect(deleteRole).not.toHaveBeenCalled();
@@ -526,7 +585,10 @@ describe("deleteRoleAction", () => {
     listUsers.mockResolvedValueOnce([ADMIN_USER]);
     const { deleteRoleAction } = await loadActions();
 
-    const result = await deleteRoleAction(undefined, formDataOf({ roleId: LEADER_ROLE_ID }));
+    const result = await deleteRoleAction(
+      undefined,
+      formDataOf({ roleId: LEADER_ROLE_ID }),
+    );
 
     expect(result).toEqual({ ok: false, reason: "system-role" });
     expect(deleteRole).not.toHaveBeenCalled();
@@ -538,11 +600,18 @@ describe("deleteRoleAction", () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValueOnce([CUSTOM_ADMIN_ROLE]);
     listUsers.mockResolvedValueOnce([
-      { _id: { toHexString: () => ADMIN_USER_ID }, status: "active", roleIds: [CUSTOM_ADMIN_ROLE_ID] },
+      {
+        _id: { toHexString: () => ADMIN_USER_ID },
+        status: "active",
+        roleIds: [CUSTOM_ADMIN_ROLE_ID],
+      },
     ]);
     const { deleteRoleAction } = await loadActions();
 
-    const result = await deleteRoleAction(undefined, formDataOf({ roleId: CUSTOM_ADMIN_ROLE_ID }));
+    const result = await deleteRoleAction(
+      undefined,
+      formDataOf({ roleId: CUSTOM_ADMIN_ROLE_ID }),
+    );
 
     expect(result).toEqual({ ok: false, reason: "last-admin" });
     expect(deleteRole).not.toHaveBeenCalled();
@@ -556,12 +625,19 @@ describe("deleteRoleAction", () => {
     listUsers.mockResolvedValueOnce([ADMIN_USER]);
     const { deleteRoleAction } = await loadActions();
 
-    const result = await deleteRoleAction(undefined, formDataOf({ roleId: CUSTOM_ROLE_ID }));
+    const result = await deleteRoleAction(
+      undefined,
+      formDataOf({ roleId: CUSTOM_ROLE_ID }),
+    );
 
     expect(result).toEqual({ ok: true, data: undefined });
     expect(deleteRole).toHaveBeenCalledWith(CUSTOM_ROLE_ID, session);
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "role.delete", targetId: CUSTOM_ROLE_ID, after: null }),
+      expect.objectContaining({
+        action: "role.delete",
+        targetId: CUSTOM_ROLE_ID,
+        after: null,
+      }),
       session,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/roles", "page");

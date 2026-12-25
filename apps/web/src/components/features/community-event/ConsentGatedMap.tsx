@@ -46,9 +46,7 @@ export function ConsentGatedMap({
       className={`${MAP_HEIGHT} flex flex-col items-center justify-center gap-4 bg-muted px-6 text-center`}
     >
       <MapPin className="h-10 w-10 text-primary" aria-hidden="true" />
-      <p className="text-lg font-semibold text-foreground">
-        {address}
-      </p>
+      <p className="text-lg font-semibold text-foreground">{address}</p>
       <a
         href={mapsUrl}
         target="_blank"

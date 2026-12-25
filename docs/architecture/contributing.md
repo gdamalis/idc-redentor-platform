@@ -3,7 +3,7 @@
 > **Monorepo note:** the site lives under **`apps/web/`**, the Ministry Admin Panel under **`apps/admin/`**, and shared packages under **`packages/`** (`@idcr/config`, `@idcr/ui`, `@idcr/content`). Unqualified app paths in this doc (`src/…`, `lib/…`, `public/…`, `config/…`, `next.config.ts`, `tsconfig.json`, …) live under `apps/web/`; only `.claude/`, `docs/`, and `tasks/` stay at the repo root. Run commands at the root (Turbo proxies them) or scope with `pnpm --filter @idcr/web <task>` / `pnpm --filter @idcr/admin <task>`.
 
 > **Purpose:** The day-to-day contributor flow — prerequisites, branch naming (`<type>/ICR-N-<slug>`), conventional commits, the PR-title rule and CI gates, Changesets release behavior, and the git-worktree workflow the agent harness uses.
-> **Last reviewed:** 2026-12-24 (ICR-190)
+> **Last reviewed:** 2026-12-25 (ICR-134)
 
 ## Prerequisites
 
@@ -34,13 +34,13 @@ pnpm dev                # at the repo root (Turbo proxies) — or scope with: pn
 
 ```bash
 pnpm type-check    # tsc --noEmit   (hyphenated — not `typecheck`)
-pnpm lint          # turbo run lint (workspace packages) + lint:claude-scripts (.claude/scripts/**/*.mjs)
+pnpm lint          # turbo run lint (workspace packages) + lint:claude-scripts + format:check (prettier --check .)
 pnpm test          # vitest run
 pnpm build         # next build
-pnpm format:check  # prettier --check .
+pnpm format:check  # prettier --check . (also included in `pnpm lint`)
 ```
 
-`lint-staged` (via husky `pre-commit`) auto-fixes staged files (`eslint --fix` for workspace code, `eslint --config .claude/scripts/eslint.config.mjs --fix` for `.claude/scripts/**/*.mjs` using the Node ESM flat config, and `prettier --write` for json/md/css/yaml), and commitlint (`commit-msg`) enforces the commit format. Local checks (`pnpm lint`, `pnpm type-check`, `pnpm test:local`, and `pnpm build:local`) are the authoritative merge record — see [`local-checks.md`](./local-checks.md). All hosted GitHub Actions workflows under `.github/workflows/` are manual-only (`on: workflow_dispatch`).
+`lint-staged` (via husky `pre-commit`) auto-fixes and formats staged files across both the repo root and all four workspace packages (`apps/web`, `apps/admin`, `packages/ui`, `packages/content`): sequential `eslint --fix` followed by `prettier --write` on staged `*.{ts,tsx,js,jsx,mjs,cjs}` workspace files and `.claude/scripts/**/*.mjs` (using `.claude/scripts/eslint.config.mjs`), and `prettier --write` on root-scoped `ts,tsx,js,jsx,mjs,cjs` and all `json,md,css,yaml,yml` files. Commitlint (`commit-msg`) enforces the commit format. Local checks (`pnpm lint`, `pnpm type-check`, `pnpm test:local`, and `pnpm build:local`) are the authoritative merge record — see [`local-checks.md`](./local-checks.md). All hosted GitHub Actions workflows under `.github/workflows/` are manual-only (`on: workflow_dispatch`).
 
 ### Hosted workflows (`.github/workflows/pr.yml`, manual `workflow_dispatch`)
 

@@ -58,7 +58,11 @@ export default async function SermonDetailsPage({
     isDraftMode: isEnabled,
   });
 
-  const contactCta = await getCtaComponent("connect-with-us", locale, isEnabled);
+  const contactCta = await getCtaComponent(
+    "connect-with-us",
+    locale,
+    isEnabled,
+  );
 
   const cookieStore = await cookies();
   const visitorId = cookieStore.get("_visitor_id")?.value;

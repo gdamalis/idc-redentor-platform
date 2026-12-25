@@ -7,7 +7,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "start": "turbo run start",
-    "lint": "turbo run lint && pnpm run lint:claude-scripts",
+    "lint": "turbo run lint && pnpm run lint:claude-scripts && pnpm run format:check",
     "lint:claude-scripts": "eslint --config .claude/scripts/eslint.config.mjs \".claude/scripts/**/*.mjs\"",
     "type-check": "turbo run type-check",
     "test": "turbo run test",
@@ -24,8 +24,12 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{json,md,css,yaml,yml}": "prettier --write",
-    ".claude/scripts/**/*.mjs": "eslint --config .claude/scripts/eslint.config.mjs --fix"
+    "*.{ts,tsx,js,jsx,cjs,json,md,css,yaml,yml}": "prettier --write",
+    "{*.mjs,!(.claude)/**/*.mjs,.claude/*.mjs,.claude/!(scripts)/**/*.mjs}": "prettier --write",
+    ".claude/scripts/**/*.mjs": [
+      "eslint --config .claude/scripts/eslint.config.mjs --fix",
+      "prettier --write"
+    ]
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",

@@ -106,7 +106,12 @@ describe("POST /api/revalidate", () => {
     await POST(req({ type: "section", id: VALID_OBJECT_ID, notify: true }));
     await POST(req({ type: "post", id: "not-a-hex-id", notify: true }));
     await POST(
-      req({ sys: { id: "legacy-entry-1", contentType: { sys: { id: "blogPostPage" } } } }),
+      req({
+        sys: {
+          id: "legacy-entry-1",
+          contentType: { sys: { id: "blogPostPage" } },
+        },
+      }),
     );
     await POST(req({ hello: "world" }));
 

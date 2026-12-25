@@ -261,7 +261,10 @@ function mapStoredSermonToMatch(
   };
 }
 
-function isSuffixedDuplicateSlug(candidateSlug: string, baseSlug: string): boolean {
+function isSuffixedDuplicateSlug(
+  candidateSlug: string,
+  baseSlug: string,
+): boolean {
   if (!candidateSlug.startsWith(`${baseSlug}-`)) return false;
   const tail = candidateSlug.slice(baseSlug.length + 1);
   if (tail.length === 0 || tail.length > 6) return false;
@@ -349,14 +352,16 @@ export async function lookupSermonsForGate0(
       doc.draft.featuredImageId,
       deps,
     );
-    sameDateMatches.push(mapStoredSermonToMatch(doc, featured, input.adminOrigin));
+    sameDateMatches.push(
+      mapStoredSermonToMatch(doc, featured, input.adminOrigin),
+    );
   }
 
   const slugDateConflict = Boolean(
     exactMatch &&
-      input.sermonDate &&
-      exactMatch.sermonDate &&
-      exactMatch.sermonDate !== input.sermonDate,
+    input.sermonDate &&
+    exactMatch.sermonDate &&
+    exactMatch.sermonDate !== input.sermonDate,
   );
 
   return {
@@ -719,10 +724,7 @@ export async function ingestSermonDraft(
   for (const coPreacher of input.additionalPreachers ?? []) {
     const res = await resolveOrCreateAuthor(caller, coPreacher, deps);
     if (!res.ok) return res;
-    if (
-      res.id !== preacherRes.id &&
-      !additionalPreacherIds.includes(res.id)
-    ) {
+    if (res.id !== preacherRes.id && !additionalPreacherIds.includes(res.id)) {
       additionalPreacherIds.push(res.id);
     }
   }

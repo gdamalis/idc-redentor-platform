@@ -94,7 +94,10 @@ function isLockStale(
 export function jobNeedsRender(
   job: Pick<
     ContentPdfJob,
-    "contentHash" | "lastRenderedHash" | "forceGeneration" | "lastRenderedGeneration"
+    | "contentHash"
+    | "lastRenderedHash"
+    | "forceGeneration"
+    | "lastRenderedGeneration"
   >,
 ): boolean {
   return (

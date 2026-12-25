@@ -1,11 +1,11 @@
-import type {
-  LocationFields,
-  MediaDoc,
-} from "@idcr/content";
+import type { LocationFields, MediaDoc } from "@idcr/content";
 import type { ContentCaller } from "@src/lib/content/caller";
 import type { BibleVersePickerItem } from "@src/app/[locale]/(app)/content/actions";
 import type { SerializedMediaDoc } from "@src/app/[locale]/(app)/content/media/actions";
-import { bibleVerseService, globalService } from "@src/service/content/collections";
+import {
+  bibleVerseService,
+  globalService,
+} from "@src/service/content/collections";
 import { getMediaByIds } from "@src/service/media";
 
 function serializeMedia(doc: MediaDoc): SerializedMediaDoc {
@@ -96,8 +96,12 @@ export async function loadSharedLocation(
   if (!res.ok || res.doc.draft.kind !== "location") return null;
   const draft = res.doc.draft as LocationFields;
   return {
-    ...(draft.addressLine1 !== undefined && { addressLine1: draft.addressLine1 }),
-    ...(draft.neighborhood !== undefined && { neighborhood: draft.neighborhood }),
+    ...(draft.addressLine1 !== undefined && {
+      addressLine1: draft.addressLine1,
+    }),
+    ...(draft.neighborhood !== undefined && {
+      neighborhood: draft.neighborhood,
+    }),
     ...(draft.city !== undefined && { city: draft.city }),
     ...(draft.country !== undefined && { country: draft.country }),
     ...(draft.googleMapsUrl !== undefined && {

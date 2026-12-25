@@ -59,7 +59,9 @@ describe("Admin Sidebar (ICR-242)", () => {
     expect(contentLink.className).toContain("min-w-11");
     expect(contentLink.className).toContain("max-md:min-h-11");
     expect(contentLink.className).toContain("pointer-coarse:min-h-11");
-    expect(contentLink.className).toContain("aria-[current=page]:bg-primary/10");
+    expect(contentLink.className).toContain(
+      "aria-[current=page]:bg-primary/10",
+    );
     expect(contentLink.className).toContain("aria-[current=page]:text-primary");
 
     const dashboardLink = screen.getByRole("link", {

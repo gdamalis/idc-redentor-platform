@@ -39,9 +39,11 @@ export function matchesMediaMagicBytes(
 ): boolean {
   switch (contentType) {
     case "image/png":
-      return matchesBytesAt(bytes, 0, [
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-      ]);
+      return matchesBytesAt(
+        bytes,
+        0,
+        [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      );
 
     case "image/jpeg":
       return matchesBytesAt(bytes, 0, [0xff, 0xd8, 0xff]);
@@ -81,7 +83,11 @@ export function matchesMediaMagicBytes(
 
 export type MagicByteVerifyResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly reason: "mismatch" | "fetch-failed"; readonly detail: string };
+  | {
+      readonly ok: false;
+      readonly reason: "mismatch" | "fetch-failed";
+      readonly detail: string;
+    };
 
 export interface MagicByteVerifyDeps {
   readonly fetchFn: typeof fetch;

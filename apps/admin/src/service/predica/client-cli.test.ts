@@ -22,10 +22,7 @@ interface ClientModule {
     rawUrl: string,
     isTest: boolean,
   ) => { ok: true; origin: string } | { ok: false; error: string };
-  resolveTarget: (options?: {
-    test?: boolean;
-    adminUrl?: string;
-  }) =>
+  resolveTarget: (options?: { test?: boolean; adminUrl?: string }) =>
     | {
         ok: true;
         targetKey: "prod" | "staging";
@@ -47,7 +44,9 @@ interface ClientModule {
       repoRoot?: string;
       envFiles?: string[];
     },
-  ) => { ok: true; token: string; source: string } | { ok: false; error: string };
+  ) =>
+    | { ok: true; token: string; source: string }
+    | { ok: false; error: string };
   runUploadMedia: (
     ctx: {
       target: { adminBaseUrl: string; headerTarget: string };
@@ -113,12 +112,14 @@ describe("predica-ingest-client.mjs", () => {
       client.validateAdminUrl("https://MINISTERIO.IDCREDENTOR.ORG.", true).ok,
     ).toBe(false);
     expect(
-      client.validateAdminUrl("https://idc-redentor-admin.vercel.app/", true).ok,
+      client.validateAdminUrl("https://idc-redentor-admin.vercel.app/", true)
+        .ok,
     ).toBe(false);
 
     // R2: refuse plaintext http for non-localhost, allow localhost/127.0.0.1 for local tests
     expect(
-      client.validateAdminUrl("http://staging.ministerio.idcredentor.org", true).ok,
+      client.validateAdminUrl("http://staging.ministerio.idcredentor.org", true)
+        .ok,
     ).toBe(false);
     expect(client.validateAdminUrl("http://localhost:3001", true)).toEqual({
       ok: true,
@@ -174,7 +175,10 @@ describe("predica-ingest-client.mjs", () => {
     const client = await loadClient();
     const dir = makeTempDir();
     const audioPath = path.join(dir, "audio.mp3");
-    writeFileSync(audioPath, Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00]));
+    writeFileSync(
+      audioPath,
+      Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00]),
+    );
 
     const blobUploadFn = vi.fn().mockResolvedValue({
       pathname: "media/65f1a2b3c4d5e6f7a8b9c001/audio.mp3",

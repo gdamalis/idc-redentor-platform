@@ -150,7 +150,11 @@ export async function createContentAction<
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -186,7 +190,11 @@ export async function saveDraftAction<
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -247,7 +255,11 @@ export async function preparePublishAction<
 
   if (!input.docId) {
     if (!input.newDraft) {
-      return { ok: false, reason: "invalid", fieldErrors: { _root: ["missing-draft"] } };
+      return {
+        ok: false,
+        reason: "invalid",
+        fieldErrors: { _root: ["missing-draft"] },
+      };
     }
     const created = await createContent<TFields>(caller, {
       collection: input.collection,
@@ -450,7 +462,11 @@ export async function discardChangesAction<
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -524,7 +540,11 @@ export async function deleteContentAction(input: {
 }): Promise<ContentActionResult<{ readonly docId: string }>> {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -576,7 +596,11 @@ export async function checkContentUsagesAction(input: {
 > {
   const authz = await requireActionPermission("content:read");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -605,10 +629,16 @@ export async function searchContentEntriesAction(input: {
   readonly collection: "authors" | "posts" | "sermons" | "bible_verses";
   readonly query?: string;
   readonly excludeId?: string;
-}): Promise<ContentActionResult<{ readonly items: readonly ContentPickerOption[] }>> {
+}): Promise<
+  ContentActionResult<{ readonly items: readonly ContentPickerOption[] }>
+> {
   const authz = await requireActionPermission("content:read");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -647,9 +677,12 @@ export async function searchContentEntriesAction(input: {
           : typeof draft.publishedDate === "string"
             ? draft.publishedDate
             : undefined;
-      secondary = [date?.slice(0, 10), slug].filter(Boolean).join(" · ") || undefined;
+      secondary =
+        [date?.slice(0, 10), slug].filter(Boolean).join(" · ") || undefined;
       if (slug) searchHaystack += ` ${slug.toLowerCase()}`;
-      const titleEn = (draft.title as Record<string, unknown> | undefined)?.["en-US"];
+      const titleEn = (draft.title as Record<string, unknown> | undefined)?.[
+        "en-US"
+      ];
       if (typeof titleEn === "string") {
         searchHaystack += ` ${titleEn.toLowerCase()}`;
       }
@@ -692,10 +725,16 @@ export interface BibleVersePickerItem {
 
 export async function searchBibleVersesAction(input: {
   readonly query?: string;
-}): Promise<ContentActionResult<{ readonly items: readonly BibleVersePickerItem[] }>> {
+}): Promise<
+  ContentActionResult<{ readonly items: readonly BibleVersePickerItem[] }>
+> {
   const authz = await requireActionPermission("content:read");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   const caller = callerFromAuthorized(authz);
@@ -752,7 +791,11 @@ export async function createOrReuseBibleVerseAction(input: {
 > {
   const authz = await requireActionPermission("content:write");
   if (!authz.ok) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:write" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:write",
+    };
   }
 
   const caller = callerFromAuthorized(authz);

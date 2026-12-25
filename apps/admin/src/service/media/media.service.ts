@@ -49,12 +49,7 @@ import {
   type MediaKind,
 } from "@src/lib/media/policy";
 import type { MediaResult } from "@src/lib/media/errors";
-import {
-  STORAGE_CLASS,
-  delBlob,
-  headBlob,
-  putBlob,
-} from "./storage.service";
+import { STORAGE_CLASS, delBlob, headBlob, putBlob } from "./storage.service";
 
 /** Stored MongoDB document shape in `website*.media`. */
 export interface StoredMediaDoc extends Omit<MediaDoc, "_id"> {
@@ -184,7 +179,9 @@ async function queryMediaUsagesTransactional(
       .getContentDb()
       .collection(sourceCollection)
       .find({ "_refs.mediaIds": mediaId }, { session })
-      .toArray()) as unknown as StoredContentEnvelope<Record<string, unknown>>[];
+      .toArray()) as unknown as StoredContentEnvelope<
+      Record<string, unknown>
+    >[];
 
     for (const doc of docs) {
       const docId = doc._id.toHexString();
@@ -199,7 +196,9 @@ async function queryMediaUsagesTransactional(
   return usedBy;
 }
 
-async function collectUsedMediaIds(deps: MediaServiceDeps): Promise<Set<string>> {
+async function collectUsedMediaIds(
+  deps: MediaServiceDeps,
+): Promise<Set<string>> {
   const used = new Set<string>();
   const db = deps.getContentDb();
   for (const sourceCollection of MEDIA_REFERENCING_COLLECTIONS) {
@@ -210,7 +209,9 @@ async function collectUsedMediaIds(deps: MediaServiceDeps): Promise<Set<string>>
         { "_refs.mediaIds.0": { $exists: true } },
         { projection: { "_refs.mediaIds": 1 } },
       )
-      .toArray()) as { readonly _refs?: { readonly mediaIds?: readonly unknown[] } }[];
+      .toArray()) as {
+      readonly _refs?: { readonly mediaIds?: readonly unknown[] };
+    }[];
     for (const doc of docs) {
       const ids = doc._refs?.mediaIds;
       if (!Array.isArray(ids)) continue;
@@ -275,11 +276,7 @@ export async function prepareMediaUpload(
   }
 
   const maxBytes = getMediaSizeCapForContentType(normalizedType);
-  if (
-    maxBytes === null ||
-    !Number.isInteger(input.size) ||
-    input.size <= 0
-  ) {
+  if (maxBytes === null || !Number.isInteger(input.size) || input.size <= 0) {
     return {
       ok: false,
       reason: "invalid",
@@ -401,13 +398,11 @@ export async function confirmMediaUpload(
   }
 
   // Never run head/cleanup against a blob already registered in the media library.
-  const mediaCol = deps.getContentDb().collection<StoredMediaDoc>(COLLECTIONS.media);
+  const mediaCol = deps
+    .getContentDb()
+    .collection<StoredMediaDoc>(COLLECTIONS.media);
   const alreadyRegistered = (await mediaCol.findOne({
-    $or: [
-      { _id: objectId },
-      { pathname: input.pathname },
-      { url: input.url },
-    ],
+    $or: [{ _id: objectId }, { pathname: input.pathname }, { url: input.url }],
   })) as StoredMediaDoc | null;
   if (alreadyRegistered) {
     return {
@@ -463,7 +458,8 @@ export async function confirmMediaUpload(
     return {
       ok: false,
       reason: "policy-violation",
-      detail: "Uploaded file metadata violated allowed type, size, or pathname policy",
+      detail:
+        "Uploaded file metadata violated allowed type, size, or pathname policy",
     };
   }
 
@@ -474,7 +470,9 @@ export async function confirmMediaUpload(
 
   const normalizedTitle = normalizeLocalized(input.title);
   const normalizedAlt =
-    input.decorative === true ? undefined : normalizeOptionalLocalized(input.alt);
+    input.decorative === true
+      ? undefined
+      : normalizeOptionalLocalized(input.alt);
   const normalizedCaption = normalizeOptionalLocalized(input.caption);
   const normalizedCredit = normalizeOptionalLocalized(input.credit);
 
@@ -661,7 +659,9 @@ export async function createServerMedia(
 
   const normalizedTitle = normalizeLocalized(input.title);
   const normalizedAlt =
-    input.decorative === true ? undefined : normalizeOptionalLocalized(input.alt);
+    input.decorative === true
+      ? undefined
+      : normalizeOptionalLocalized(input.alt);
   const normalizedCaption = normalizeOptionalLocalized(input.caption);
   const normalizedCredit = normalizeOptionalLocalized(input.credit);
 
@@ -902,7 +902,8 @@ export async function listMedia(
     filter.contentType = { $in: [...new Set(allowedMimes)] };
   }
 
-  const rawQuery = options.query?.trim().slice(0, MAX_SEARCH_QUERY_LENGTH) ?? "";
+  const rawQuery =
+    options.query?.trim().slice(0, MAX_SEARCH_QUERY_LENGTH) ?? "";
   if (rawQuery.length > 0) {
     const regex = new RegExp(escapeRegExp(rawQuery), "i");
     filter.$or = [
@@ -927,7 +928,10 @@ export async function listMedia(
   }
 
   const page = Math.max(1, Math.floor(options.page ?? 1));
-  const pageSize = Math.min(100, Math.max(1, Math.floor(options.pageSize ?? 24)));
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Math.floor(options.pageSize ?? 24)),
+  );
   const skip = (page - 1) * pageSize;
 
   const col = deps.getContentDb().collection<StoredMediaDoc>(COLLECTIONS.media);
@@ -1037,7 +1041,10 @@ export async function updateMediaDetails(
       const isImage = existing.contentType.toLowerCase().startsWith("image/");
       const isAudio = existing.contentType.toLowerCase().startsWith("audio/");
 
-      if ("durationSeconds" in input.patch && input.patch.durationSeconds !== undefined) {
+      if (
+        "durationSeconds" in input.patch &&
+        input.patch.durationSeconds !== undefined
+      ) {
         if (!isAudio || existing.durationSeconds !== undefined) {
           await session.abortTransaction();
           return {
@@ -1222,7 +1229,11 @@ export async function deleteMedia(
   const actor = getCallerActor(caller);
 
   const txResult = await deps.withContentTransaction<
-    MediaResult<{ readonly docId: string; readonly blobUrl: string; readonly pathname: string }>
+    MediaResult<{
+      readonly docId: string;
+      readonly blobUrl: string;
+      readonly pathname: string;
+    }>
   >(async (session) => {
     const col = deps
       .getContentDb()
@@ -1279,7 +1290,10 @@ export async function deleteMedia(
   if (!txResult.ok) return txResult;
 
   // Strictly AFTER commit so retried transactions never call `delBlob` twice.
-  const delRes = await deps.delBlob(STORAGE_CLASS.publicMedia, txResult.blobUrl);
+  const delRes = await deps.delBlob(
+    STORAGE_CLASS.publicMedia,
+    txResult.blobUrl,
+  );
   if (!delRes.ok) {
     console.warn("[media] Post-commit blob deletion failed (orphan accepted)", {
       docId: txResult.docId,

@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { connectFn, dbFn, commandFn, MongoClientMock, captureException } = vi.hoisted(() => {
-  const connectFn = vi.fn();
-  const commandFn = vi.fn();
-  const dbFn = vi.fn();
-  const MongoClientMock = vi.fn(function MongoClient() {
-    return { connect: connectFn, db: dbFn };
+const { connectFn, dbFn, commandFn, MongoClientMock, captureException } =
+  vi.hoisted(() => {
+    const connectFn = vi.fn();
+    const commandFn = vi.fn();
+    const dbFn = vi.fn();
+    const MongoClientMock = vi.fn(function MongoClient() {
+      return { connect: connectFn, db: dbFn };
+    });
+    const captureException = vi.fn();
+    return { connectFn, dbFn, commandFn, MongoClientMock, captureException };
   });
-  const captureException = vi.fn();
-  return { connectFn, dbFn, commandFn, MongoClientMock, captureException };
-});
 
 vi.mock("mongodb", () => ({
   MongoClient: MongoClientMock,
@@ -97,7 +98,9 @@ describe("connect", () => {
   });
 
   it("logs the failure with a [db] prefix and reports it to Sentry", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     const failure = new Error("bad auth");
     connectFn.mockRejectedValueOnce(failure);
     const { connect } = await loadService();

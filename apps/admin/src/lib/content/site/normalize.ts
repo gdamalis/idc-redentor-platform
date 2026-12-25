@@ -67,10 +67,7 @@ export function normalizeLocalizedText(
     "es-AR": value["es-AR"] ?? "",
     ...(value["en-US"] !== undefined ? { "en-US": value["en-US"] } : {}),
   });
-  if (
-    isEmptyValue(normalized["es-AR"]) &&
-    isEmptyValue(normalized["en-US"])
-  ) {
+  if (isEmptyValue(normalized["es-AR"]) && isEmptyValue(normalized["en-US"])) {
     return undefined;
   }
   return normalized;
@@ -102,10 +99,7 @@ export function normalizeLocalizedRichText(
     "es-AR": plainEs,
     ...(plainEn !== undefined ? { "en-US": plainEn } : {}),
   });
-  if (
-    isEmptyValue(normalized["es-AR"]) &&
-    isEmptyValue(normalized["en-US"])
-  ) {
+  if (isEmptyValue(normalized["es-AR"]) && isEmptyValue(normalized["en-US"])) {
     return undefined;
   }
   return normalized;
@@ -135,9 +129,7 @@ export function normalizeLocalizedStringList(
 }
 
 /** Extracts readable plain text from a TipTap `RichTextDoc` (for Spanish original previews). */
-export function extractRichTextPlainText(
-  doc: RichTextDoc | undefined,
-): string {
+export function extractRichTextPlainText(doc: RichTextDoc | undefined): string {
   if (!doc || !Array.isArray(doc.content)) return "";
   const paragraphs: string[] = [];
 
@@ -209,7 +201,9 @@ export function normalizeSectionDraft(values: SectionFields): SectionFields {
     ...(subHeadline !== undefined ? { subHeadline } : {}),
     ...(body !== undefined ? { body } : {}),
     ...(ctaText !== undefined ? { ctaText } : {}),
-    ...(values.targetPage !== undefined ? { targetPage: values.targetPage } : {}),
+    ...(values.targetPage !== undefined
+      ? { targetPage: values.targetPage }
+      : {}),
     ...(urlParameters !== undefined ? { urlParameters } : {}),
     ...(image !== undefined ? { image } : {}),
     ...(images !== undefined ? { images } : {}),
@@ -228,7 +222,9 @@ export function normalizeBeliefCollectionDraft(
     const imageId = normalizeOptionalText(item.imageId);
     return {
       ...(itemTitle !== undefined ? { title: itemTitle } : {}),
-      ...(itemDescription !== undefined ? { description: itemDescription } : {}),
+      ...(itemDescription !== undefined
+        ? { description: itemDescription }
+        : {}),
       ...(item.kind !== undefined ? { kind: item.kind } : {}),
       ...(bibleVerseId !== undefined ? { bibleVerseId } : {}),
       ...(imageId !== undefined ? { imageId } : {}),

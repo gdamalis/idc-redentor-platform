@@ -87,8 +87,7 @@ export default async function PostsListPage({
   const rows: ContentListRow[] = pageItems.map((item) => {
     const d = item.doc.draft;
     const date = formatShortDate(d.publishedDate, locale);
-    const author =
-      (d.authorId ? authorMap.get(d.authorId) : undefined) ?? "—";
+    const author = (d.authorId ? authorMap.get(d.authorId) : undefined) ?? "—";
     const category = d.category
       ? isAllowedPostCategory(d.category)
         ? tEd(`categories.${POST_CATEGORY_MESSAGE_KEYS[d.category]}`)

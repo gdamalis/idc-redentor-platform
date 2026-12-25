@@ -62,26 +62,39 @@ describe("requireActionPermission", () => {
   // dashboard after re-login — the sanitized proxy-injected pathname header
   // is carried through as `callbackUrl`, exactly like `(app)/layout.tsx`.
   it("redirects to /login with a sanitized callbackUrl when the pathname header is present", async () => {
-    requirePermission.mockResolvedValueOnce({ ok: false, reason: "unauthenticated" });
+    requirePermission.mockResolvedValueOnce({
+      ok: false,
+      reason: "unauthenticated",
+    });
     getLocale.mockResolvedValueOnce("es-AR");
     headersGet.mockReturnValueOnce("/roles/abc123/edit");
     const { requireActionPermission } = await loadModule();
 
-    await expect(requireActionPermission("roles:manage")).rejects.toThrow("NEXT_REDIRECT");
+    await expect(requireActionPermission("roles:manage")).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
 
     expect(redirect).toHaveBeenCalledWith({
-      href: { pathname: "/login", query: { callbackUrl: "/roles/abc123/edit" } },
+      href: {
+        pathname: "/login",
+        query: { callbackUrl: "/roles/abc123/edit" },
+      },
       locale: "es-AR",
     });
   });
 
   it("redirects to plain /login when the pathname header is absent", async () => {
-    requirePermission.mockResolvedValueOnce({ ok: false, reason: "unauthenticated" });
+    requirePermission.mockResolvedValueOnce({
+      ok: false,
+      reason: "unauthenticated",
+    });
     getLocale.mockResolvedValueOnce("es-AR");
     headersGet.mockReturnValueOnce(null);
     const { requireActionPermission } = await loadModule();
 
-    await expect(requireActionPermission("roles:manage")).rejects.toThrow("NEXT_REDIRECT");
+    await expect(requireActionPermission("roles:manage")).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
 
     expect(redirect).toHaveBeenCalledWith({ href: "/login", locale: "es-AR" });
   });
@@ -93,9 +106,14 @@ describe("requireActionPermission", () => {
       getLocale.mockResolvedValueOnce("en-US");
       const { requireActionPermission } = await loadModule();
 
-      await expect(requireActionPermission("roles:manage")).rejects.toThrow("NEXT_REDIRECT");
+      await expect(requireActionPermission("roles:manage")).rejects.toThrow(
+        "NEXT_REDIRECT",
+      );
 
-      expect(redirect).toHaveBeenCalledWith({ href: "/no-access", locale: "en-US" });
+      expect(redirect).toHaveBeenCalledWith({
+        href: "/no-access",
+        locale: "en-US",
+      });
     },
   );
 });

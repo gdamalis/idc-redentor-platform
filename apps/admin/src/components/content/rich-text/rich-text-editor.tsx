@@ -253,7 +253,9 @@ export function RichTextEditor({
             (editor.getAttributes("link").href as string | undefined) ?? ""
           }
           isEditing={editor.isActive("link")}
-          needsLinkText={!editor.isActive("link") && editor.state.selection.empty}
+          needsLinkText={
+            !editor.isActive("link") && editor.state.selection.empty
+          }
           onSave={(href, text) => {
             if (text && editor.state.selection.empty) {
               editor
@@ -297,7 +299,8 @@ function ActiveLinkBar({
     editor,
     selector: (ctx) =>
       ctx.editor.isActive("link")
-        ? ((ctx.editor.getAttributes("link").href as string | undefined) ?? null)
+        ? ((ctx.editor.getAttributes("link").href as string | undefined) ??
+          null)
         : null,
   });
 

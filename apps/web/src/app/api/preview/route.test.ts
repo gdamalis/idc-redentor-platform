@@ -11,7 +11,11 @@ import { GET } from "./route";
 
 const SECRET = "test-content-preview-secret-32bytes";
 
-function makeRequest(params: { readonly path?: string; readonly exp?: string; readonly sig?: string }) {
+function makeRequest(params: {
+  readonly path?: string;
+  readonly exp?: string;
+  readonly sig?: string;
+}) {
   const url = new URL("https://example.com/api/preview");
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) url.searchParams.set(key, value);
@@ -87,12 +91,16 @@ describe("GET /api/preview", () => {
       "/es-AR/blog/Bad_Slug",
     ]) {
       const res = await GET(
-        makeRequest({ path: badPath, exp: String(Math.floor(Date.now() / 1000) + 30), sig: "abc" }),
+        makeRequest({
+          path: badPath,
+          exp: String(Math.floor(Date.now() / 1000) + 30),
+          sig: "abc",
+        }),
       );
       expect(res.status, badPath).toBe(400);
       expect(res.headers.get("Cache-Control")).toBe(
-      "private, no-cache, no-store, max-age=0, must-revalidate",
-    );
+        "private, no-cache, no-store, max-age=0, must-revalidate",
+      );
     }
 
     const missing = await GET(makeRequest({ path: "/es-AR" }));

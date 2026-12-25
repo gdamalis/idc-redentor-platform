@@ -25,9 +25,9 @@ async function fetchContentCollection(
   const db = await requireContentDb();
   const snap = snapshotKey(isDraftMode);
   const doc = await db
-    .collection<StoredEnvelope<BeliefCollectionFields>>(
-      COLLECTIONS.beliefCollections,
-    )
+    .collection<
+      StoredEnvelope<BeliefCollectionFields>
+    >(COLLECTIONS.beliefCollections)
     .findOne({ [`${snap}.machineName`]: name });
 
   const fields = resolveSnapshot(doc, isDraftMode);

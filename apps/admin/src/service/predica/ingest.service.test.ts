@@ -1,7 +1,14 @@
 import { ObjectId } from "mongodb";
 import { describe, expect, it, vi } from "vitest";
-import type { AuthorFields, BibleVerseFields, SermonFields } from "@idcr/content";
-import { PREDICA_INGEST_CALLER, PREDICA_INGEST_SERVICE_ID } from "@src/lib/predica/auth";
+import type {
+  AuthorFields,
+  BibleVerseFields,
+  SermonFields,
+} from "@idcr/content";
+import {
+  PREDICA_INGEST_CALLER,
+  PREDICA_INGEST_SERVICE_ID,
+} from "@src/lib/predica/auth";
 import type { PredicaIngestRequest } from "@src/lib/predica/schemas";
 import {
   ingestSermonDraft,
@@ -31,7 +38,10 @@ function makeBaseRequest(
       slug: "amor-que-derriba-muros",
       sermonDate: "2026-11-22",
       durationSeconds: 1800,
-      title: { "es-AR": "Amor que derriba muros", "en-US": "Love that breaks walls" },
+      title: {
+        "es-AR": "Amor que derriba muros",
+        "en-US": "Love that breaks walls",
+      },
       thesis: { "es-AR": "Tesis", "en-US": "Thesis" },
       mainPoints: { "es-AR": ["Punto 1"], "en-US": ["Point 1"] },
       excerpt: { "es-AR": "Extracto", "en-US": "Excerpt" },
@@ -39,13 +49,19 @@ function makeBaseRequest(
         "es-AR": {
           type: "doc",
           content: [
-            { type: "paragraph", content: [{ type: "text", text: "Cuerpo en español." }] },
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Cuerpo en español." }],
+            },
           ],
         },
         "en-US": {
           type: "doc",
           content: [
-            { type: "paragraph", content: [{ type: "text", text: "Body in English." }] },
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Body in English." }],
+            },
           ],
         },
       },
@@ -59,7 +75,10 @@ function makeBaseRequest(
         book: { "es-AR": "Efesios", "en-US": "Ephesians" },
         chapter: 2,
         fromVerse: 14,
-        text: { "es-AR": "Porque él es nuestra paz.", "en-US": "For he himself is our peace." },
+        text: {
+          "es-AR": "Porque él es nuestra paz.",
+          "en-US": "For he himself is our peace.",
+        },
         version: { "es-AR": "NVI", "en-US": "NIV" },
       },
     ],
@@ -72,24 +91,28 @@ function makeBaseRequest(
   };
 }
 
-function makeDeps(overrides: Partial<PredicaIngestDeps> = {}): PredicaIngestDeps {
+function makeDeps(
+  overrides: Partial<PredicaIngestDeps> = {},
+): PredicaIngestDeps {
   const now = new Date("2026-11-23T05:00:00.000Z");
   return {
     getContentDb: vi.fn() as unknown as PredicaIngestDeps["getContentDb"],
     sermonService: {
       getById: vi.fn(),
-      create: vi.fn().mockImplementation(async (_caller, draft: SermonFields) => ({
-        ok: true as const,
-        status: "draft" as const,
-        doc: {
-          _id: SERMON_ID,
-          draft,
-          revision: 1,
-          createdAt: now,
-          updatedAt: now,
-          updatedBy: PREDICA_INGEST_SERVICE_ID,
-        },
-      })),
+      create: vi
+        .fn()
+        .mockImplementation(async (_caller, draft: SermonFields) => ({
+          ok: true as const,
+          status: "draft" as const,
+          doc: {
+            _id: SERMON_ID,
+            draft,
+            revision: 1,
+            createdAt: now,
+            updatedAt: now,
+            updatedBy: PREDICA_INGEST_SERVICE_ID,
+          },
+        })),
       saveDraft: vi.fn().mockImplementation(async (_caller, input) => ({
         ok: true as const,
         status: "draft" as const,
@@ -138,7 +161,9 @@ function makeDeps(overrides: Partial<PredicaIngestDeps> = {}): PredicaIngestDeps
       }),
     },
     bibleVerseService: {
-      getByNaturalKey: vi.fn().mockResolvedValue({ ok: false, reason: "not-found" }),
+      getByNaturalKey: vi
+        .fn()
+        .mockResolvedValue({ ok: false, reason: "not-found" }),
       create: vi.fn().mockResolvedValue({
         ok: true,
         status: "draft",
@@ -205,7 +230,10 @@ describe("ingestSermonDraft", () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.pdfJobQueued).toBe(true);
-    expect(deps.markSermonPdfDirty).toHaveBeenCalledWith(SERMON_ID, "a".repeat(64));
+    expect(deps.markSermonPdfDirty).toHaveBeenCalledWith(
+      SERMON_ID,
+      "a".repeat(64),
+    );
   });
 
   it("refuses to overwrite a human-edited draft with 409 conflict unless overwrite:true is passed (Edge Case #1)", async () => {

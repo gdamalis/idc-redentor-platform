@@ -1,16 +1,10 @@
 import { notFound } from "next/navigation";
-import {
-  extractReferences,
-  type Locale,
-  type MediaDoc,
-} from "@idcr/content";
+import { extractReferences, type Locale, type MediaDoc } from "@idcr/content";
 import { PermissionDenied } from "@src/components/rbac/permission-denied";
 import { SermonEditor } from "@src/components/content/sermons/sermon-editor";
 import { callerFromAuthorized } from "@src/lib/content/caller";
 import { isPublishEmailsEnabled } from "@src/lib/content/revalidate";
-import {
-  formatShortDate,
-} from "@src/lib/content/status-helpers";
+import { formatShortDate } from "@src/lib/content/status-helpers";
 import { isContentTrialMode } from "@src/lib/content/trial-mode";
 import {
   authorService,
@@ -22,10 +16,7 @@ import {
   deriveSermonPdfUiState,
   getContentPdfJob,
 } from "@src/service/content/sermons/pdf-jobs.service";
-import type {
-  BibleVersePickerItem,
-  ContentPickerOption,
-} from "../../actions";
+import type { BibleVersePickerItem, ContentPickerOption } from "../../actions";
 import type { SerializedMediaDoc } from "../../media/actions";
 import {
   extractPermissions,

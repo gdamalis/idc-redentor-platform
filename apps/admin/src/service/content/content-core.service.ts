@@ -317,7 +317,11 @@ export async function getContentById<TFields>(
   deps: ContentServiceDeps = defaultContentServiceDeps,
 ): Promise<ContentResult<ContentDocumentView<TFields>>> {
   if (!hasPermission(caller, "content:read")) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   const objectId = parseObjectId(docId);
@@ -349,7 +353,11 @@ export async function getContentByNaturalKey<TFields>(
   deps: ContentServiceDeps = defaultContentServiceDeps,
 ): Promise<ContentResult<ContentDocumentView<TFields>>> {
   if (!hasPermission(caller, "content:read")) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   await deps.ensureContentIndexes(collection);
@@ -432,7 +440,11 @@ export async function listContent<TFields>(
   }>
 > {
   if (!hasPermission(caller, "content:read")) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   await deps.ensureContentIndexes(collection);
@@ -463,7 +475,10 @@ export async function listContent<TFields>(
 
 async function queryContentUsagesInternal(
   target: { readonly collection: CollectionName; readonly docId: string },
-  options: { readonly publishedOnly?: boolean; readonly session?: ClientSession },
+  options: {
+    readonly publishedOnly?: boolean;
+    readonly session?: ClientSession;
+  },
   deps: ContentServiceDeps,
 ): Promise<ContentReferenceUsage[]> {
   const referencingCollections =
@@ -490,7 +505,9 @@ async function queryContentUsagesInternal(
       .getContentDb()
       .collection(sourceCollection)
       .find(filter, options.session ? { session: options.session } : undefined)
-      .toArray()) as unknown as StoredContentEnvelope<Record<string, unknown>>[];
+      .toArray()) as unknown as StoredContentEnvelope<
+      Record<string, unknown>
+    >[];
 
     for (const candidate of candidates) {
       const candidateId = candidate._id.toHexString();
@@ -538,7 +555,11 @@ export async function findContentUsages(
   deps: ContentServiceDeps = defaultContentServiceDeps,
 ): Promise<ContentResult<{ readonly usedBy: ContentReferenceUsage[] }>> {
   if (!hasPermission(caller, "content:read")) {
-    return { ok: false, reason: "forbidden", requiredPermission: "content:read" };
+    return {
+      ok: false,
+      reason: "forbidden",
+      requiredPermission: "content:read",
+    };
   }
 
   const usedBy = await queryContentUsagesInternal(target, options, deps);
@@ -573,7 +594,9 @@ export async function findMediaUsages(
       .getContentDb()
       .collection(sourceCollection)
       .find({ "_refs.mediaIds": trimmed })
-      .toArray()) as unknown as StoredContentEnvelope<Record<string, unknown>>[];
+      .toArray()) as unknown as StoredContentEnvelope<
+      Record<string, unknown>
+    >[];
 
     for (const doc of docs) {
       const docId = doc._id.toHexString();
@@ -740,7 +763,9 @@ export interface SaveDraftInput<TFields> {
   readonly overwrite?: boolean;
 }
 
-export interface SaveDraftSuccess<TFields> extends ContentDocumentView<TFields> {
+export interface SaveDraftSuccess<
+  TFields,
+> extends ContentDocumentView<TFields> {
   readonly changedFields: string[];
   readonly noOp: boolean;
 }
@@ -903,7 +928,10 @@ export async function saveDraft<TFields>(
           const fieldErrors: Record<string, string[]> = {};
           for (const issue of unsetErrors) {
             const pathKey = issue.path.map(String).join(".") || "_root";
-            fieldErrors[pathKey] = [...(fieldErrors[pathKey] ?? []), issue.message];
+            fieldErrors[pathKey] = [
+              ...(fieldErrors[pathKey] ?? []),
+              issue.message,
+            ];
           }
           return { ok: false, reason: "invalid", fieldErrors };
         }
@@ -1073,8 +1101,9 @@ export interface PublishContentInput<TFields> {
   readonly approvedConfirmed?: boolean;
 }
 
-export interface PublishContentSuccess<TFields>
-  extends ContentDocumentView<TFields> {
+export interface PublishContentSuccess<
+  TFields,
+> extends ContentDocumentView<TFields> {
   readonly revalidated: boolean;
   readonly revalidateReason?: RevalidateFailureReason;
   readonly cascaded: ContentReference[];
@@ -1248,7 +1277,8 @@ export async function publishContent<TFields>(
         published: undefined,
       });
       const nonSelfDraftRefs = draftRefs.contentRefs.filter(
-        (ref) => !(ref.collection === input.collection && ref.id === input.docId),
+        (ref) =>
+          !(ref.collection === input.collection && ref.id === input.docId),
       );
       const refFailure = await lockAndVerifyContentRefs(
         nonSelfDraftRefs,
@@ -1272,7 +1302,8 @@ export async function publishContent<TFields>(
 
       // Atomic cascade publish of NEVER-PUBLISHED referenced `authors` & `bible_verses` (AC4, F §2.6)
       const cascadeTargets = nonSelfDraftRefs.filter(
-        (ref) => ref.collection === "authors" || ref.collection === "bible_verses",
+        (ref) =>
+          ref.collection === "authors" || ref.collection === "bible_verses",
       );
       const cascaded: ContentReference[] = [];
 
@@ -1284,7 +1315,9 @@ export async function publishContent<TFields>(
             ok: false,
             reason: "invalid",
             fieldErrors: {
-              [ref.collection]: [`Referenced ${ref.collection} id "${ref.id}" is invalid`],
+              [ref.collection]: [
+                `Referenced ${ref.collection} id "${ref.id}" is invalid`,
+              ],
             },
           };
         }
@@ -1334,7 +1367,10 @@ export async function publishContent<TFields>(
         }
 
         const cleanRefDraft = stripUndefinedDeep(asRecord(refParsed.data));
-        const refNaturalKey = computeNaturalKey(refCollectionName, cleanRefDraft);
+        const refNaturalKey = computeNaturalKey(
+          refCollectionName,
+          cleanRefDraft,
+        );
         const refExtracted = extractReferences(refType, {
           draft: cleanRefDraft,
           published: cleanRefDraft,
@@ -1351,7 +1387,9 @@ export async function publishContent<TFields>(
               updatedAt: now,
               updatedBy: actor.id,
               updatedByLabel: actor.label,
-              ...(refNaturalKey !== undefined && { _naturalKey: refNaturalKey }),
+              ...(refNaturalKey !== undefined && {
+                _naturalKey: refNaturalKey,
+              }),
               _refs: refExtracted,
             },
             $inc: { revision: 1 },
@@ -1523,8 +1561,9 @@ export interface UnpublishContentInput {
   readonly overwrite?: boolean;
 }
 
-export interface UnpublishContentSuccess<TFields>
-  extends ContentDocumentView<TFields> {
+export interface UnpublishContentSuccess<
+  TFields,
+> extends ContentDocumentView<TFields> {
   readonly revalidated: boolean;
   readonly revalidateReason?: RevalidateFailureReason;
 }
@@ -1729,8 +1768,9 @@ export interface DiscardChangesInput {
   readonly overwrite?: boolean;
 }
 
-export interface DiscardChangesSuccess<TFields>
-  extends ContentDocumentView<TFields> {
+export interface DiscardChangesSuccess<
+  TFields,
+> extends ContentDocumentView<TFields> {
   readonly noOp: boolean;
 }
 
@@ -2148,7 +2188,9 @@ export async function retryRevalidation(
   const exists = (await deps
     .getContentDb()
     .collection(collection)
-    .findOne({ _id: objectId })) as StoredContentEnvelope<Record<string, unknown>> | null;
+    .findOne({ _id: objectId })) as StoredContentEnvelope<
+    Record<string, unknown>
+  > | null;
 
   if (exists) {
     if (!isVisibleFixedEntry(collection, asRecord(exists.draft))) {
@@ -2201,9 +2243,7 @@ export interface UpdateSermonPdfMediaSuccess {
   readonly revalidateReason?: RevalidateFailureReason;
 }
 
-function collectPdfMediaIds(
-  pdf: Localized<string> | undefined,
-): Set<string> {
+function collectPdfMediaIds(pdf: Localized<string> | undefined): Set<string> {
   const ids = new Set<string>();
   if (!pdf) return ids;
   if (typeof pdf["es-AR"] === "string" && pdf["es-AR"].trim()) {
@@ -2286,7 +2326,8 @@ export async function updateSermonPdfMedia(
       return { ok: false, reason: "not-found" };
     }
 
-    const updatedDraft = existing.draft.contentHash === input.expectedContentHash;
+    const updatedDraft =
+      existing.draft.contentHash === input.expectedContentHash;
     const updatedPublished =
       existing.published !== undefined &&
       existing.published.contentHash === input.expectedContentHash;

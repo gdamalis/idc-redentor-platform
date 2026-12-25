@@ -39,11 +39,19 @@ interface LegacyPdfJob {
 function createInMemoryWebsiteDb() {
   const contentJobs = new Map<string, ContentPdfJob>();
   const legacyJobs = new Map<string, LegacyPdfJob>();
-  const createdIndexes: Array<{ collection: string; spec: unknown; opts?: unknown }> = [];
+  const createdIndexes: Array<{
+    collection: string;
+    spec: unknown;
+    opts?: unknown;
+  }> = [];
 
   const contentCollection = {
     createIndex: vi.fn(async (spec: unknown, opts?: unknown) => {
-      createdIndexes.push({ collection: CONTENT_PDF_JOBS_COLLECTION, spec, opts });
+      createdIndexes.push({
+        collection: CONTENT_PDF_JOBS_COLLECTION,
+        spec,
+        opts,
+      });
       return "idx";
     }),
     findOne: vi.fn(async (filter: { sermonId: string }) => {
@@ -129,7 +137,9 @@ function createInMemoryWebsiteDb() {
   const legacyCollection = {
     find: vi.fn(() => ({
       toArray: vi.fn(async () =>
-        [...legacyJobs.values()].filter((j) => j.contentHash !== j.lastRenderedHash),
+        [...legacyJobs.values()].filter(
+          (j) => j.contentHash !== j.lastRenderedHash,
+        ),
       ),
     })),
     deleteOne: vi.fn(async (filter: { entryId: string }) => {
@@ -146,7 +156,14 @@ function createInMemoryWebsiteDb() {
     }),
   } as unknown as Db;
 
-  return { db, contentJobs, legacyJobs, createdIndexes, contentCollection, legacyCollection };
+  return {
+    db,
+    contentJobs,
+    legacyJobs,
+    createdIndexes,
+    contentCollection,
+    legacyCollection,
+  };
 }
 
 describe("pdf-jobs.service", () => {
@@ -162,8 +179,12 @@ describe("pdf-jobs.service", () => {
       now: () => new Date((tick += 1000)),
     };
 
-    expect(await markSermonPdfDirty("65f000000000000000000001", "hash-1", {}, deps)).toBe(true);
-    expect(await markSermonPdfDirty("65f000000000000000000001", "hash-2", {}, deps)).toBe(true);
+    expect(
+      await markSermonPdfDirty("65f000000000000000000001", "hash-1", {}, deps),
+    ).toBe(true);
+    expect(
+      await markSermonPdfDirty("65f000000000000000000001", "hash-2", {}, deps),
+    ).toBe(true);
 
     expect(contentJobs.size).toBe(1);
     const job = await getContentPdfJob("65f000000000000000000001", deps);
@@ -221,7 +242,14 @@ describe("pdf-jobs.service", () => {
     await markSermonPdfDirty("s1", "h1", {}, deps);
     const claimed = await claimContentPdfJob("s1", t0, deps);
     expect(claimed).not.toBeNull();
-    await completeContentPdfJob("s1", "h1", claimed!.forceGeneration, 1, t0, deps);
+    await completeContentPdfJob(
+      "s1",
+      "h1",
+      claimed!.forceGeneration,
+      1,
+      t0,
+      deps,
+    );
 
     expect(await selectRenderableContentPdfJobs(t0, deps)).toEqual([]);
 
@@ -262,9 +290,9 @@ describe("pdf-jobs.service", () => {
     await markSermonPdfDirty("s1", "h1", { force: true }, deps);
     const retried = await getContentPdfJob("s1", deps);
     expect(retried?.lastError).toBeUndefined();
-    expect(deriveSermonPdfUiState({ job: retried, hasPdfForLocale: true })).toBe(
-      "pending",
-    );
+    expect(
+      deriveSermonPdfUiState({ job: retried, hasPdfForLocale: true }),
+    ).toBe("pending");
 
     await dropContentPdfJob("s1", deps);
     expect(await getContentPdfJob("s1", deps)).toBeNull();
@@ -283,9 +311,15 @@ describe("pdf-jobs.service", () => {
       lastRenderedAt: new Date(),
     };
 
-    expect(deriveSermonPdfUiState({ job: baseJob, hasPdfForLocale: true })).toBe("ok");
-    expect(deriveSermonPdfUiState({ job: null, hasPdfForLocale: true })).toBe("ok");
-    expect(deriveSermonPdfUiState({ job: null, hasPdfForLocale: false })).toBe("none");
+    expect(
+      deriveSermonPdfUiState({ job: baseJob, hasPdfForLocale: true }),
+    ).toBe("ok");
+    expect(deriveSermonPdfUiState({ job: null, hasPdfForLocale: true })).toBe(
+      "ok",
+    );
+    expect(deriveSermonPdfUiState({ job: null, hasPdfForLocale: false })).toBe(
+      "none",
+    );
     expect(
       deriveSermonPdfUiState({
         job: { ...baseJob, contentHash: "h2" },
@@ -313,8 +347,18 @@ describe("pdf-jobs.service", () => {
     const deps: ContentPdfJobsDeps = { getContentDb: () => db, now: () => now };
 
     // Seed two new-style jobs in content_pdf_jobs (would E11000 if stored in pdf_jobs!)
-    await markSermonPdfDirty("65f000000000000000000001", "new-hash-1", {}, deps);
-    await markSermonPdfDirty("65f000000000000000000002", "new-hash-2", {}, deps);
+    await markSermonPdfDirty(
+      "65f000000000000000000001",
+      "new-hash-1",
+      {},
+      deps,
+    );
+    await markSermonPdfDirty(
+      "65f000000000000000000002",
+      "new-hash-2",
+      {},
+      deps,
+    );
 
     // Seed one legacy job in pdf_jobs
     legacyJobs.set("legacyEntry123", {

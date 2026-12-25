@@ -64,11 +64,12 @@ const ALLOWED_EXTENSIONS_BY_TYPE: Readonly<
   "audio/mp4": ["m4a", "mp4"],
 };
 
-const CONTENT_TYPE_ALIASES: Readonly<Record<string, AllowedMediaContentType>> = {
-  "image/jpg": "image/jpeg",
-  "audio/x-m4a": "audio/mp4",
-  "audio/mp3": "audio/mpeg",
-};
+const CONTENT_TYPE_ALIASES: Readonly<Record<string, AllowedMediaContentType>> =
+  {
+    "image/jpg": "image/jpeg",
+    "audio/x-m4a": "audio/mp4",
+    "audio/mp3": "audio/mpeg",
+  };
 
 export const CANONICAL_MEDIA_ID_RE = /^[0-9a-f]{24}$/;
 const MEDIA_PATHNAME_RE =
@@ -95,7 +96,11 @@ export function getMediaKindForContentType(
   contentType: string,
 ): MediaKind | null {
   const normalized = normalizeMediaContentType(contentType);
-  if (normalized === "image/jpeg" || normalized === "image/png" || normalized === "image/webp") {
+  if (
+    normalized === "image/jpeg" ||
+    normalized === "image/png" ||
+    normalized === "image/webp"
+  ) {
     return MEDIA_KIND.image;
   }
   if (normalized === "application/pdf") {
@@ -155,7 +160,9 @@ export function buildMediaPathname(
   contentType: AllowedMediaContentType,
 ): string {
   if (!CANONICAL_MEDIA_ID_RE.test(mediaId)) {
-    throw new RangeError("buildMediaPathname: mediaId must be a lowercase 24-hex ObjectId");
+    throw new RangeError(
+      "buildMediaPathname: mediaId must be a lowercase 24-hex ObjectId",
+    );
   }
   const rawStem = stripFilenameDirectoryAndExt(filename);
   const slug = slugify(rawStem).slice(0, MAX_STEM_LENGTH).replace(/-+$/, "");

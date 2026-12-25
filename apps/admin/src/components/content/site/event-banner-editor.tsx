@@ -119,7 +119,13 @@ export function EventBannerEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countEventBannerMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const ev = values.event ?? {};
         const nameEs = ev.name?.["es-AR"] ?? "";
         const nameVal = ev.name?.[activeLocale] ?? "";
@@ -261,7 +267,10 @@ export function EventBannerEditor({
 
         return (
           <div className="space-y-4">
-            <FixedIdentityMeta machineName={machineName} appearsOn={appearsOn} />
+            <FixedIdentityMeta
+              machineName={machineName}
+              appearsOn={appearsOn}
+            />
 
             <Field
               label={tSite("eventBanner.time")}

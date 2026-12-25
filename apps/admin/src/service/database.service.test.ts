@@ -6,51 +6,50 @@ const {
   startSessionMock,
   endSessionMock,
   withTransactionMock,
-} =
-  vi.hoisted(() => {
-    /**
-     * Mirrors the driver: `client.db()` resolves the URI's PATH database, and
-     * falls back to "test" when the URI carries no path (mongodb 7.9.0 connection_string.js
-     * :366-368). Deriving the name from the URI — rather than from a shared
-     * stub — is what makes the cross-wiring and independence cases real: each
-     * client can only report the database its OWN connection string names.
-     */
-    function resolveDbNameFromUri(uri: string): string {
-      const afterScheme = uri.split("://")[1] ?? "";
-      const slash = afterScheme.indexOf("/");
-      if (slash === -1) return "test";
-      const path = afterScheme.slice(slash + 1).split("?")[0];
-      return path || "test";
-    }
+} = vi.hoisted(() => {
+  /**
+   * Mirrors the driver: `client.db()` resolves the URI's PATH database, and
+   * falls back to "test" when the URI carries no path (mongodb 7.9.0 connection_string.js
+   * :366-368). Deriving the name from the URI — rather than from a shared
+   * stub — is what makes the cross-wiring and independence cases real: each
+   * client can only report the database its OWN connection string names.
+   */
+  function resolveDbNameFromUri(uri: string): string {
+    const afterScheme = uri.split("://")[1] ?? "";
+    const slash = afterScheme.indexOf("/");
+    if (slash === -1) return "test";
+    const path = afterScheme.slice(slash + 1).split("?")[0];
+    return path || "test";
+  }
 
-    const closeMock = vi.fn().mockResolvedValue(undefined);
-    const endSessionMock = vi.fn().mockResolvedValue(undefined);
-    const withTransactionMock = vi.fn(
-      async (fn: (s: unknown) => Promise<unknown>) =>
-        fn({ id: "content-session", abortTransaction: vi.fn() }),
-    );
-    const startSessionMock = vi.fn(() => ({
-      withTransaction: withTransactionMock,
-      endSession: endSessionMock,
-    }));
+  const closeMock = vi.fn().mockResolvedValue(undefined);
+  const endSessionMock = vi.fn().mockResolvedValue(undefined);
+  const withTransactionMock = vi.fn(
+    async (fn: (s: unknown) => Promise<unknown>) =>
+      fn({ id: "content-session", abortTransaction: vi.fn() }),
+  );
+  const startSessionMock = vi.fn(() => ({
+    withTransaction: withTransactionMock,
+    endSession: endSessionMock,
+  }));
 
-    const MongoClientMock = vi.fn(function MongoClient(uri: string) {
-      const databaseName = resolveDbNameFromUri(uri);
-      return {
-        connect: vi.fn(),
-        close: closeMock,
-        db: vi.fn(() => ({ databaseName })),
-        startSession: startSessionMock,
-      };
-    });
+  const MongoClientMock = vi.fn(function MongoClient(uri: string) {
+    const databaseName = resolveDbNameFromUri(uri);
     return {
-      MongoClientMock,
-      closeMock,
-      startSessionMock,
-      endSessionMock,
-      withTransactionMock,
+      connect: vi.fn(),
+      close: closeMock,
+      db: vi.fn(() => ({ databaseName })),
+      startSession: startSessionMock,
     };
   });
+  return {
+    MongoClientMock,
+    closeMock,
+    startSessionMock,
+    endSessionMock,
+    withTransactionMock,
+  };
+});
 
 vi.mock("mongodb", () => ({
   MongoClient: MongoClientMock,
@@ -320,9 +319,9 @@ describe("withContentTransaction", () => {
     );
     const { withContentTransaction } = await loadService();
 
-    await expect(
-      withContentTransaction(async () => "never"),
-    ).rejects.toThrow("ministry-admin-staging");
+    await expect(withContentTransaction(async () => "never")).rejects.toThrow(
+      "ministry-admin-staging",
+    );
 
     expect(startSessionMock).not.toHaveBeenCalled();
   });
@@ -433,9 +432,9 @@ describe("withAdminTransaction", () => {
     );
     const { withAdminTransaction } = await loadService();
 
-    await expect(
-      withAdminTransaction(async () => "never"),
-    ).rejects.toThrow("website-staging");
+    await expect(withAdminTransaction(async () => "never")).rejects.toThrow(
+      "website-staging",
+    );
 
     expect(startSessionMock).not.toHaveBeenCalled();
   });

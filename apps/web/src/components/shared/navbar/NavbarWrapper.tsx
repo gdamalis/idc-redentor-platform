@@ -19,11 +19,11 @@ export const NavbarWrapper = ({
   hasPreviewBanner = false,
 }: NavbarWrapperProps) => {
   const pathname = usePathname();
-  
+
   // Only the home page uses overlay variant (transparent with white text over images)
   // All other pages use solid variant (visible navbar with dark text)
   const isHomePage = pathname === "/";
-  
+
   return (
     <Navbar
       menuItems={menuItems}
@@ -32,4 +32,3 @@ export const NavbarWrapper = ({
     />
   );
 };
-

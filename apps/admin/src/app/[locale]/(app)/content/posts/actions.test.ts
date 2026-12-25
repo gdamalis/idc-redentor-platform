@@ -100,7 +100,11 @@ describe("posts/actions", () => {
     mockValidatePostBeforePublish.mockResolvedValue(null);
     mockPreparePublishAction.mockResolvedValue({
       ok: true,
-      doc: { _id: "64b000000000000000000010", draft: { title: { "es-AR": "Ok" } }, revision: 2 },
+      doc: {
+        _id: "64b000000000000000000010",
+        draft: { title: { "es-AR": "Ok" } },
+        revision: 2,
+      },
       status: "draft",
       isFirstPublish: true,
       isPublishEmailsEnabled: false,

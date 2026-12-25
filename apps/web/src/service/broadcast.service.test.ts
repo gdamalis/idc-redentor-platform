@@ -12,7 +12,10 @@ vi.mock("./broadcast/resendBroadcast", () => ({
 
 import { sendBroadcast } from "./broadcast.service";
 import { claimBroadcast, markFailed, markSent } from "./broadcast/broadcastLog";
-import { isResendBroadcastConfigured, createAndSendBroadcast } from "./broadcast/resendBroadcast";
+import {
+  isResendBroadcastConfigured,
+  createAndSendBroadcast,
+} from "./broadcast/resendBroadcast";
 
 const input = {
   broadcastId: "blog:hola:es-AR",
@@ -29,10 +32,14 @@ beforeEach(() => {
   // resolveAudienceId("es-AR") falls back to the legacy var; stub it so broadcast.service
   // can resolve an audienceId after the (mocked) isResendBroadcastConfigured check.
   process.env.RESEND_AUDIENCE_ID = "aud_1";
-  process.env.BROADCAST_POSTAL_ADDRESS = "Calle Falsa 123, Buenos Aires, Argentina";
+  process.env.BROADCAST_POSTAL_ADDRESS =
+    "Calle Falsa 123, Buenos Aires, Argentina";
   vi.mocked(isResendBroadcastConfigured).mockReturnValue(true);
   vi.mocked(claimBroadcast).mockResolvedValue("claimed");
-  vi.mocked(createAndSendBroadcast).mockResolvedValue({ ok: true, id: "camp_1" });
+  vi.mocked(createAndSendBroadcast).mockResolvedValue({
+    ok: true,
+    id: "camp_1",
+  });
 });
 
 describe("sendBroadcast", () => {
@@ -85,14 +92,21 @@ describe("sendBroadcast", () => {
   it("returns resend-not-configured without claiming", async () => {
     vi.mocked(isResendBroadcastConfigured).mockReturnValue(false);
     const result = await sendBroadcast(input);
-    expect(result).toEqual({ status: "failed", reason: "resend-not-configured" });
+    expect(result).toEqual({
+      status: "failed",
+      reason: "resend-not-configured",
+    });
     expect(claimBroadcast).not.toHaveBeenCalled();
   });
 
   it("returns postal-address-missing without claiming or sending when BROADCAST_POSTAL_ADDRESS is unset", async () => {
-    delete (process.env as Record<string, string | undefined>).BROADCAST_POSTAL_ADDRESS;
+    delete (process.env as Record<string, string | undefined>)
+      .BROADCAST_POSTAL_ADDRESS;
     const result = await sendBroadcast(input);
-    expect(result).toEqual({ status: "failed", reason: "postal-address-missing" });
+    expect(result).toEqual({
+      status: "failed",
+      reason: "postal-address-missing",
+    });
     expect(claimBroadcast).not.toHaveBeenCalled();
     expect(createAndSendBroadcast).not.toHaveBeenCalled();
   });
@@ -106,7 +120,10 @@ describe("sendBroadcast", () => {
       message: "api down",
     });
     await sendBroadcast(input);
-    const all = [...errorSpy.mock.calls, ...logSpy.mock.calls].flat().map(String).join(" ");
+    const all = [...errorSpy.mock.calls, ...logSpy.mock.calls]
+      .flat()
+      .map(String)
+      .join(" ");
     expect(all).not.toContain("SECRET_KEY_123");
     errorSpy.mockRestore();
     logSpy.mockRestore();

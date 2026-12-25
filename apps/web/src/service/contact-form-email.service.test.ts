@@ -22,9 +22,8 @@ describe("sendContactFormEmail", () => {
   });
 
   it("HTML-escapes script and tag payloads across name, email, subject, and message", async () => {
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: '<script>alert("name")</script>',
@@ -52,9 +51,8 @@ describe("sendContactFormEmail", () => {
   });
 
   it("converts \\n and \\r\\n line breaks to <br> in HTML while keeping plain text unescaped", async () => {
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: "Ana",
@@ -74,9 +72,8 @@ describe("sendContactFormEmail", () => {
   });
 
   it("preserves $ replacement patterns verbatim in HTML", async () => {
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: "Ana $$1",
@@ -96,9 +93,8 @@ describe("sendContactFormEmail", () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: "María Gómez",
@@ -135,9 +131,8 @@ describe("sendContactFormEmail", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     sendEmailMock.mockResolvedValueOnce(false);
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: "Lucas",
@@ -157,9 +152,8 @@ describe("sendContactFormEmail", () => {
       .mockImplementation(() => undefined);
     const sendError = new Error("transport rejected");
     sendEmailMock.mockRejectedValueOnce(sendError);
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: "Lucas",
@@ -187,9 +181,8 @@ describe("sendContactFormEmail", () => {
         throw renderError;
       }),
     }));
-    const { sendContactFormEmail } = await import(
-      "./contact-form-email.service"
-    );
+    const { sendContactFormEmail } =
+      await import("./contact-form-email.service");
 
     const ok = await sendContactFormEmail({
       name: "Lucas",

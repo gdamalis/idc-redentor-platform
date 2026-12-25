@@ -20,7 +20,9 @@ const COLLECTION = "broadcast_log";
 
 let indexEnsured: Promise<unknown> | null = null;
 
-function ensureBroadcastIndex(col: Collection<BroadcastLogDocument>): Promise<unknown> {
+function ensureBroadcastIndex(
+  col: Collection<BroadcastLogDocument>,
+): Promise<unknown> {
   if (!indexEnsured) {
     indexEnsured = col
       .createIndex({ broadcastId: 1 }, { unique: true })
@@ -60,11 +62,14 @@ function logError(op: string, broadcastId: string, error: unknown): void {
  *
  * Only an explicitly FAILED prior attempt is re-claimable.
  */
-export async function claimBroadcast(broadcastId: string): Promise<ClaimResult> {
+export async function claimBroadcast(
+  broadcastId: string,
+): Promise<ClaimResult> {
   const client = await connect();
   if (!client) return "error";
   try {
-    const col = getWebsiteDb(client).collection<BroadcastLogDocument>(COLLECTION);
+    const col =
+      getWebsiteDb(client).collection<BroadcastLogDocument>(COLLECTION);
     await ensureBroadcastIndex(col);
     const now = new Date();
     await col.updateOne(
@@ -83,11 +88,15 @@ export async function claimBroadcast(broadcastId: string): Promise<ClaimResult> 
   }
 }
 
-export async function markSent(broadcastId: string, campaignId: string): Promise<void> {
+export async function markSent(
+  broadcastId: string,
+  campaignId: string,
+): Promise<void> {
   const client = await connect();
   if (!client) return;
   try {
-    const col = getWebsiteDb(client).collection<BroadcastLogDocument>(COLLECTION);
+    const col =
+      getWebsiteDb(client).collection<BroadcastLogDocument>(COLLECTION);
     const now = new Date();
     await col.updateOne(
       { broadcastId },
@@ -98,11 +107,15 @@ export async function markSent(broadcastId: string, campaignId: string): Promise
   }
 }
 
-export async function markFailed(broadcastId: string, reason: string): Promise<void> {
+export async function markFailed(
+  broadcastId: string,
+  reason: string,
+): Promise<void> {
   const client = await connect();
   if (!client) return;
   try {
-    const col = getWebsiteDb(client).collection<BroadcastLogDocument>(COLLECTION);
+    const col =
+      getWebsiteDb(client).collection<BroadcastLogDocument>(COLLECTION);
     await col.updateOne(
       { broadcastId },
       { $set: { status: "failed", reason, updatedAt: new Date() } },

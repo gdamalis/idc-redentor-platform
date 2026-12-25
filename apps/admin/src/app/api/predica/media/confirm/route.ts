@@ -89,7 +89,8 @@ export function createPredicaMediaConfirmPostHandler(
         {
           ok: false,
           reason: "policy-violation",
-          detail: "Blob URL does not match public store host or expected pathname",
+          detail:
+            "Blob URL does not match public store host or expected pathname",
         },
         400,
       );
@@ -115,7 +116,11 @@ export function createPredicaMediaConfirmPostHandler(
     if (!headRes.ok) {
       if (headRes.reason === "storage-not-configured") {
         return predicaJsonResponse(
-          { ok: false, reason: "storage-not-configured", error: "Media storage is not configured" },
+          {
+            ok: false,
+            reason: "storage-not-configured",
+            error: "Media storage is not configured",
+          },
           503,
         );
       }
@@ -146,7 +151,8 @@ export function createPredicaMediaConfirmPostHandler(
         {
           ok: false,
           reason: "policy-violation",
-          detail: "Uploaded file metadata violated allowed type, size, or pathname policy",
+          detail:
+            "Uploaded file metadata violated allowed type, size, or pathname policy",
         },
         400,
       );
@@ -181,7 +187,11 @@ export function createPredicaMediaConfirmPostHandler(
     if (!confirmed.ok) {
       if (confirmed.reason === "storage-not-configured") {
         return predicaJsonResponse(
-          { ok: false, reason: confirmed.reason, error: "Media storage is not configured" },
+          {
+            ok: false,
+            reason: confirmed.reason,
+            error: "Media storage is not configured",
+          },
           503,
         );
       }

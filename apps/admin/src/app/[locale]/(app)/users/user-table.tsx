@@ -11,7 +11,11 @@ import {
   TableRow,
   Button,
 } from "@idcr/ui";
-import { deleteUserAction, updateUserRolesAction, updateUserStatusAction } from "./actions";
+import {
+  deleteUserAction,
+  updateUserRolesAction,
+  updateUserStatusAction,
+} from "./actions";
 import { useToastingAction } from "@src/components/feedback/use-toasting-action";
 import { useRbacErrorResolver } from "../roles/rbac-error-message";
 
@@ -52,7 +56,8 @@ export function UserTable({ users, roles, canManage }: UserTableProps) {
   const t = useTranslations("users");
   const tSystem = useTranslations("roles.system");
 
-  const roleName = (role: UserTableRole) => (role.key ? tSystem(`${role.key}.name`) : role.name);
+  const roleName = (role: UserTableRole) =>
+    role.key ? tSystem(`${role.key}.name`) : role.name;
   const rolesById = new Map(roles.map((role) => [role.id, role]));
 
   return (
@@ -64,17 +69,25 @@ export function UserTable({ users, roles, canManage }: UserTableProps) {
             <TableHead>{t("table.displayName")}</TableHead>
             <TableHead>{t("table.roles")}</TableHead>
             <TableHead>{t("table.status")}</TableHead>
-            {canManage && <TableHead className="text-right">{t("table.actions")}</TableHead>}
+            {canManage && (
+              <TableHead className="text-right">{t("table.actions")}</TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {users.map((user) => (
             <TableRow key={user.id}>
               <TableCell className="font-medium">{user.email}</TableCell>
-              <TableCell className="text-muted-foreground">{user.displayName ?? "—"}</TableCell>
+              <TableCell className="text-muted-foreground">
+                {user.displayName ?? "—"}
+              </TableCell>
               <TableCell>
                 {canManage ? (
-                  <RoleAssignmentForm user={user} roles={roles} roleName={roleName} />
+                  <RoleAssignmentForm
+                    user={user}
+                    roles={roles}
+                    roleName={roleName}
+                  />
                 ) : (
                   user.roleIds
                     .map((id) => rolesById.get(id))
@@ -84,14 +97,19 @@ export function UserTable({ users, roles, canManage }: UserTableProps) {
                 )}
               </TableCell>
               <TableCell>
-                <Badge variant={user.status === "active" ? "success" : "neutral"}>
+                <Badge
+                  variant={user.status === "active" ? "success" : "neutral"}
+                >
                   {t(`status.${user.status}`)}
                 </Badge>
               </TableCell>
               {canManage && (
                 <TableCell>
                   <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
-                    <StatusToggleButton userId={user.id} currentStatus={user.status} />
+                    <StatusToggleButton
+                      userId={user.id}
+                      currentStatus={user.status}
+                    />
                     <DeleteUserButton userId={user.id} email={user.email} />
                   </div>
                 </TableCell>
@@ -170,7 +188,13 @@ function StatusToggleButton({
   );
 }
 
-function DeleteUserButton({ userId, email }: { readonly userId: string; readonly email: string }) {
+function DeleteUserButton({
+  userId,
+  email,
+}: {
+  readonly userId: string;
+  readonly email: string;
+}) {
   const t = useTranslations("users");
   const [, formAction, isPending] = useToastingAction(deleteUserAction, {
     success: t("table.deleted"),
@@ -191,7 +215,12 @@ function DeleteUserButton({ userId, email }: { readonly userId: string; readonly
       className="inline-flex items-center gap-2"
     >
       <input type="hidden" name="userId" value={userId} />
-      <Button type="submit" variant="destructive" size="sm" disabled={isPending}>
+      <Button
+        type="submit"
+        variant="destructive"
+        size="sm"
+        disabled={isPending}
+      >
         {t("table.delete")}
       </Button>
     </form>

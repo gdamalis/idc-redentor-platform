@@ -12,7 +12,12 @@
  * is rendered to PNG via Playwright by the runtime script.
  */
 
-import { BRAND_COLORS, BRAND_DARK_COLORS, BRAND_FONTS, hexToRgba } from "@idcr/ui";
+import {
+  BRAND_COLORS,
+  BRAND_DARK_COLORS,
+  BRAND_FONTS,
+  hexToRgba,
+} from "@idcr/ui";
 import { escapeHtml, formatSermonDate, type SupportedLocale } from "./helpers";
 
 export { hexToRgba };

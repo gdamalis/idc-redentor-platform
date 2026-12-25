@@ -18,7 +18,10 @@ import {
 import { inviteUserAction } from "./actions";
 import type { InviteUserResult } from "./actions";
 import { useToastingAction } from "@src/components/feedback/use-toasting-action";
-import { useRbacErrorResolver, useUsersRbacErrorMessage } from "../roles/rbac-error-message";
+import {
+  useRbacErrorResolver,
+  useUsersRbacErrorMessage,
+} from "../roles/rbac-error-message";
 
 export interface InviteDialogRole {
   readonly id: string;
@@ -92,16 +95,19 @@ function InviteForm({ roles }: InviteFormProps) {
   const tSystem = useTranslations("roles.system");
   // The result is a toast (the dialog stays open as before, so a retry is one
   // click). `invalid` stays inline: typed fields the invitee's admin fixes.
-  const [state, formAction, isPending] = useToastingAction<InviteUserResult>(inviteUserAction, {
-    success: (outcome) =>
-      outcome.emailSent
-        ? outcome.refreshed
-          ? t("resentSuccess")
-          : t("sentSuccess")
-        : { title: t("deliveryFailed"), variant: "destructive" },
-    errorMessage: useRbacErrorResolver("users"),
-    inlineReasons: ["invalid"],
-  });
+  const [state, formAction, isPending] = useToastingAction<InviteUserResult>(
+    inviteUserAction,
+    {
+      success: (outcome) =>
+        outcome.emailSent
+          ? outcome.refreshed
+            ? t("resentSuccess")
+            : t("sentSuccess")
+          : { title: t("deliveryFailed"), variant: "destructive" },
+      errorMessage: useRbacErrorResolver("users"),
+      inlineReasons: ["invalid"],
+    },
+  );
   const inlineMessage = useUsersRbacErrorMessage(
     state?.ok === false && state.reason === "invalid" ? state : undefined,
   );
@@ -115,10 +121,19 @@ function InviteForm({ roles }: InviteFormProps) {
       </DialogHeader>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="invite-email" className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor="invite-email"
+          className="text-xs font-medium text-muted-foreground"
+        >
           {t("emailLabel")}
         </label>
-        <Input id="invite-email" name="email" type="email" required disabled={isPending} />
+        <Input
+          id="invite-email"
+          name="email"
+          type="email"
+          required
+          disabled={isPending}
+        />
         {fieldErrors?.email && (
           <span role="alert" className="text-xs text-destructive-text">
             {fieldErrors.email[0]}
@@ -127,11 +142,18 @@ function InviteForm({ roles }: InviteFormProps) {
       </div>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-xs font-medium text-muted-foreground">{t("rolesLabel")}</legend>
+        <legend className="text-xs font-medium text-muted-foreground">
+          {t("rolesLabel")}
+        </legend>
         <div className="flex flex-col gap-1">
           {roles.map((role) => (
             <label key={role.id} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="roleIds" value={role.id} disabled={isPending} />
+              <input
+                type="checkbox"
+                name="roleIds"
+                value={role.id}
+                disabled={isPending}
+              />
               {role.key ? tSystem(`${role.key}.name`) : role.name}
             </label>
           ))}

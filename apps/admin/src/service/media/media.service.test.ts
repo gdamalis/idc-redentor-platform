@@ -84,14 +84,11 @@ function matchesFilter(doc: RawDoc, filter: Record<string, unknown>): boolean {
       continue;
     }
     if (expected instanceof ObjectId) {
-      if (!(actual instanceof ObjectId) || !actual.equals(expected)) return false;
+      if (!(actual instanceof ObjectId) || !actual.equals(expected))
+        return false;
       continue;
     }
-    if (
-      expected &&
-      typeof expected === "object" &&
-      !Array.isArray(expected)
-    ) {
+    if (expected && typeof expected === "object" && !Array.isArray(expected)) {
       const ops = expected as Record<string, unknown>;
       if ("$exists" in ops) {
         const exists = actual !== undefined;
@@ -200,7 +197,10 @@ function createHarness(options: { readonly retryTxOnce?: boolean } = {}) {
       updateOne: vi.fn(
         async (
           filter: Record<string, unknown>,
-          update: { $set?: Record<string, unknown>; $unset?: Record<string, ""> },
+          update: {
+            $set?: Record<string, unknown>;
+            $unset?: Record<string, "">;
+          },
         ) => {
           const store = getStore(name);
           const idx = store.findIndex((d) => matchesFilter(d, filter));
@@ -277,7 +277,9 @@ function createHarness(options: { readonly retryTxOnce?: boolean } = {}) {
           snapshotCollections.set(k, cloneDoc(v));
         }
         const auditLen = auditEntries.length;
-        const session = { abortTransaction: vi.fn(async () => {}) } as unknown as ClientSession;
+        const session = {
+          abortTransaction: vi.fn(async () => {}),
+        } as unknown as ClientSession;
         await fn(session);
         // Rollback first simulated retry attempt cleanly before real commit
         collections.clear();
@@ -408,7 +410,12 @@ describe("media.service — upload, dedup, verification & service caller", () =>
 
     const denied = await prepareMediaUpload(
       WRITER_ONLY,
-      { filename: "a.jpg", contentType: "image/jpeg", size: 1000, sha256: SHA_A },
+      {
+        filename: "a.jpg",
+        contentType: "image/jpeg",
+        size: 1000,
+        sha256: SHA_A,
+      },
       h.deps,
     );
     expect(denied).toEqual({
@@ -419,7 +426,12 @@ describe("media.service — upload, dedup, verification & service caller", () =>
 
     const ready = await prepareMediaUpload(
       SERVICE_CALLER,
-      { filename: "sermon.mp3", contentType: "audio/mpeg", size: 20_000_000, sha256: SHA_A },
+      {
+        filename: "sermon.mp3",
+        contentType: "audio/mpeg",
+        size: 20_000_000,
+        sha256: SHA_A,
+      },
       h.deps,
     );
     expect(ready.ok).toBe(true);
@@ -434,7 +446,12 @@ describe("media.service — upload, dedup, verification & service caller", () =>
 
     const dup = await prepareMediaUpload(
       ADMIN,
-      { filename: "copy.jpg", contentType: "image/jpeg", size: 120_000, sha256: SHA_A },
+      {
+        filename: "copy.jpg",
+        contentType: "image/jpeg",
+        size: 120_000,
+        sha256: SHA_A,
+      },
       h.deps,
     );
     expect(dup.ok).toBe(true);
@@ -587,7 +604,8 @@ describe("media.service — upload, dedup, verification & service caller", () =>
 
     // Codex P1: mismatched mediaId targeting an existing registered blob NEVER calls headBlob or delBlob
     const delCallsBefore = vi.mocked(h.deps.delBlob).mock.calls.length;
-    const headCallsBeforeMismatch = vi.mocked(h.deps.headBlob).mock.calls.length;
+    const headCallsBeforeMismatch = vi.mocked(h.deps.headBlob).mock.calls
+      .length;
     const mismatchedId = new ObjectId().toHexString();
     const mismatchRes = await confirmMediaUpload(
       ADMIN,
@@ -923,7 +941,11 @@ describe("media.service — AC5 delete guard per reference kind & post-commit de
     expect(res).toEqual({ ok: true, docId: mediaId, blobDeleted: true });
     expect(h.getStore(COLLECTIONS.media)).toHaveLength(0);
     expect(h.deps.delBlob).toHaveBeenCalledTimes(1);
-    expect(h.callOrder).toEqual(["tx-retry-rolled-back", "tx-commit", "delBlob"]);
+    expect(h.callOrder).toEqual([
+      "tx-retry-rolled-back",
+      "tx-commit",
+      "delBlob",
+    ]);
     expect(h.auditEntries).toHaveLength(1);
     expect(h.auditEntries[0]?.action).toBe("media.delete");
   });

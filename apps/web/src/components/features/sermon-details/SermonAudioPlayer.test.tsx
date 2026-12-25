@@ -70,27 +70,48 @@ function stripMotionProps<T extends Record<string, unknown>>(
     viewport: _g,
     ...domProps
   } = props;
-  void _a; void _b; void _c; void _d; void _e; void _f; void _g;
+  void _a;
+  void _b;
+  void _c;
+  void _d;
+  void _e;
+  void _f;
+  void _g;
   return domProps;
 }
 
 vi.mock("@src/components/ui/motion", () => ({
-  MotionScope: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
+  MotionScope: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   m: {
-    button: ({ children, ...rest }: { children?: React.ReactNode } & Record<string, unknown>) => (
-      <button {...(stripMotionProps(rest) as React.ButtonHTMLAttributes<HTMLButtonElement>)}>
+    button: ({
+      children,
+      ...rest
+    }: { children?: React.ReactNode } & Record<string, unknown>) => (
+      <button
+        {...(stripMotionProps(
+          rest,
+        ) as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+      >
         {children}
       </button>
     ),
-    span: ({ children, ...rest }: { children?: React.ReactNode } & Record<string, unknown>) => (
-      <span {...(stripMotionProps(rest) as React.HTMLAttributes<HTMLSpanElement>)}>
+    span: ({
+      children,
+      ...rest
+    }: { children?: React.ReactNode } & Record<string, unknown>) => (
+      <span
+        {...(stripMotionProps(rest) as React.HTMLAttributes<HTMLSpanElement>)}
+      >
         {children}
       </span>
     ),
-    div: ({ children, ...rest }: { children?: React.ReactNode } & Record<string, unknown>) => (
-      <div {...(stripMotionProps(rest) as React.HTMLAttributes<HTMLDivElement>)}>
+    div: ({
+      children,
+      ...rest
+    }: { children?: React.ReactNode } & Record<string, unknown>) => (
+      <div
+        {...(stripMotionProps(rest) as React.HTMLAttributes<HTMLDivElement>)}
+      >
         {children}
       </div>
     ),
@@ -179,9 +200,7 @@ describe("SermonAudioPlayer", () => {
   });
 
   it("seeds the total duration from durationSeconds prop", () => {
-    render(
-      <SermonAudioPlayer {...defaultProps} durationSeconds={90} />,
-    );
+    render(<SermonAudioPlayer {...defaultProps} durationSeconds={90} />);
     // total time should show 1:30 initially
     expect(screen.getByText(/0:00\s*\/\s*1:30/)).toBeDefined();
   });
@@ -252,7 +271,9 @@ describe("SermonAudioPlayer", () => {
     const scrubber = container.querySelector<HTMLInputElement>(
       'input[type="range"]',
     );
-    const fill = container.querySelector<HTMLElement>('[data-slot="seek-fill"]');
+    const fill = container.querySelector<HTMLElement>(
+      '[data-slot="seek-fill"]',
+    );
     expect(scrubber).toHaveAttribute("aria-valuetext", "0:00 / 1:30");
     expect(fill).not.toBeNull();
     expect(fill!.style.width).toBe("0%");
@@ -279,7 +300,9 @@ describe("SermonAudioPlayer", () => {
     const scrubber = container.querySelector<HTMLInputElement>(
       'input[type="range"]',
     );
-    const fill = container.querySelector<HTMLElement>('[data-slot="seek-fill"]');
+    const fill = container.querySelector<HTMLElement>(
+      '[data-slot="seek-fill"]',
+    );
     expect(scrubber).toHaveAttribute("max", "0");
     expect(scrubber).toHaveAttribute("aria-valuetext", "0:00 / 0:00");
     expect(fill).not.toBeNull();
@@ -294,7 +317,9 @@ describe("SermonAudioPlayer", () => {
     const scrubber = container.querySelector<HTMLInputElement>(
       'input[type="range"]',
     );
-    const fill = container.querySelector<HTMLElement>('[data-slot="seek-fill"]');
+    const fill = container.querySelector<HTMLElement>(
+      '[data-slot="seek-fill"]',
+    );
     expect(scrubber).not.toBeNull();
     expect(fill).not.toBeNull();
 
@@ -312,8 +337,12 @@ describe("SermonAudioPlayer", () => {
       <SermonAudioPlayer {...defaultProps} durationSeconds={90} />,
     );
 
-    const track = container.querySelector<HTMLElement>('[data-slot="seek-track"]');
-    const fill = container.querySelector<HTMLElement>('[data-slot="seek-fill"]');
+    const track = container.querySelector<HTMLElement>(
+      '[data-slot="seek-track"]',
+    );
+    const fill = container.querySelector<HTMLElement>(
+      '[data-slot="seek-fill"]',
+    );
     const scrubber = container.querySelector<HTMLInputElement>(
       'input[type="range"]',
     );
@@ -335,7 +364,9 @@ describe("SermonAudioPlayer", () => {
 
     const inputClasses = scrubber!.className.split(/\s+/);
     expect(inputClasses).toContain("[&::-webkit-slider-thumb]:bg-primary");
-    expect(inputClasses).toContain("[&::-webkit-slider-thumb]:border-background");
+    expect(inputClasses).toContain(
+      "[&::-webkit-slider-thumb]:border-background",
+    );
     expect(inputClasses).toContain("[&::-moz-range-thumb]:bg-primary");
     expect(inputClasses).toContain("[&::-moz-range-thumb]:border-background");
 
@@ -369,10 +400,16 @@ describe("SermonAudioPlayer", () => {
     const lightPrimaryRgb = parseHslToken(lightTokens["primary"]!);
     const darkPrimaryRgb = parseHslToken(darkTokens["primary"]!);
 
-    expect(contrastRatio(lightTrackRgb, lightSurface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(lightTrackRgb, lightSurface)).toBeGreaterThanOrEqual(
+      3,
+    );
     expect(contrastRatio(darkTrackRgb, darkSurface)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(lightPrimaryRgb, lightSurface)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(darkPrimaryRgb, darkSurface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(lightPrimaryRgb, lightSurface)).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(contrastRatio(darkPrimaryRgb, darkSurface)).toBeGreaterThanOrEqual(
+      3,
+    );
   });
 });
 
@@ -407,9 +444,7 @@ function parseCssBlockTokens(
 }
 
 function parseHslToken(value: string): Rgb {
-  const match = value
-    .trim()
-    .match(/^([\d.]+)\s+([\d.]+)%\s+([\d.]+)%/);
+  const match = value.trim().match(/^([\d.]+)\s+([\d.]+)%\s+([\d.]+)%/);
   if (!match) throw new Error(`Not an HSL token: "${value}"`);
   const h = Number(match[1]);
   const s = Number(match[2]) / 100;

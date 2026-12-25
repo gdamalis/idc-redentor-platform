@@ -79,7 +79,9 @@ describe("parseSeedArgs", () => {
   // — it threw on every attempt. Pinned so the flag cannot quietly return
   // without the underlying CLI-safe translation path being solved first.
   it("rejects the removed --send-email flag as unknown", () => {
-    expect(parseSeedArgs(["--email", "a@example.com", "--send-email"], noEnv)).toMatchObject({
+    expect(
+      parseSeedArgs(["--email", "a@example.com", "--send-email"], noEnv),
+    ).toMatchObject({
       ok: false,
       reason: "usage",
     });
@@ -532,7 +534,9 @@ describe("seedAdmin — guard 2b (target already has an AdminUser)", () => {
   });
 
   it("maps user-exists to exit code 2 (a guard refusal, not an operation failure)", () => {
-    expect(exitCodeFor({ ok: false, reason: "user-exists", message: "x" })).toBe(2);
+    expect(
+      exitCodeFor({ ok: false, reason: "user-exists", message: "x" }),
+    ).toBe(2);
   });
 });
 
@@ -542,7 +546,11 @@ describe("seedAdmin — lost insert-race aborts before retrying (Codex P2)", () 
     const createInvite = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, reason: "insert-race" })
-      .mockResolvedValueOnce({ ok: true, inviteId: "invite-2", refreshed: true });
+      .mockResolvedValueOnce({
+        ok: true,
+        inviteId: "invite-2",
+        refreshed: true,
+      });
     const deps = makeDeps({
       createInvite: createInvite as unknown as SeedAdminDeps["createInvite"],
     });
@@ -611,7 +619,10 @@ describe("seedAdmin — the seeded admin role must actually be administrative", 
       ]) as unknown as SeedAdminDeps["listRoles"],
     });
 
-    expect(await seedAdmin(ARGS, deps)).toMatchObject({ ok: true, dryRun: false });
+    expect(await seedAdmin(ARGS, deps)).toMatchObject({
+      ok: true,
+      dryRun: false,
+    });
     expect(deps.createInvite).toHaveBeenCalledTimes(1);
   });
 

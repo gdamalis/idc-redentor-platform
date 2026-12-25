@@ -108,7 +108,10 @@ const LABELS = {
  *
  * Uses Intl.DateTimeFormat with timeZone: "UTC" to avoid local-time day shifts.
  */
-export function formatSermonDate(dateStr: string, locale: SupportedLocale): string {
+export function formatSermonDate(
+  dateStr: string,
+  locale: SupportedLocale,
+): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   // Construct via UTC components to prevent timezone-induced off-by-one days.
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -175,7 +178,9 @@ export function renderScriptureReferences(
   const items = refs
     .map((ref) => {
       const lv = ref[locale];
-      const verseRange = ref.toVerse ? `${ref.fromVerse}-${ref.toVerse}` : ref.fromVerse;
+      const verseRange = ref.toVerse
+        ? `${ref.fromVerse}-${ref.toVerse}`
+        : ref.fromVerse;
       const refLine = `${lv.book} ${ref.chapter}:${verseRange} (${L.bibleVersion})`;
       const verse = lv.verseContent
         ? `\n          <blockquote class="verse">${e(lv.verseContent)}</blockquote>`
@@ -224,16 +229,24 @@ export function buildPdfHtml(
   const e = escapeHtml;
   const title = e(localeData.title);
   const eyebrow = e(`${formattedDate} ${L.eyebrowSep} ${serviceLabel}`);
-  const byline = e([common.preacher, ...(common.additionalPreachers ?? [])].join(" · "));
+  const byline = e(
+    [common.preacher, ...(common.additionalPreachers ?? [])].join(" · "),
+  );
 
   const bodyHtml = renderContentBlocks(localeData.content ?? []);
-  const scriptureHtml = renderScriptureReferences(common.scriptureReferences, locale);
+  const scriptureHtml = renderScriptureReferences(
+    common.scriptureReferences,
+    locale,
+  );
 
   const logoHtml = common.logoDataUri
     ? `<img src="${common.logoDataUri}" alt="Logo Iglesia de Cristo Redentor" class="logo" />`
     : `<p class="logo-fallback">Iglesia de Cristo Redentor</p>`;
 
-  const footerText = version != null ? `${e(L.footer)} ${L.eyebrowSep} v${version}` : e(L.footer);
+  const footerText =
+    version != null
+      ? `${e(L.footer)} ${L.eyebrowSep} v${version}`
+      : e(L.footer);
 
   return `<!DOCTYPE html>
 <html lang="${locale}">

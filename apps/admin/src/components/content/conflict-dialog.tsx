@@ -43,9 +43,7 @@ export function ConflictDialog({
   const locale = useLocale();
 
   const name = conflict?.updatedByLabel || conflict?.updatedBy || "";
-  const when = conflict
-    ? formatAdminTimestamp(conflict.updatedAt, locale)
-    : "";
+  const when = conflict ? formatAdminTimestamp(conflict.updatedAt, locale) : "";
 
   return (
     <Dialog open={conflict !== null} onOpenChange={onOpenChange}>

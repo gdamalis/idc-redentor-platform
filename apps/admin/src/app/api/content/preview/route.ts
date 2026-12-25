@@ -28,7 +28,9 @@ function plainResponse(body: string, status: number): Response {
   });
 }
 
-function isContentCollectionName(value: string): value is ContentCollectionName {
+function isContentCollectionName(
+  value: string,
+): value is ContentCollectionName {
   return Object.prototype.hasOwnProperty.call(COLLECTION_META, value);
 }
 
@@ -82,7 +84,10 @@ export async function GET(request: NextRequest): Promise<Response> {
     locale,
   );
   if (!resolved.ok) {
-    return plainResponse("Entry cannot be previewed yet (missing address)", 422);
+    return plainResponse(
+      "Entry cannot be previewed yet (missing address)",
+      422,
+    );
   }
 
   const config = validatePreviewConfig();

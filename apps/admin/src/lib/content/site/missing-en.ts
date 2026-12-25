@@ -28,7 +28,9 @@ function isMissingEnglish(field: Localized<unknown> | undefined): boolean {
   return !isSiteValueEmpty(field["es-AR"]) && isSiteValueEmpty(field["en-US"]);
 }
 
-function countFields(fields: readonly (Localized<unknown> | undefined)[]): number {
+function countFields(
+  fields: readonly (Localized<unknown> | undefined)[],
+): number {
   let count = 0;
   for (const field of fields) {
     if (isMissingEnglish(field)) count += 1;

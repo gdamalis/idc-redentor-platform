@@ -32,12 +32,18 @@ describe("buildAdminSecurityHeaders (ICR-196 AC8 / ICR-188)", () => {
     expect(grab("frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(grab("connect-src")).toContain("https://vercel.com");
     expect(grab("connect-src")).toContain("https://*.blob.vercel-storage.com");
-    expect(grab("connect-src")).toContain("https://identitytoolkit.googleapis.com");
+    expect(grab("connect-src")).toContain(
+      "https://identitytoolkit.googleapis.com",
+    );
     expect(grab("connect-src")).toContain("https://securetoken.googleapis.com");
     expect(grab("frame-src")).toContain("https://accounts.google.com");
-    expect(grab("img-src")).toContain("https://*.public.blob.vercel-storage.com");
+    expect(grab("img-src")).toContain(
+      "https://*.public.blob.vercel-storage.com",
+    );
     expect(grab("img-src")).toContain("blob:");
-    expect(grab("media-src")).toContain("https://*.public.blob.vercel-storage.com");
+    expect(grab("media-src")).toContain(
+      "https://*.public.blob.vercel-storage.com",
+    );
     expect(grab("media-src")).toContain("blob:");
     expect(grab("worker-src")).toBe("worker-src 'self'");
   });

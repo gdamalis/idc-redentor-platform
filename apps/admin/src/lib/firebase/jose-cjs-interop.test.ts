@@ -51,11 +51,15 @@ function findPackageRoot(startFile: string): string {
 
 function resolveJosePackageJson(): JosePackageJson {
   const firebaseAdminRoot = findPackageRoot(require.resolve("firebase-admin"));
-  const jwksRsaEntry = require.resolve("jwks-rsa", { paths: [firebaseAdminRoot] });
+  const jwksRsaEntry = require.resolve("jwks-rsa", {
+    paths: [firebaseAdminRoot],
+  });
   const jwksRsaRoot = findPackageRoot(jwksRsaEntry);
   const joseEntry = require.resolve("jose", { paths: [jwksRsaRoot] });
   const joseRoot = findPackageRoot(joseEntry);
-  return JSON.parse(readFileSync(path.join(joseRoot, "package.json"), "utf8")) as JosePackageJson;
+  return JSON.parse(
+    readFileSync(path.join(joseRoot, "package.json"), "utf8"),
+  ) as JosePackageJson;
 }
 
 describe("jose CJS interop (firebase-admin -> jwks-rsa -> jose)", () => {

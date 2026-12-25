@@ -25,13 +25,7 @@ import type {
 import { LocalizedFieldReference } from "@src/components/content/localized-field";
 import { RichTextEditor } from "@src/components/content/rich-text/rich-text-editor";
 import { SlugField } from "@src/components/content/slug-field";
-import {
-  Checkbox,
-  Field,
-  Input,
-  Notice,
-  Textarea,
-} from "@idcr/ui";
+import { Checkbox, Field, Input, Notice, Textarea } from "@idcr/ui";
 import {
   extractPlainTextFromRichText,
   toPlainRichTextDoc,
@@ -60,13 +54,19 @@ function updateLocalizedText(
   const nextEs = locale === "es-AR" ? nextVal : (current?.["es-AR"] ?? "");
   const nextEn = locale === "en-US" ? nextVal : current?.["en-US"];
 
-  if (!requiredEs && nextEs.trim() === "" && (!nextEn || nextEn.trim() === "")) {
+  if (
+    !requiredEs &&
+    nextEs.trim() === "" &&
+    (!nextEn || nextEn.trim() === "")
+  ) {
     return undefined;
   }
 
   return {
     "es-AR": nextEs,
-    ...(nextEn !== undefined && nextEn.trim() !== "" ? { "en-US": nextEn } : {}),
+    ...(nextEn !== undefined && nextEn.trim() !== ""
+      ? { "en-US": nextEn }
+      : {}),
   };
 }
 
@@ -209,7 +209,10 @@ export function TopicEditor({
       publishDialogExtras={() => {
         if (!isEffectiveProtected) return null;
         return (
-          <Notice variant="warning" data-testid="protected-publish-legal-notice">
+          <Notice
+            variant="warning"
+            data-testid="protected-publish-legal-notice"
+          >
             {tEd("topics.protectedPublishWarning")}
           </Notice>
         );
@@ -229,7 +232,8 @@ export function TopicEditor({
         const spanishBodyPreview = extractPlainTextFromRichText(
           values.body?.["es-AR"],
         );
-        const isLocaleRequired = activeLocale === "es-AR" || isEffectiveProtected;
+        const isLocaleRequired =
+          activeLocale === "es-AR" || isEffectiveProtected;
         const isShortDescRequired =
           isEffectiveProtected &&
           Boolean(
@@ -319,7 +323,9 @@ export function TopicEditor({
               />
               <LocalizedFieldReference
                 activeLocale={activeLocale}
-                spanishOriginal={values.shortDescription?.["es-AR"] || undefined}
+                spanishOriginal={
+                  values.shortDescription?.["es-AR"] || undefined
+                }
                 isEnglishEmpty={descValue.trim() === ""}
                 readOnly={readOnly}
                 onCopyFromSpanish={
@@ -344,7 +350,12 @@ export function TopicEditor({
                 onChange={(nextVal) => {
                   form.setField(
                     "slug",
-                    updateLocalizedText(values.slug, activeLocale, nextVal, false),
+                    updateLocalizedText(
+                      values.slug,
+                      activeLocale,
+                      nextVal,
+                      false,
+                    ),
                   );
                 }}
                 autoSource={values.name[activeLocale]}
@@ -393,7 +404,9 @@ export function TopicEditor({
                           content: [{ type: "paragraph" }],
                         });
                   const nextEn =
-                    activeLocale === "en-US" ? plainDoc : values.body?.["en-US"];
+                    activeLocale === "en-US"
+                      ? plainDoc
+                      : values.body?.["en-US"];
                   form.setField("body", {
                     "es-AR": nextEs,
                     ...(nextEn !== undefined ? { "en-US": nextEn } : {}),
@@ -422,7 +435,13 @@ export function TopicEditor({
           </>
         );
       }}
-      renderGeneralFields={({ values, form, readOnly, isPublished, getError }) => {
+      renderGeneralFields={({
+        values,
+        form,
+        readOnly,
+        isPublished,
+        getError,
+      }) => {
         const canToggleProtected = !readOnly && permissions.canPublishProtected;
         return (
           <>

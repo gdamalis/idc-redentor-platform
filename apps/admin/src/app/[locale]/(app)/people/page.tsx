@@ -22,5 +22,7 @@ export default async function PeoplePage({
   const tNav = await getTranslations("nav");
   const tPages = await getTranslations("pages");
 
-  return <PlaceholderPage heading={`${tNav("people")} — ${tPages("comingSoon")}`} />;
+  return (
+    <PlaceholderPage heading={`${tNav("people")} — ${tPages("comingSoon")}`} />
+  );
 }

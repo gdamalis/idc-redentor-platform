@@ -48,7 +48,10 @@ export function FixedIdentityMeta({
             className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-status-inactive-fg"
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-              <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Lock
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               {tSite(`sections.layouts.${layout}`)}
             </span>
             <span className="font-mono text-2xs">{layout}</span>

@@ -145,7 +145,11 @@ export function resolvePublicLiveUrl(input: {
   readonly baseUrl?: string;
 }): string | undefined {
   if (!input.published) return undefined;
-  const rawBase = (input.baseUrl ?? process.env.NEXT_PUBLIC_WEBSITE_URL ?? "").trim();
+  const rawBase = (
+    input.baseUrl ??
+    process.env.NEXT_PUBLIC_WEBSITE_URL ??
+    ""
+  ).trim();
   if (!rawBase) return undefined;
   const base = rawBase.replace(/\/+$/, "");
 

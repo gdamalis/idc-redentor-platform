@@ -39,7 +39,10 @@ describe("sitemap", () => {
 
   it("emits every sermon once per locale", async () => {
     getAllSermonSlugs.mockResolvedValue([
-      { slug: "consuelo-en-medio-del-dolor", updatedAt: "2026-07-19T17:25:48.480Z" },
+      {
+        slug: "consuelo-en-medio-del-dolor",
+        updatedAt: "2026-07-19T17:25:48.480Z",
+      },
       { slug: "dios-toca-la-puerta", updatedAt: "2026-07-19T17:26:09.116Z" },
     ]);
 
@@ -47,8 +50,12 @@ describe("sitemap", () => {
     const urls = (await sitemap()).map((entry) => entry.url);
 
     for (const locale of i18n.locales) {
-      expect(urls).toContain(`${BASE_URL}/${locale}/predicas/consuelo-en-medio-del-dolor`);
-      expect(urls).toContain(`${BASE_URL}/${locale}/predicas/dios-toca-la-puerta`);
+      expect(urls).toContain(
+        `${BASE_URL}/${locale}/predicas/consuelo-en-medio-del-dolor`,
+      );
+      expect(urls).toContain(
+        `${BASE_URL}/${locale}/predicas/dios-toca-la-puerta`,
+      );
     }
   });
 
@@ -94,15 +101,24 @@ describe("sitemap", () => {
   });
 
   it.each([
-    ["sermons", () => getAllSermonSlugs.mockRejectedValue(new Error("Database error"))],
-    ["blog posts", () => getAllBlogPostSlugs.mockRejectedValue(new Error("Database error"))],
-  ])("fails regeneration rather than emitting a sitemap missing all %s", async (_label, arrange) => {
-    arrange();
+    [
+      "sermons",
+      () => getAllSermonSlugs.mockRejectedValue(new Error("Database error")),
+    ],
+    [
+      "blog posts",
+      () => getAllBlogPostSlugs.mockRejectedValue(new Error("Database error")),
+    ],
+  ])(
+    "fails regeneration rather than emitting a sitemap missing all %s",
+    async (_label, arrange) => {
+      arrange();
 
-    const { default: sitemap } = await importSitemap();
+      const { default: sitemap } = await importSitemap();
 
-    await expect(sitemap()).rejects.toThrow();
-  });
+      await expect(sitemap()).rejects.toThrow();
+    },
+  );
 
   it("omits lastModified on static pages, but keeps it on database-backed entries", async () => {
     getAllBlogPostSlugs.mockResolvedValue([
@@ -123,8 +139,8 @@ describe("sitemap", () => {
     expect(bySuffix("/blog/el-perdon-de-jesus")?.lastModified).toEqual(
       new Date("2026-06-01T00:00:00.000Z"),
     );
-    expect(bySuffix("/es-AR/predicas/dios-toca-la-puerta")?.lastModified).toEqual(
-      new Date("2026-07-19T17:26:09.116Z"),
-    );
+    expect(
+      bySuffix("/es-AR/predicas/dios-toca-la-puerta")?.lastModified,
+    ).toEqual(new Date("2026-07-19T17:26:09.116Z"));
   });
 });

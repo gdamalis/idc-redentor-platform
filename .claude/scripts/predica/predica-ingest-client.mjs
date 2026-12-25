@@ -78,7 +78,10 @@ const CONTENT_TYPE_ALIASES = {
 };
 
 export function normalizeContentType(raw) {
-  const base = String(raw ?? "").split(";")[0].trim().toLowerCase();
+  const base = String(raw ?? "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
   return CONTENT_TYPE_ALIASES[base] ?? base;
 }
 
@@ -151,7 +154,10 @@ export function validateAdminUrl(rawUrl, isTest) {
   const isLoopback =
     hostNormalized === "localhost" || hostNormalized === "127.0.0.1";
 
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLoopback)) {
+  if (
+    parsed.protocol !== "https:" &&
+    !(parsed.protocol === "http:" && isLoopback)
+  ) {
     return {
       ok: false,
       error: `Refusing insecure admin URL (${parsed.protocol}): https: is required (http: allowed only for localhost/127.0.0.1)`,
@@ -168,7 +174,10 @@ export function validateAdminUrl(rawUrl, isTest) {
   return { ok: true, origin: parsed.origin };
 }
 
-export function resolveTarget(options = {}, config = loadPredicaIngestConfig()) {
+export function resolveTarget(
+  options = {},
+  config = loadPredicaIngestConfig(),
+) {
   const isTest = Boolean(options.test);
   const key = isTest ? "staging" : "prod";
   const baseTarget = config.targets[key];
@@ -326,7 +335,10 @@ export async function runHealth(ctx) {
     ctx.fetchFn,
   );
   if (!res.ok) {
-    return { exitCode: 1, output: { ok: false, status: res.status, ...res.body } };
+    return {
+      exitCode: 1,
+      output: { ok: false, status: res.status, ...res.body },
+    };
   }
   return { exitCode: 0, output: res.body };
 }
@@ -344,7 +356,10 @@ export async function runLookup(ctx, { slug, sermonDate }) {
     ctx.fetchFn,
   );
   if (!res.ok) {
-    return { exitCode: 1, output: { ok: false, status: res.status, ...res.body } };
+    return {
+      exitCode: 1,
+      output: { ok: false, status: res.status, ...res.body },
+    };
   }
   return { exitCode: 0, output: res.body };
 }
@@ -737,7 +752,9 @@ async function main() {
     const docId = getFlag(args, "--doc-id");
     const expectedRevision = getOptionalNumberFlag(args, "--expected-revision");
     if (mode === "update" && (!docId || expectedRevision === undefined)) {
-      throw new Error("ingest --mode update requires --doc-id and --expected-revision");
+      throw new Error(
+        "ingest --mode update requires --doc-id and --expected-revision",
+      );
     }
     result = await runIngest(ctx, {
       sermonPath,
@@ -761,7 +778,8 @@ async function main() {
 
 const invokedDirectly =
   process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  path.resolve(process.argv[1]) ===
+    path.resolve(fileURLToPath(import.meta.url));
 if (invokedDirectly) {
   main().catch((err) => {
     process.stderr.write(

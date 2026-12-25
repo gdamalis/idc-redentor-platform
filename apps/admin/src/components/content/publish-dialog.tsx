@@ -56,9 +56,7 @@ export function PublishDialog({
       isPending={isPending}
       onConfirm={onConfirm}
     >
-      {context.isTrialMode && (
-        <TrialModeBanner message={t("trial.banner")} />
-      )}
+      {context.isTrialMode && <TrialModeBanner message={t("trial.banner")} />}
 
       {appearsOn && appearsOn.length > 0 && (
         <p className="text-muted-foreground">

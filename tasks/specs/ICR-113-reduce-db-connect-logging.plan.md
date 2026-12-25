@@ -41,10 +41,12 @@ per-call cost is entirely the `admin` ping and the `console.log`, and removing t
 ### Task 1: Rewrite `database.service.ts` and add its unit tests
 
 **Files:**
+
 - Create: `apps/web/src/service/database.service.test.ts`
 - Modify: `apps/web/src/service/database.service.ts` (lines 37–56 — `connect()` and `disconnect()`)
 
 **Interfaces:**
+
 - Consumes: nothing from earlier tasks (this is the only task).
 - Produces: `export async function connect(): Promise<MongoClient | undefined>` — the sole export.
   `disconnect()` is **removed**. The four consumers already call `connect()` and branch on a falsy
@@ -76,13 +78,15 @@ Create `apps/web/src/service/database.service.test.ts`:
 ```ts
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { connectFn, dbFn, MongoClientMock, captureException } = vi.hoisted(() => {
-  const connectFn = vi.fn();
-  const dbFn = vi.fn();
-  const MongoClientMock = vi.fn(() => ({ connect: connectFn, db: dbFn }));
-  const captureException = vi.fn();
-  return { connectFn, dbFn, MongoClientMock, captureException };
-});
+const { connectFn, dbFn, MongoClientMock, captureException } = vi.hoisted(
+  () => {
+    const connectFn = vi.fn();
+    const dbFn = vi.fn();
+    const MongoClientMock = vi.fn(() => ({ connect: connectFn, db: dbFn }));
+    const captureException = vi.fn();
+    return { connectFn, dbFn, MongoClientMock, captureException };
+  },
+);
 
 vi.mock("mongodb", () => ({
   MongoClient: MongoClientMock,
@@ -155,7 +159,9 @@ describe("connect", () => {
   });
 
   it("logs the failure with a [db] prefix and reports it to Sentry", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     const failure = new Error("bad auth");
     connectFn.mockRejectedValueOnce(failure);
     const { connect } = await loadService();
@@ -199,16 +205,16 @@ pnpm --filter @idcr/web exec vitest run src/service/database.service.test.ts
 Expected: **4 failures, 4 passes.** Confirm each failure is the one you expect — a test that passes for
 the wrong reason is worse than one that fails:
 
-| Test | Expected now | Why |
-| --- | --- | --- |
-| resolves to the MongoClient | PASS | already true |
-| **never issues an admin ping** | **FAIL** | current code calls `db("admin").command(...)` |
-| **logs nothing at info level** | **FAIL** | current code logs `"Connected to database"` |
-| resolves to undefined on connect failure | PASS | already true |
-| resolves to undefined with no URI | PASS | already true |
-| **[db] prefix + Sentry** | **FAIL** | log says `"Error connecting to database"`; no Sentry call |
-| constructs the MongoClient once | PASS | already true |
-| **no longer exports disconnect** | **FAIL** | `disconnect` is still exported |
+| Test                                     | Expected now | Why                                                       |
+| ---------------------------------------- | ------------ | --------------------------------------------------------- |
+| resolves to the MongoClient              | PASS         | already true                                              |
+| **never issues an admin ping**           | **FAIL**     | current code calls `db("admin").command(...)`             |
+| **logs nothing at info level**           | **FAIL**     | current code logs `"Connected to database"`               |
+| resolves to undefined on connect failure | PASS         | already true                                              |
+| resolves to undefined with no URI        | PASS         | already true                                              |
+| **[db] prefix + Sentry**                 | **FAIL**     | log says `"Error connecting to database"`; no Sentry call |
+| constructs the MongoClient once          | PASS         | already true                                              |
+| **no longer exports disconnect**         | **FAIL**     | `disconnect` is still exported                            |
 
 > If "never issues an admin ping" **passes** at this step, your `mongodb` mock is not being applied —
 > fix the mock before going further, or the test is worthless.
@@ -273,6 +279,7 @@ export async function connect(): Promise<MongoClient | undefined> {
 ```
 
 Three things to get exactly right:
+
 - `getClient()` stays **inside** the `try` — a missing `MONGODB_URI` must be swallowed into `undefined`,
   not thrown, or ICR-111's fail-soft breaks.
 - The `catch` block has **no `return`** — falling off the end resolves to `undefined`. Do not
@@ -339,16 +346,16 @@ git commit -m "chore(ICR-113): drop per-call admin ping and noisy connect loggin
 
 **Spec coverage:**
 
-| Spec requirement | Task 1 step |
-| --- | --- |
-| R1 — remove the admin ping | Step 3 (code) · Step 1 test 2 · Step 7 grep |
-| R2 — remove the info logs | Step 3 (code) · Step 1 test 3 · Step 7 grep |
+| Spec requirement                                         | Task 1 step                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| R1 — remove the admin ping                               | Step 3 (code) · Step 1 test 2 · Step 7 grep                                          |
+| R2 — remove the info logs                                | Step 3 (code) · Step 1 test 3 · Step 7 grep                                          |
 | R3 — preserve the return contract + explicit return type | Step 3 (code) · Step 1 tests 1/4/5 · Step 5 (consumer tests) · Step 6 (`type-check`) |
-| R4 — `[db]` prefix + `Sentry.captureException` | Step 3 (code) · Step 1 test 6 |
-| R5 — delete dead `disconnect()` | Step 3 (code) · Step 1 test 8 · Step 7 grep |
-| R6 — no consumer changes | Step 5 (they pass unmodified; `git status` check) |
-| Edge case 4 (warm client reuse) | Step 1 test 7 |
-| AC5 (test/type-check/lint/build green) | Steps 5–6 |
+| R4 — `[db]` prefix + `Sentry.captureException`           | Step 3 (code) · Step 1 test 6                                                        |
+| R5 — delete dead `disconnect()`                          | Step 3 (code) · Step 1 test 8 · Step 7 grep                                          |
+| R6 — no consumer changes                                 | Step 5 (they pass unmodified; `git status` check)                                    |
+| Edge case 4 (warm client reuse)                          | Step 1 test 7                                                                        |
+| AC5 (test/type-check/lint/build green)                   | Steps 5–6                                                                            |
 
 Every spec requirement maps to a step. No gaps.
 

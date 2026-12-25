@@ -46,7 +46,14 @@ export async function buildInviteEmail({
 </div>
 `.trim();
 
-  const text = [heading, greeting, body, `${cta}: ${inviteUrl}`, expiryNote, footer].join("\n\n");
+  const text = [
+    heading,
+    greeting,
+    body,
+    `${cta}: ${inviteUrl}`,
+    expiryNote,
+    footer,
+  ].join("\n\n");
 
   return { subject, html, text };
 }

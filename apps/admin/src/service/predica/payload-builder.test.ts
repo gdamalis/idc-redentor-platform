@@ -4,7 +4,11 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { RICH_TEXT_SCHEMAS, bibleVerseKey, sermonDraftSchema } from "@idcr/content";
+import {
+  RICH_TEXT_SCHEMAS,
+  bibleVerseKey,
+  sermonDraftSchema,
+} from "@idcr/content";
 import { predicaIngestRequestSchema } from "@src/lib/predica/schemas";
 
 // Direct native Node import of the single canonical pure-ESM builder (zero duplicated TS twin)
@@ -62,12 +66,14 @@ describe("build-sermon-payload.mjs contract vs @idcr/content & predicaIngestRequ
 
     // Validate TipTap docs directly against @idcr/content RICH_TEXT_SCHEMAS.sermon
     expect(
-      RICH_TEXT_SCHEMAS.sermon.safeParse(parsedRequest.data.sermon.content?.["es-AR"])
-        .success,
+      RICH_TEXT_SCHEMAS.sermon.safeParse(
+        parsedRequest.data.sermon.content?.["es-AR"],
+      ).success,
     ).toBe(true);
     expect(
-      RICH_TEXT_SCHEMAS.sermon.safeParse(parsedRequest.data.sermon.content?.["en-US"])
-        .success,
+      RICH_TEXT_SCHEMAS.sermon.safeParse(
+        parsedRequest.data.sermon.content?.["en-US"],
+      ).success,
     ).toBe(true);
 
     // Validate mapped sermon draft against @idcr/content sermonDraftSchema

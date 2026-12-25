@@ -6,14 +6,22 @@ import enUS from "../../messages/en-US.json";
 // See invite.template.test.ts for why `next-intl/server` is stood in with a
 // real-JSON-backed translator rather than Next's RSC-only build.
 vi.mock("next-intl/server", () => ({
-  getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) => {
-    const messages = (locale === "es-AR" ? esAR : enUS) as Record<string, unknown>;
+  getTranslations: async ({
+    locale,
+    namespace,
+  }: {
+    locale: string;
+    namespace: string;
+  }) => {
+    const messages = (locale === "es-AR" ? esAR : enUS) as Record<
+      string,
+      unknown
+    >;
     const namespaceMessages = namespace
       .split(".")
-      .reduce<Record<string, unknown>>(
-        (acc, key) => acc[key] as Record<string, unknown>,
-        messages,
-      );
+      .reduce<
+        Record<string, unknown>
+      >((acc, key) => acc[key] as Record<string, unknown>, messages);
     return (key: string) => namespaceMessages[key] as string;
   },
 }));

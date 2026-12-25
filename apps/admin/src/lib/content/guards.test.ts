@@ -40,32 +40,56 @@ describe("content guards", () => {
     expect(
       isEntryProtected("topics", { protected: false }, { protected: true }),
     ).toBe(true);
-    expect(
-      isEntryProtected("topics", {}, undefined, { protected: true }),
-    ).toBe(true);
+    expect(isEntryProtected("topics", {}, undefined, { protected: true })).toBe(
+      true,
+    );
 
     expect(
-      isProtectedFlagToggled("topics", { protected: true }, { protected: false }),
+      isProtectedFlagToggled(
+        "topics",
+        { protected: true },
+        { protected: false },
+      ),
     ).toBe(true);
     expect(
-      isProtectedFlagToggled("topics", { protected: true }, { protected: undefined }),
+      isProtectedFlagToggled(
+        "topics",
+        { protected: true },
+        { protected: undefined },
+      ),
     ).toBe(true);
+    expect(isProtectedFlagToggled("topics", {}, { protected: true })).toBe(
+      true,
+    );
     expect(
-      isProtectedFlagToggled("topics", {}, { protected: true }),
-    ).toBe(true);
-    expect(
-      isProtectedFlagToggled("topics", { protected: true }, { protected: true }),
+      isProtectedFlagToggled(
+        "topics",
+        { protected: true },
+        { protected: true },
+      ),
     ).toBe(false);
     expect(
-      isProtectedFlagToggled("topics", { protected: true }, { name: { "es-AR": "X" } }),
+      isProtectedFlagToggled(
+        "topics",
+        { protected: true },
+        { name: { "es-AR": "X" } },
+      ),
     ).toBe(false);
   });
 
   it("enforces fixed-entry visibility and immutability including contactForm.fields structure", () => {
-    expect(isVisibleFixedEntry("sections", { machineName: "our-mission" })).toBe(true);
-    expect(isVisibleFixedEntry("sections", { machineName: "unknown-sec" })).toBe(false);
-    expect(isVisibleFixedEntry("seo_entries", { machineName: "seo-predicas" })).toBe(false);
-    expect(isVisibleFixedEntry("posts", { title: { "es-AR": "A" } })).toBe(true);
+    expect(
+      isVisibleFixedEntry("sections", { machineName: "our-mission" }),
+    ).toBe(true);
+    expect(
+      isVisibleFixedEntry("sections", { machineName: "unknown-sec" }),
+    ).toBe(false);
+    expect(
+      isVisibleFixedEntry("seo_entries", { machineName: "seo-predicas" }),
+    ).toBe(false);
+    expect(isVisibleFixedEntry("posts", { title: { "es-AR": "A" } })).toBe(
+      true,
+    );
 
     expect(
       findImmutableFieldViolation(
@@ -96,8 +120,18 @@ describe("content guards", () => {
       kind: "contactForm",
       machineName: "contact-form",
       fields: [
-        { inputId: "name", type: "text", required: true, name: { "es-AR": "Nombre" } },
-        { inputId: "email", type: "email", required: true, name: { "es-AR": "Email" } },
+        {
+          inputId: "name",
+          type: "text",
+          required: true,
+          name: { "es-AR": "Nombre" },
+        },
+        {
+          inputId: "email",
+          type: "email",
+          required: true,
+          name: { "es-AR": "Email" },
+        },
       ],
     };
 
@@ -198,10 +232,16 @@ describe("content guards", () => {
 
   it("strips undefined deeply and resolves concrete global kinds and natural keys", () => {
     expect(
-      stripUndefinedDeep({ a: 1, b: undefined, nested: { c: "ok", d: undefined } }),
+      stripUndefinedDeep({
+        a: 1,
+        b: undefined,
+        nested: { c: "ok", d: undefined },
+      }),
     ).toEqual({ a: 1, nested: { c: "ok" } });
 
-    expect(resolveConcreteType("globals", { kind: "contactForm" })).toBe("contactForm");
+    expect(resolveConcreteType("globals", { kind: "contactForm" })).toBe(
+      "contactForm",
+    );
     expect(resolveConcreteType("globals", { kind: "bogus" })).toBeNull();
     expect(resolveConcreteType("posts", {})).toBe("post");
 

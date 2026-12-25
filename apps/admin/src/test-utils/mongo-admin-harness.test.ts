@@ -116,14 +116,11 @@ describe("TEST_ADMIN_DB_NAME_PATTERN & assertTestAdminDbName", () => {
     expect(() => assertTestAdminDbName(name)).not.toThrow();
   });
 
-  it.each(REJECTED_DB_NAMES)(
-    "rejects disallowed database name %j",
-    (name) => {
-      expect(() => assertTestAdminDbName(name)).toThrow(
-        /ministry-admin-\(test\|qa\|e2e\)/,
-      );
-    },
-  );
+  it.each(REJECTED_DB_NAMES)("rejects disallowed database name %j", (name) => {
+    expect(() => assertTestAdminDbName(name)).toThrow(
+      /ministry-admin-\(test\|qa\|e2e\)/,
+    );
+  });
 
   it.each(["", "   ", null, undefined])(
     "rejects empty or missing database name %j",
@@ -138,7 +135,9 @@ describe("assertTestAdminUri", () => {
     "accepts mongodb URI with path database %s",
     (name) => {
       expect(() =>
-        assertTestAdminUri(`mongodb://127.0.0.1:27017/${name}?replicaSet=testset`),
+        assertTestAdminUri(
+          `mongodb://127.0.0.1:27017/${name}?replicaSet=testset`,
+        ),
       ).not.toThrow();
       expect(() =>
         assertTestAdminUri(`mongodb://127.0.0.1:27017/${name}`),
@@ -175,9 +174,12 @@ describe("assertTestAdminUri", () => {
     "",
     "   ",
     "not-a-mongodb-uri",
-  ])("rejects URI with missing, empty, or malformed path database: %j", (uri) => {
-    expect(() => assertTestAdminUri(uri)).toThrow();
-  });
+  ])(
+    "rejects URI with missing, empty, or malformed path database: %j",
+    (uri) => {
+      expect(() => assertTestAdminUri(uri)).toThrow();
+    },
+  );
 
   it("never echoes credentials or raw URI in error messages", () => {
     const syntheticUri = [
@@ -203,14 +205,13 @@ describe("assertTestAdminUri", () => {
 });
 
 describe("createAdminMongoHarness fail-closed guards", () => {
-  it.each([
-    ...REJECTED_DB_NAMES,
-    "",
-    "   ",
-  ])(
+  it.each([...REJECTED_DB_NAMES, "", "   "])(
     "refuses disallowed dbName %j before spawning MongoMemoryReplSet",
     async (dbName) => {
-      vi.stubEnv("MONGODB_URI", "mongodb://sentinel-unchanged/ministry-admin-test");
+      vi.stubEnv(
+        "MONGODB_URI",
+        "mongodb://sentinel-unchanged/ministry-admin-test",
+      );
 
       await expect(createAdminMongoHarness({ dbName })).rejects.toThrow();
 
@@ -222,7 +223,10 @@ describe("createAdminMongoHarness fail-closed guards", () => {
   );
 
   it("stops MongoMemoryReplSet and leaves MONGODB_URI unchanged if getUri returns a disallowed URI", async () => {
-    vi.stubEnv("MONGODB_URI", "mongodb://sentinel-unchanged/ministry-admin-test");
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://sentinel-unchanged/ministry-admin-test",
+    );
     getUriMock.mockReturnValue("mongodb://127.0.0.1:27017/?replicaSet=testset");
 
     await expect(
@@ -237,7 +241,10 @@ describe("createAdminMongoHarness fail-closed guards", () => {
   });
 
   it("throws loudly if reset() or ensureIndexes() is called after stop(), while stop() stays idempotent", async () => {
-    vi.stubEnv("MONGODB_URI", "mongodb://sentinel-unchanged/ministry-admin-test");
+    vi.stubEnv(
+      "MONGODB_URI",
+      "mongodb://sentinel-unchanged/ministry-admin-test",
+    );
     getUriMock.mockReturnValue(
       "mongodb://127.0.0.1:27017/ministry-admin-test?replicaSet=testset",
     );

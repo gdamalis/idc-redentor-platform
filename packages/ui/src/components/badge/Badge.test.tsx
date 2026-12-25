@@ -76,20 +76,23 @@ describe("Badge", () => {
     ["review", "bg-review-fg"],
     ["destructive", "bg-destructive-foreground"],
     ["neutral", "bg-status-inactive-fg"],
-  ])("renders decorative status dot for variant %s when dot is true", (variant, dotClass) => {
-    render(
-      <Badge variant={variant} dot>
-        <span>Estado</span>
-      </Badge>,
-    );
-    const pill = screen.getByText("Estado").parentElement!;
-    const dot = pill.querySelector("[aria-hidden='true']");
+  ])(
+    "renders decorative status dot for variant %s when dot is true",
+    (variant, dotClass) => {
+      render(
+        <Badge variant={variant} dot>
+          <span>Estado</span>
+        </Badge>,
+      );
+      const pill = screen.getByText("Estado").parentElement!;
+      const dot = pill.querySelector("[aria-hidden='true']");
 
-    expect(dot).not.toBeNull();
-    expect(dot!.className).toContain("size-2");
-    expect(dot!.className).toContain("rounded-full");
-    expect(dot!.className).toContain(dotClass);
-  });
+      expect(dot).not.toBeNull();
+      expect(dot!.className).toContain("size-2");
+      expect(dot!.className).toContain("rounded-full");
+      expect(dot!.className).toContain(dotClass);
+    },
+  );
 
   it("forwards ref to the underlying span and merges className", () => {
     const ref = createRef<HTMLSpanElement>();

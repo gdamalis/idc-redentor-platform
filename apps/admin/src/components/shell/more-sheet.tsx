@@ -71,7 +71,9 @@ export function MoreSheet({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [priorPathname, setPriorPathname] = useState(pathname);
-  const isActive = overflowHrefs.some((href) => isNavItemActive(pathname, href));
+  const isActive = overflowHrefs.some((href) =>
+    isNavItemActive(pathname, href),
+  );
 
   if (pathname !== priorPathname) {
     setPriorPathname(pathname);
@@ -82,7 +84,10 @@ export function MoreSheet({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         aria-current={isActive ? "page" : undefined}
-        className={cn(className, isActive ? activeClassName : inactiveClassName)}
+        className={cn(
+          className,
+          isActive ? activeClassName : inactiveClassName,
+        )}
       >
         <MoreHorizontal className="h-5 w-5 shrink-0" />
         {triggerLabel}

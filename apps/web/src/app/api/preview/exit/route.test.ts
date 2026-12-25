@@ -96,7 +96,9 @@ describe("POST /api/preview/exit", () => {
     expect(blogRes.headers.get("Location")).toBe("/en-US");
 
     getSermon.mockResolvedValueOnce(undefined);
-    const sermonRes = await POST(makeFormPost("/es-AR/predicas/borrador-nuevo"));
+    const sermonRes = await POST(
+      makeFormPost("/es-AR/predicas/borrador-nuevo"),
+    );
     expect(sermonRes.status).toBe(303);
     expect(sermonRes.headers.get("Location")).toBe("/es-AR");
 

@@ -175,7 +175,9 @@ export async function createRole(
           // `roleSchema`'s `description: z.string().optional()` rejects on
           // every later `roleSchema.parse()` read. Omit the key entirely
           // instead of writing a null placeholder.
-          ...(input.description !== undefined && { description: input.description }),
+          ...(input.description !== undefined && {
+            description: input.description,
+          }),
           permissions: [...input.permissions],
           isSystem: false,
           createdAt: now,

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { HandleUploadBody } from "@vercel/blob/client";
-import { callerFromAuthorized, type ContentCaller } from "@src/lib/content/caller";
+import {
+  callerFromAuthorized,
+  type ContentCaller,
+} from "@src/lib/content/caller";
 import { requirePermission } from "@src/lib/rbac/require-permission";
 import {
   CANONICAL_MEDIA_ID_RE,
@@ -154,7 +157,9 @@ export function createMediaUploadPostHandler(
             throw new Error("File exceeds maximum allowed size");
           }
 
-          if (!isValidMediaPathname(pathname, parsed.data.mediaId, normalizedType)) {
+          if (
+            !isValidMediaPathname(pathname, parsed.data.mediaId, normalizedType)
+          ) {
             throw new Error("Invalid upload pathname");
           }
 

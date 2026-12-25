@@ -24,12 +24,7 @@ export const articlePreset: RichTextPreset = {
         {children}
       </Typography>
     ) : (
-      <Typography
-        key={key}
-        component="h3"
-        variant="h3"
-        className="mt-6 mb-3"
-      >
+      <Typography key={key} component="h3" variant="h3" className="mt-6 mb-3">
         {children}
       </Typography>
     ),
@@ -52,7 +47,11 @@ export const articlePreset: RichTextPreset = {
     <ol
       key={key}
       className="list-decimal pl-5 space-y-2 mb-4"
-      start={attrs?.start !== undefined && attrs.start !== 1 ? attrs.start : undefined}
+      start={
+        attrs?.start !== undefined && attrs.start !== 1
+          ? attrs.start
+          : undefined
+      }
     >
       {children}
     </ol>
@@ -109,12 +108,7 @@ export function createInlineParagraphPreset(className: string): RichTextPreset {
   return {
     profile: "inline",
     renderParagraph: (children, key) => (
-      <Typography
-        key={key}
-        component="p"
-        variant="body1"
-        className={className}
-      >
+      <Typography key={key} component="p" variant="body1" className={className}>
         {children}
       </Typography>
     ),

@@ -28,7 +28,11 @@ const narrate = (line: string): void => {
 const emit = (
   result:
     | GrantContentPermissionsResult
-    | { readonly ok: false; readonly reason: "usage"; readonly message: string },
+    | {
+        readonly ok: false;
+        readonly reason: "usage";
+        readonly message: string;
+      },
 ): never => {
   writeSync(1, `${JSON.stringify(result)}\n`);
   process.exit(exitCodeForGrant(result));
@@ -70,9 +74,7 @@ async function main(): Promise<never> {
   narrate(`  database : ${databaseName}`);
   narrate(`  cluster  : ${clusterHost}`);
   narrate(`  keys     : ${CONTENT_PERMISSION_KEYS.join(", ")}`);
-  narrate(
-    `  mode     : ${args.dryRun ? "DRY RUN (writes nothing)" : "WRITE"}`,
-  );
+  narrate(`  mode     : ${args.dryRun ? "DRY RUN (writes nothing)" : "WRITE"}`);
   narrate("");
 
   if (!args.yes && !args.dryRun) {

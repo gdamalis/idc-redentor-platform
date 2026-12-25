@@ -14,6 +14,8 @@ export async function clearAdminRuntimeCaches(): Promise<number> {
   const runtimeKeys = keys.filter((key) =>
     key.startsWith(ADMIN_RUNTIME_CACHE_PREFIX),
   );
-  const results = await Promise.all(runtimeKeys.map((key) => caches.delete(key)));
+  const results = await Promise.all(
+    runtimeKeys.map((key) => caches.delete(key)),
+  );
   return results.filter(Boolean).length;
 }

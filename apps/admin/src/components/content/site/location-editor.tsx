@@ -85,7 +85,12 @@ function CoordinateInputs({
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Field label={latLabel} htmlFor="location-lat" fieldPath="lat" error={latError}>
+      <Field
+        label={latLabel}
+        htmlFor="location-lat"
+        fieldPath="lat"
+        error={latError}
+      >
         <Input
           id="location-lat"
           type="text"
@@ -102,7 +107,12 @@ function CoordinateInputs({
         />
       </Field>
 
-      <Field label={lonLabel} htmlFor="location-lon" fieldPath="lon" error={lonError}>
+      <Field
+        label={lonLabel}
+        htmlFor="location-lon"
+        fieldPath="lon"
+        error={lonError}
+      >
         <Input
           id="location-lon"
           type="text"
@@ -340,7 +350,10 @@ export function LocationEditor({
           </div>
 
           <div className="space-y-4">
-            <FixedIdentityMeta machineName={machineName} appearsOn={appearsOn} />
+            <FixedIdentityMeta
+              machineName={machineName}
+              appearsOn={appearsOn}
+            />
           </div>
         </div>
       )}

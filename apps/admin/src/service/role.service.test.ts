@@ -100,10 +100,16 @@ describe("seedSystemRoles", () => {
 describe("createRole", () => {
   it("inserts a non-system role joined to the caller's session", async () => {
     const { createRole } = await loadService();
-    insertOne.mockResolvedValueOnce({ insertedId: { toHexString: () => "r-new" } });
+    insertOne.mockResolvedValueOnce({
+      insertedId: { toHexString: () => "r-new" },
+    });
 
     const result = await createRole(
-      { name: "Custom", description: "A custom role", permissions: ["people:read"] },
+      {
+        name: "Custom",
+        description: "A custom role",
+        permissions: ["people:read"],
+      },
       session,
     );
 
@@ -121,7 +127,9 @@ describe("createRole", () => {
 
   it("maps a duplicate-name error to reason: conflict, without throwing", async () => {
     const { createRole } = await loadService();
-    insertOne.mockRejectedValueOnce(Object.assign(new Error("dup"), { code: 11000 }));
+    insertOne.mockRejectedValueOnce(
+      Object.assign(new Error("dup"), { code: 11000 }),
+    );
 
     const result = await createRole(
       { name: "Leader", permissions: [] },
@@ -147,7 +155,9 @@ describe("createRole", () => {
   // every later `roleSchema.parse()` read of the new role.
   it("never inserts an undefined or null description — omits the field entirely when absent", async () => {
     const { createRole } = await loadService();
-    insertOne.mockResolvedValueOnce({ insertedId: { toHexString: () => "r-new" } });
+    insertOne.mockResolvedValueOnce({
+      insertedId: { toHexString: () => "r-new" },
+    });
 
     await createRole({ name: "No description", permissions: [] }, session);
 
@@ -235,7 +245,9 @@ describe("updateRole", () => {
   // `ActionResult`-never-throws contract every other mutation path keeps.
   it("maps a duplicate-name error to reason: conflict, without throwing", async () => {
     const { updateRole } = await loadService();
-    updateOne.mockRejectedValueOnce(Object.assign(new Error("dup"), { code: 11000 }));
+    updateOne.mockRejectedValueOnce(
+      Object.assign(new Error("dup"), { code: 11000 }),
+    );
 
     const result = await updateRole(
       {

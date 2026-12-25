@@ -26,7 +26,14 @@ vi.mock("@src/app/[locale]/(app)/content/media/actions", () => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -47,11 +54,15 @@ const baseBelief: BeliefCollectionFields = {
       description: {
         "es-AR": {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Desc ES" }] }],
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Desc ES" }] },
+          ],
         },
         "en-US": {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Desc EN" }] }],
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Desc EN" }] },
+          ],
         },
       },
       kind: "Creed",
@@ -131,10 +142,14 @@ describe("BeliefCollectionEditor", () => {
       ).toBeGreaterThan(0),
     );
     expect(screen.queryByRole("button", { name: "Enlace" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Lista con viñetas" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Lista con viñetas" }),
+    ).toBeNull();
     expect(screen.queryByLabelText("Estilo de párrafo")).toBeNull();
     // Publish is disabled with reason when lacking content:publish-protected
-    const publishBtn = screen.getByRole("button", { name: /Publicar cambios/i });
+    const publishBtn = screen.getByRole("button", {
+      name: /Publicar cambios/i,
+    });
     expect(publishBtn).toBeDisabled();
     expect(
       screen.getByText(/Necesitás el permiso «Publicar contenido protegido»/i),
@@ -147,7 +162,9 @@ describe("BeliefCollectionEditor", () => {
     const user = userEvent.setup();
     renderBeliefEditor(true);
 
-    const publishBtn = screen.getByRole("button", { name: /Publicar cambios/i });
+    const publishBtn = screen.getByRole("button", {
+      name: /Publicar cambios/i,
+    });
     expect(publishBtn).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: /Agregar elemento/i }));

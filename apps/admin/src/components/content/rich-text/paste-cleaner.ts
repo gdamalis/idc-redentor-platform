@@ -43,7 +43,9 @@ function normalizeInlineText(text: string): string {
   return text.replaceAll("\u00a0", " ");
 }
 
-function parseFontWeight(style: string | null): number | "normal" | "bold" | null {
+function parseFontWeight(
+  style: string | null,
+): number | "normal" | "bold" | null {
   if (!style) return null;
   const lower = style.toLowerCase();
   const idx = lower.indexOf("font-weight");
@@ -51,7 +53,9 @@ function parseFontWeight(style: string | null): number | "normal" | "bold" | nul
   const colon = lower.indexOf(":", idx);
   if (colon === -1) return null;
   const semi = lower.indexOf(";", colon);
-  const raw = (semi === -1 ? lower.slice(colon + 1) : lower.slice(colon + 1, semi))
+  const raw = (
+    semi === -1 ? lower.slice(colon + 1) : lower.slice(colon + 1, semi)
+  )
     .trim()
     .replace("!important", "")
     .trim();
@@ -69,7 +73,9 @@ function hasItalicStyle(style: string | null): boolean {
   const colon = lower.indexOf(":", idx);
   if (colon === -1) return false;
   const semi = lower.indexOf(";", colon);
-  const raw = (semi === -1 ? lower.slice(colon + 1) : lower.slice(colon + 1, semi)).trim();
+  const raw = (
+    semi === -1 ? lower.slice(colon + 1) : lower.slice(colon + 1, semi)
+  ).trim();
   return raw.startsWith("italic") || raw.startsWith("oblique");
 }
 
@@ -180,9 +186,15 @@ export function sanitizePastedHtml(
       } else {
         nextBold = true;
       }
-    } else if (weight === "bold" || (typeof weight === "number" && weight >= 600)) {
+    } else if (
+      weight === "bold" ||
+      (typeof weight === "number" && weight >= 600)
+    ) {
       nextBold = true;
-    } else if (weight === "normal" || (typeof weight === "number" && weight < 600)) {
+    } else if (
+      weight === "normal" ||
+      (typeof weight === "number" && weight < 600)
+    ) {
       nextBold = false;
     }
 
@@ -343,7 +355,12 @@ export function sanitizePastedHtml(
             listItems.push(...nested);
             continue;
           }
-          const liBlocks = walkBlockChildren(itemEl, ctx, depth + 1, "listItem");
+          const liBlocks = walkBlockChildren(
+            itemEl,
+            ctx,
+            depth + 1,
+            "listItem",
+          );
           if (liBlocks.length === 0) continue;
           if (allowedThisList && insideContainer !== "blockquote") {
             // ConstrainedListItem requires leading paragraph
@@ -368,7 +385,13 @@ export function sanitizePastedHtml(
         continue;
       }
 
-      if (tag === "TABLE" || tag === "THEAD" || tag === "TBODY" || tag === "TFOOT" || tag === "TR") {
+      if (
+        tag === "TABLE" ||
+        tag === "THEAD" ||
+        tag === "TBODY" ||
+        tag === "TFOOT" ||
+        tag === "TR"
+      ) {
         flushInline();
         blocks.push(...walkBlockChildren(el, ctx, depth + 1, insideContainer));
         continue;
@@ -380,14 +403,25 @@ export function sanitizePastedHtml(
           /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|TABLE)$/i.test(c.tagName),
         );
         if (hasNestedBlocks) {
-          blocks.push(...walkBlockChildren(el, ctx, depth + 1, insideContainer));
+          blocks.push(
+            ...walkBlockChildren(el, ctx, depth + 1, insideContainer),
+          );
         } else {
           blocks.push(...renderInlineAsParagraphs(el, ctx, depth + 1));
         }
         continue;
       }
 
-      if (tag === "DIV" || tag === "SECTION" || tag === "ARTICLE" || tag === "HEADER" || tag === "FOOTER" || tag === "MAIN" || tag === "FIGURE" || tag === "FIGCAPTION") {
+      if (
+        tag === "DIV" ||
+        tag === "SECTION" ||
+        tag === "ARTICLE" ||
+        tag === "HEADER" ||
+        tag === "FOOTER" ||
+        tag === "MAIN" ||
+        tag === "FIGURE" ||
+        tag === "FIGCAPTION"
+      ) {
         flushInline();
         blocks.push(...walkBlockChildren(el, ctx, depth + 1, insideContainer));
         continue;

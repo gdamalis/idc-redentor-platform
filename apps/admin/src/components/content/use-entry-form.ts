@@ -32,7 +32,10 @@ export interface UseEntryFormReturn<TFields> {
   readonly pendingRecovery: LocalRecoveryRecord<TFields> | null;
   readonly lossyFields: ReadonlySet<string>;
   readonly hasDirtyLossyFields: boolean;
-  readonly setField: <K extends keyof TFields>(key: K, next: TFields[K]) => void;
+  readonly setField: <K extends keyof TFields>(
+    key: K,
+    next: TFields[K],
+  ) => void;
   readonly setValues: React.Dispatch<React.SetStateAction<TFields>>;
   readonly setFieldErrors: React.Dispatch<
     React.SetStateAction<Record<string, string[]>>
@@ -140,9 +143,12 @@ export function useEntryForm<TFields extends object>({
   recoveryIntervalMs = 2_000,
 }: UseEntryFormOptions<TFields>): UseEntryFormReturn<TFields> {
   const [values, setValues] = React.useState<TFields>(initialValues);
-  const [savedBaseline, setSavedBaseline] = React.useState<TFields>(initialValues);
+  const [savedBaseline, setSavedBaseline] =
+    React.useState<TFields>(initialValues);
   const [revision, setRevision] = React.useState<number>(loadedRevision);
-  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
+  const [fieldErrors, setFieldErrors] = React.useState<
+    Record<string, string[]>
+  >({});
   const [pendingRecovery, setPendingRecovery] =
     React.useState<LocalRecoveryRecord<TFields> | null>(null);
   const [lossyFields, setLossyFields] = React.useState<ReadonlySet<string>>(

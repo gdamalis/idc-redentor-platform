@@ -37,7 +37,9 @@ describe("JsonLd", () => {
     };
 
     const { container } = render(<JsonLd data={payload} />);
-    const script = container.querySelector('script[type="application/ld+json"]');
+    const script = container.querySelector(
+      'script[type="application/ld+json"]',
+    );
     expect(script).not.toBeNull();
 
     const rawHtml = script?.innerHTML ?? "";

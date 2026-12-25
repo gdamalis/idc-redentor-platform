@@ -19,7 +19,8 @@ export function createNextCacheHarness() {
   }
 
   const store = new Map<string, CacheEntry>();
-  const unstableCacheCalls: Array<{ keyParts?: string[]; tags?: string[] }> = [];
+  const unstableCacheCalls: Array<{ keyParts?: string[]; tags?: string[] }> =
+    [];
   const revalidateTagCalls: Array<{
     tag: string;
     profile: string | { expire?: number };
@@ -31,7 +32,10 @@ export function createNextCacheHarness() {
     cb: T,
     args: Parameters<T>,
   ): Promise<Awaited<ReturnType<T>>> {
-    unstableCacheCalls.push({ keyParts: fixedKey ? fixedKey.split(",") : [], tags });
+    unstableCacheCalls.push({
+      keyParts: fixedKey ? fixedKey.split(",") : [],
+      tags,
+    });
     const key = `${fixedKey}:${JSON.stringify(args)}`;
     const existing = store.get(key);
     if (existing && !existing.stale) {
@@ -110,7 +114,11 @@ function getNestedValue(obj: unknown, dottedPath: string): unknown {
   const parts = dottedPath.split(".");
   let current: unknown = obj;
   for (const part of parts) {
-    if (current === null || current === undefined || typeof current !== "object") {
+    if (
+      current === null ||
+      current === undefined ||
+      typeof current !== "object"
+    ) {
       return undefined;
     }
     current = (current as DocRecord)[part];

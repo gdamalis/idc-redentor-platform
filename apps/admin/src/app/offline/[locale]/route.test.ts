@@ -15,9 +15,12 @@ describe("GET /offline/[locale]", () => {
   });
 
   it("serves localized es-AR offline HTML with text/html content type", async () => {
-    const response = await GET(new NextRequest("http://localhost:3000/offline/es-AR"), {
-      params: Promise.resolve({ locale: "es-AR" }),
-    });
+    const response = await GET(
+      new NextRequest("http://localhost:3000/offline/es-AR"),
+      {
+        params: Promise.resolve({ locale: "es-AR" }),
+      },
+    );
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe(
@@ -30,9 +33,12 @@ describe("GET /offline/[locale]", () => {
   });
 
   it("serves localized en-US offline HTML with text/html content type", async () => {
-    const response = await GET(new NextRequest("http://localhost:3000/offline/en-US"), {
-      params: Promise.resolve({ locale: "en-US" }),
-    });
+    const response = await GET(
+      new NextRequest("http://localhost:3000/offline/en-US"),
+      {
+        params: Promise.resolve({ locale: "en-US" }),
+      },
+    );
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe(
@@ -45,9 +51,12 @@ describe("GET /offline/[locale]", () => {
   });
 
   it("returns 404 for an unknown locale", async () => {
-    const response = await GET(new NextRequest("http://localhost:3000/offline/fr-FR"), {
-      params: Promise.resolve({ locale: "fr-FR" }),
-    });
+    const response = await GET(
+      new NextRequest("http://localhost:3000/offline/fr-FR"),
+      {
+        params: Promise.resolve({ locale: "fr-FR" }),
+      },
+    );
 
     expect(response.status).toBe(404);
   });

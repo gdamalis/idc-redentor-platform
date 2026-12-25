@@ -32,7 +32,10 @@ function installImageStub() {
 
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => {
-    const root = (esMessages as Record<string, unknown>)[ns] as Record<string, unknown>;
+    const root = (esMessages as Record<string, unknown>)[ns] as Record<
+      string,
+      unknown
+    >;
     return (key: string, params?: Record<string, unknown>) => {
       const val = key.split(".").reduce<unknown>((acc, part) => {
         if (acc && typeof acc === "object") {
@@ -51,7 +54,14 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@src/i18n/routing", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
@@ -97,10 +107,9 @@ describe("AuthorsListView (C3)", () => {
     });
     render(ui);
 
-    expect(screen.getByRole("link", { name: /Nueva persona/i })).toHaveAttribute(
-      "href",
-      "/content/authors/new",
-    );
+    expect(
+      screen.getByRole("link", { name: /Nueva persona/i }),
+    ).toHaveAttribute("href", "/content/authors/new");
     expect(screen.getAllByAltText("Foto de Ana").length).toBeGreaterThan(0);
     const fallbacks = screen.getAllByText("JP");
     expect(fallbacks.length).toBeGreaterThan(0);
@@ -121,12 +130,18 @@ describe("AuthorsListView (C3)", () => {
     });
     render(ui);
 
-    expect(screen.getByRole("navigation", { name: "Paginación" })).toBeDefined();
+    expect(
+      screen.getByRole("navigation", { name: "Paginación" }),
+    ).toBeDefined();
     const current = screen.getByRole("link", { name: "Página 2" });
     expect(current).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Página 3" }).getAttribute("href")).toContain("page=3");
+    expect(
+      screen.getByRole("link", { name: "Página 3" }).getAttribute("href"),
+    ).toContain("page=3");
     expect(screen.getByRole("link", { name: "Página anterior" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Página siguiente" })).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Página siguiente" }),
+    ).toBeDefined();
   });
 
   it("renders empty filtered state with Limpiar filtros and hides Nueva persona when read-only", async () => {
@@ -141,8 +156,14 @@ describe("AuthorsListView (C3)", () => {
     const { container } = render(ui);
 
     expect(container.querySelector('[data-slot="empty-state"]')).not.toBeNull();
-    expect(screen.queryByRole("link", { name: /Nueva persona/i })).not.toBeInTheDocument();
-    expect(screen.getByText("No encontramos nada con esos filtros.")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Limpiar filtros" }).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("link", { name: /Nueva persona/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("No encontramos nada con esos filtros."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: "Limpiar filtros" }).length,
+    ).toBeGreaterThan(0);
   });
 });

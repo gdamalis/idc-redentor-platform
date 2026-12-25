@@ -19,106 +19,109 @@ Binding inputs: issue description (Agent notes = field list), `content-platform-
 ## 2. Requirements
 
 R1. New workspace package `packages/content` (`@idcr/content`, private, `type: module`, raw TS,
-    scripts `type-check`, `lint`, `test` (`vitest run`); no build script) mirroring `packages/ui`.
-R2. Exports (package.json `exports`):
-    - `"."` → `src/index.ts`: model types, Zod schemas, constants, helpers, registries. Imports
-      only `zod` (peer). Safe for any bundle.
-    - `"./tiptap"` → `src/tiptap/index.ts`: the shared TipTap extension list (`@tiptap/core`,
-      `@tiptap/starter-kit`, `@tiptap/extension-link`). Kept off the main entry so the public site
-      never pulls ProseMirror just for a schema.
+scripts `type-check`, `lint`, `test` (`vitest run`); no build script) mirroring `packages/ui`.
+R2. Exports (package.json `exports`): - `"."` → `src/index.ts`: model types, Zod schemas, constants, helpers, registries. Imports
+only `zod` (peer). Safe for any bundle. - `"./tiptap"` → `src/tiptap/index.ts`: the shared TipTap extension list (`@tiptap/core`,
+`@tiptap/starter-kit`, `@tiptap/extension-link`). Kept off the main entry so the public site
+never pulls ProseMirror just for a schema.
 R3. `zod` is a `peerDependency` (`^4.6.0`) + devDependency of the package. Both apps move from
-    `zod ^3.25.76` to `zod ^4.6.7` (one Zod instance in the workspace; see §4.1).
+`zod ^3.25.76` to `zod ^4.6.7` (one Zod instance in the workspace; see §4.1).
 R4. Envelope `ContentDoc<TFields>` and `Localized<T>` exactly as Agent notes (ids are `string`).
 R5. Collection-name const map `COLLECTIONS` (`sections`, `belief_collections`, `event_banners`,
-    `posts`, `sermons`, `bible_verses`, `authors`, `topics`, `seo_entries`, `globals`, `media`),
-    plus `CONTENT_TYPES` const map and `ContentType` union.
+`posts`, `sermons`, `bible_verses`, `authors`, `topics`, `seo_entries`, `globals`, `media`),
+plus `CONTENT_TYPES` const map and `ContentType` union.
 R6. Per type: field interface + three Zod schemas `draft` (lenient), `publishable` (strict),
-    `update` (= `draft.partial()`), exported via a `CONTENT_SCHEMAS` registry
-    `Record<ContentType, { draft; publishable; update }>` (`satisfies`). **Zero `.default()`** in any
-    create (draft/publishable) schema; enforced by the `{}`→`{}` test per type AND a structural
-    test that walks every schema and fails on any `ZodDefault`/`ZodPrefault`.
+`update` (= `draft.partial()`), exported via a `CONTENT_SCHEMAS` registry
+`Record<ContentType, { draft; publishable; update }>` (`satisfies`). **Zero `.default()`** in any
+create (draft/publishable) schema; enforced by the `{}`→`{}` test per type AND a structural
+test that walks every schema and fails on any `ZodDefault`/`ZodPrefault`.
 R7. Localization: `es-AR` required at publish, `en-US` optional (draft + published). Protected
-    content (all `belief_collections`; `topics` with `protected: true`) requires both at publish.
-    Empty-string / whitespace-only / empty-doc `en-US` is normalised to absent (schema transform +
-    exported `normalizeLocalized`).
+content (all `belief_collections`; `topics` with `protected: true`) requires both at publish.
+Empty-string / whitespace-only / empty-doc `en-US` is normalised to absent (schema transform +
+exported `normalizeLocalized`).
 R8. Rich text: one declarative spec (`RICH_TEXT_NODES`, `RICH_TEXT_MARKS`, `RICH_TEXT_PROFILES`)
-    from which (a) the Zod document schema per profile and (b) the TipTap extension list are built.
-    A test asserts the TipTap schema's node/mark names equal the spec (both directions) and that
-    valid fixtures pass `Node.fromJSON(schema, doc).check()`.
+from which (a) the Zod document schema per profile and (b) the TipTap extension list are built.
+A test asserts the TipTap schema's node/mark names equal the spec (both directions) and that
+valid fixtures pass `Node.fromJSON(schema, doc).check()`.
 R9. Profiles: `inline` (doc, paragraph, text; bold, italic), `inlineLink` (+ link), `article`
-    (+ heading 2–3, blockquote of paragraphs, bulletList, orderedList, listItem, link), `sermon`
-    (article + `embeddedMedia {mediaId}`). Everything else rejected (`hardBreak`, `horizontalRule`,
-    `underline`, `strike`, `code`, `codeBlock`, heading 1/4–6, `image`, tables, `postLink`, unknown).
+(+ heading 2–3, blockquote of paragraphs, bulletList, orderedList, listItem, link), `sermon`
+(article + `embeddedMedia {mediaId}`). Everything else rejected (`hardBreak`, `horizontalRule`,
+`underline`, `strike`, `code`, `codeBlock`, heading 1/4–6, `image`, tables, `postLink`, unknown).
 R10. Link mark: attrs `{ href }` only (no `target`, `rel`, `class`). `isAllowedHref(href)`:
-     trimmed, ≤ 2048 chars, no ASCII control chars/whitespace, and one of `https://`, `http://`,
-     `mailto:`, or a site path starting with a single `/` (not `//`). Case-insensitive scheme
-     check after stripping nothing else (so `JaVaScRiPt:` / `data:` / `vbscript:` / `//evil` /
-     `tel:` / relative `foo` are refused). The same function backs Zod and TipTap `isAllowedUri`.
+trimmed, ≤ 2048 chars, no ASCII control chars/whitespace, and one of `https://`, `http://`,
+`mailto:`, or a site path starting with a single `/` (not `//`). Case-insensitive scheme
+check after stripping nothing else (so `JaVaScRiPt:` / `data:` / `vbscript:` / `//evil` /
+`tel:` / relative `foo` are refused). The same function backs Zod and TipTap `isAllowedUri`.
 R11. Limits: `MAX_NODE_DEPTH = 10` (doc = 1; a two-deep nested list paragraph's text is depth 7,
-     three-deep is 9). BSON budget: 4 envelope levels (`root.draft.content["es-AR"]`) + ~2 per node
-     + 3 for `marks[].attrs` ⇒ ≤ 27 < 50. Also `MAX_NODES = 20_000` per doc, `MAX_TEXT = 50_000`
-     chars per text node (= Contentful's Text-field maximum), plain string caps derived from
-     Contentful's own field limits so no stored value can exceed them: slug/machineName 256
-     (Contentful Symbol max), short text (titles, names, labels, CTA, version, book) 500 (> Symbol
-     max 256), long text (descriptions, thesis, excerpt, SEO, verse text) 50_000 (Contentful Text
-     max). Caps are raised, never used to truncate. Measured fixture maxima recorded in the plan. Depth/size checks are iterative (no recursion
-     blow-up, no regex on unbounded input).
+three-deep is 9). BSON budget: 4 envelope levels (`root.draft.content["es-AR"]`) + ~2 per node + 3 for `marks[].attrs` ⇒ ≤ 27 < 50. Also `MAX_NODES = 20_000` per doc, `MAX_TEXT = 50_000`
+chars per text node (= Contentful's Text-field maximum), plain string caps derived from
+Contentful's own field limits so no stored value can exceed them: slug/machineName 256
+(Contentful Symbol max), short text (titles, names, labels, CTA, version, book) 500 (> Symbol
+max 256), long text (descriptions, thesis, excerpt, SEO, verse text) 50_000 (Contentful Text
+max). Caps are raised, never used to truncate. Measured fixture maxima recorded in the plan. Depth/size checks are iterative (no recursion
+blow-up, no regex on unbounded input).
 R12. Status: `deriveStatus(doc): "draft" | "changed" | "published"` and `canonicalEqual(a, b)`:
-     key order ignored; `Date` compared by `getTime()`; a key whose value is `undefined` equals an
-     absent key; array order significant; `NaN` equals `NaN`; no other coercion (`Date` ≠ ISO string).
+key order ignored; `Date` compared by `getTime()`; a key whose value is `undefined` equals an
+absent key; array order significant; `NaN` equals `NaN`; no other coercion (`Date` ≠ ISO string).
 R13. Natural keys: `slugify(text)` (NFD → strip diacritics → lowercase → non-`[a-z0-9]` runs → `-`
-     → trim dashes, capped at 200; same rule as `slugifyPersonName`), `isValidSlug`
-     (`^[a-z0-9]+(-[a-z0-9]+)*$`, length-capped before testing), and
-     `bibleVerseKey({ book, chapter, fromVerse, toVerse, version })` from the Spanish book and Spanish
-     version: NFC, trim, collapse internal whitespace, lowercase; `toVerse` absent/null/"" ⇒
-     `fromVerse`. `chapter`/`fromVerse`/`toVerse` accept `number | string` (Contentful stores
-     Symbol strings, `Sermon.ts` uses numbers): strings are trimmed and must be a positive integer
-     (`"3"` ≡ `3`; `"03"` ≡ `3`); anything else throws. Stored verse fields are integers.
-     `"NVI"` vs `"RVR1960"` ⇒ different keys; `"RVR1960 "` ⇒ same as `"RVR1960"`; `"RVR"` stays
-     `"rvr"` (no renaming; ICR-203 decides tidying).
-R14. Registries:
-     - `SITE_PAGES`: `home`(""), `who-is-jesus`, `community`, `come-meet-us`, `blog`, `predicas`,
-       each with es/en label + path; `targetPage` and menu `groupLink` validate against it (Zod
-       enum from the registry; published info-page slugs are validated by ICR-195, not here).
-     - `FIXED_ENTRIES`: every fixed entry the site reads today (sections, belief collections,
-       event banner, SEO entries, the four globals + `location`), each with
-       `{ type, machineName, name: { es-AR, en-US }, appearsOn: SitePage[], previewPage: SitePage }`.
-       The list is enumerated from the real getter call sites in `apps/web/src/app/[locale]/**`
-       (never from test mocks): sections `our-mission` (hero, home), `connect-with-us` (cta: home,
-       blog, blog post, predica, community), `info-community` (textBlock, community),
-       `info-connect` (textBlock, come-meet-us); belief collections `collection-our-mission`
-       (home, community), `our-creed` (community); event banner `event-sunday-meetings`
-       (come-meet-us); SEO `seo-home`, `seo-blog`, `seo-community`, `seo-connect`,
-       `seo-who-is-jesus`; globals `main-menu` (navigationMenu), `single-email-subscribe`
-       (singleEmailForm), and the machineName-less singletons `footer`, `contact-form`
-       (come-meet-us), `location` (footer + event banner) given registry identifiers.
-       `isRegisteredFixedEntry(type, machineName)` backs "not in registry ⇒ not shown".
-     - `REFERENCE_PATHS`: per type, which plain fields hold media ids vs content ids (with target
-       collection), including embedded-array item fields (belief items `imageId`/`bibleVerseId`,
-       footer `logo`, contact form `image`/`bibleVerseId`, section `image`/`images[]`), and which
-       fields are rich text (walked for `embeddedMedia.attrs.mediaId`).
-     - `extractReferences(type, doc)` → `{ mediaIds: string[]; contentRefs: { collection, id }[] }`,
-       deduplicated, sorted, across `draft` + `published` and both locales.
-     - Block registry types: `BlockType`, `MarkType`, `BlockRegistry<C> = Record<BlockType, C>`,
-       `MarkRegistry<C> = Record<MarkType, C>` (no React import; ICR-202 binds `C`).
+→ trim dashes, capped at 200; same rule as `slugifyPersonName`), `isValidSlug`
+(`^[a-z0-9]+(-[a-z0-9]+)*$`, length-capped before testing), and
+`bibleVerseKey({ book, chapter, fromVerse, toVerse, version })` from the Spanish book and Spanish
+version: NFC, trim, collapse internal whitespace, lowercase; `toVerse` absent/null/"" ⇒
+`fromVerse`. `chapter`/`fromVerse`/`toVerse` accept `number | string` (Contentful stores
+Symbol strings, `Sermon.ts` uses numbers): strings are trimmed and must be a positive integer
+(`"3"` ≡ `3`; `"03"` ≡ `3`); anything else throws. Stored verse fields are integers.
+`"NVI"` vs `"RVR1960"` ⇒ different keys; `"RVR1960 "` ⇒ same as `"RVR1960"`; `"RVR"` stays
+`"rvr"` (no renaming; ICR-203 decides tidying).
+R14. Registries: - `SITE_PAGES`: `home`(""), `who-is-jesus`, `community`, `come-meet-us`, `blog`, `predicas`,
+each with es/en label + path; `targetPage` and menu `groupLink` validate against it (Zod
+enum from the registry; published info-page slugs are validated by ICR-195, not here). - `FIXED_ENTRIES`: every fixed entry the site reads today (sections, belief collections,
+event banner, SEO entries, the four globals + `location`), each with
+`{ type, machineName, name: { es-AR, en-US }, appearsOn: SitePage[], previewPage: SitePage }`.
+The list is enumerated from the real getter call sites in `apps/web/src/app/[locale]/**`
+(never from test mocks): sections `our-mission` (hero, home), `connect-with-us` (cta: home,
+blog, blog post, predica, community), `info-community` (textBlock, community),
+`info-connect` (textBlock, come-meet-us); belief collections `collection-our-mission`
+(home, community), `our-creed` (community); event banner `event-sunday-meetings`
+(come-meet-us); SEO `seo-home`, `seo-blog`, `seo-community`, `seo-connect`,
+`seo-who-is-jesus`; globals `main-menu` (navigationMenu), `single-email-subscribe`
+(singleEmailForm), and the machineName-less singletons `footer`, `contact-form`
+(come-meet-us), `location` (footer + event banner) given registry identifiers.
+`isRegisteredFixedEntry(type, machineName)` backs "not in registry ⇒ not shown". - `REFERENCE_PATHS`: per type, which plain fields hold media ids vs content ids (with target
+collection), including embedded-array item fields (belief items `imageId`/`bibleVerseId`,
+footer `logo`, contact form `image`/`bibleVerseId`, section `image`/`images[]`), and which
+fields are rich text (walked for `embeddedMedia.attrs.mediaId`). - `extractReferences(type, doc)` → `{ mediaIds: string[]; contentRefs: { collection, id }[] }`,
+deduplicated, sorted, across `draft` + `published` and both locales. - Block registry types: `BlockType`, `MarkType`, `BlockRegistry<C> = Record<BlockType, C>`,
+`MarkRegistry<C> = Record<MarkType, C>` (no React import; ICR-202 binds `C`).
 R15. Both apps: add `"@idcr/content": "workspace:*"`, add to `transpilePackages`, and add one
-     contract test per app importing it (`apps/{web,admin}/src/lib/content/idcr-content.test.ts`,
-     inside each app's `src` so its `type-check` covers it).
+contract test per app importing it (`apps/{web,admin}/src/lib/content/idcr-content.test.ts`,
+inside each app's `src` so its `type-check` covers it).
 R16. Zod 4 email regression test in `apps/web/src/app/api/subscribe/email.test.ts`: the same
-     `z.string().trim().email()` chain the subscribe route uses still accepts typical addresses
-     (`+` tags, dots, subdomains, long TLDs, digits, hyphenated domains, surrounding whitespace)
-     and still rejects obvious junk.
-     No runtime import in app code: public site behaviour and live Contentful reads are untouched.
+`z.string().trim().email()` chain the subscribe route uses still accepts typical addresses
+(`+` tags, dots, subdomains, long TLDs, digits, hyphenated domains, surrounding whitespace)
+and still rejects obvious junk.
+No runtime import in app code: public site behaviour and live Contentful reads are untouched.
 
 ## 3. Data model changes (TypeScript; no DB code, no indexes created here)
 
 ```ts
-interface Localized<T> { "es-AR": T; "en-US"?: T }
-interface ContentDoc<TFields> {
-  _id: string; draft: TFields; published?: TFields; publishedAt?: Date; firstPublishedAt?: Date;
-  revision: number; createdAt: Date; updatedAt: Date; updatedBy: string; sourceContentfulId?: string;
+interface Localized<T> {
+  "es-AR": T;
+  "en-US"?: T;
 }
-type RichTextDoc = { type: "doc"; content: RichTextNode[] }   // profile-checked by Zod
+interface ContentDoc<TFields> {
+  _id: string;
+  draft: TFields;
+  published?: TFields;
+  publishedAt?: Date;
+  firstPublishedAt?: Date;
+  revision: number;
+  createdAt: Date;
+  updatedAt: Date;
+  updatedBy: string;
+  sourceContentfulId?: string;
+}
+type RichTextDoc = { type: "doc"; content: RichTextNode[] }; // profile-checked by Zod
 ```
 
 Field shapes = Agent notes "Collections and fields", verbatim (L = `Localized`), including every
@@ -155,22 +158,22 @@ the regression net. Deprecated-but-working v4 APIs (`.email()`, string `message`
 
 ## 5. New / modified files
 
-| File | Change |
-| --- | --- |
-| `packages/content/{package.json,tsconfig.json,vitest.config.ts,eslint.config.mjs}` | new |
-| `packages/content/src/index.ts` | public barrel |
-| `src/model/{envelope,localized,collections,fields}.ts` | types + const maps |
-| `src/schemas/{common,localized,section,belief-collection,event-banner,post,sermon,bible-verse,author,topic,seo-entry,globals,media,index}.ts` | Zod schemas + `CONTENT_SCHEMAS` |
-| `src/rich-text/{spec,href,limits,schema}.ts` | declarative spec, href rule, limits, Zod doc schema |
-| `src/tiptap/{extensions,link,embedded-media,index}.ts` | shared extension list (subpath export) |
-| `src/status.ts`, `src/natural-keys.ts` | status + canonical equality; slug + verse key |
-| `src/registries/{pages,fixed-entries,reference-paths,blocks}.ts`, `src/references.ts` | registries + extractor |
-| `src/**/*.test.ts` | unit tests (§9) |
-| `apps/web/{package.json,next.config.ts}`, `apps/admin/{package.json,next.config.ts}` | dep + transpilePackages + zod ^4.6.7 |
-| `apps/{web,admin}/src/lib/content/idcr-content.test.ts` | import contract test |
-| `apps/admin/src/service/types.ts` | `ZodTypeDef` removal |
-| `pnpm-lock.yaml` | regenerated by `pnpm install` |
-| `docs/architecture/monorepo-packages.md` | add `@idcr/content` (docs step) |
+| File                                                                                                                                          | Change                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `packages/content/{package.json,tsconfig.json,vitest.config.ts,eslint.config.mjs}`                                                            | new                                                 |
+| `packages/content/src/index.ts`                                                                                                               | public barrel                                       |
+| `src/model/{envelope,localized,collections,fields}.ts`                                                                                        | types + const maps                                  |
+| `src/schemas/{common,localized,section,belief-collection,event-banner,post,sermon,bible-verse,author,topic,seo-entry,globals,media,index}.ts` | Zod schemas + `CONTENT_SCHEMAS`                     |
+| `src/rich-text/{spec,href,limits,schema}.ts`                                                                                                  | declarative spec, href rule, limits, Zod doc schema |
+| `src/tiptap/{extensions,link,embedded-media,index}.ts`                                                                                        | shared extension list (subpath export)              |
+| `src/status.ts`, `src/natural-keys.ts`                                                                                                        | status + canonical equality; slug + verse key       |
+| `src/registries/{pages,fixed-entries,reference-paths,blocks}.ts`, `src/references.ts`                                                         | registries + extractor                              |
+| `src/**/*.test.ts`                                                                                                                            | unit tests (§9)                                     |
+| `apps/web/{package.json,next.config.ts}`, `apps/admin/{package.json,next.config.ts}`                                                          | dep + transpilePackages + zod ^4.6.7                |
+| `apps/{web,admin}/src/lib/content/idcr-content.test.ts`                                                                                       | import contract test                                |
+| `apps/admin/src/service/types.ts`                                                                                                             | `ZodTypeDef` removal                                |
+| `pnpm-lock.yaml`                                                                                                                              | regenerated by `pnpm install`                       |
+| `docs/architecture/monorepo-packages.md`                                                                                                      | add `@idcr/content` (docs step)                     |
 
 ## 6. Component hierarchy
 

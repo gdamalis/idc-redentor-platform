@@ -89,14 +89,13 @@ export interface SidebarItemProps extends React.ButtonHTMLAttributes<HTMLButtonE
 }
 
 const SidebarItem = React.forwardRef<HTMLButtonElement, SidebarItemProps>(
-  (
-    { className, asChild = false, active, disabled, type, ...props },
-    ref,
-  ) => {
+  ({ className, asChild = false, active, disabled, type, ...props }, ref) => {
     const activeProps = active
       ? ({ "data-active": "true", "aria-current": "page" } as const)
       : {};
-    const disabledProps = disabled ? ({ "aria-disabled": "true" } as const) : {};
+    const disabledProps = disabled
+      ? ({ "aria-disabled": "true" } as const)
+      : {};
 
     if (asChild) {
       return (

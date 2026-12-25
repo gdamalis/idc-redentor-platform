@@ -1,6 +1,14 @@
 // @vitest-environment node
 import type { ClientSession } from "mongodb";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { PERMISSION_KEYS } from "@src/lib/rbac/permissions";
 import { retainsAdministrability } from "@src/lib/rbac/last-admin";
 import type { AdminStateSnapshot } from "@src/lib/rbac/last-admin";
@@ -639,9 +647,9 @@ describe("RBAC positive controls (real MongoDB)", () => {
 
     const persistedUsers = await listUsers();
     expect(persistedUsers).toHaveLength(2);
-    expect(
-      persistedUsers.find((u) => u._id.equals(adminB._id))?.status,
-    ).toBe("disabled");
+    expect(persistedUsers.find((u) => u._id.equals(adminB._id))?.status).toBe(
+      "disabled",
+    );
     expect(retainsAdministrability(await readPersistedSnapshot())).toBe(true);
 
     const audits = await listAuditEntries();

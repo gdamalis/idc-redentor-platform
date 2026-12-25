@@ -78,7 +78,7 @@ taken from local `.env.local`.
    do-not-remove note pointing at ICR-124). The code excerpt and the `MONGODB_OPTIONS` bullet in that
    doc are updated to match.
 7. A script entry is added to `apps/web/package.json`: `"mongo:pool-check": "node --env-file=.env.local
-   scripts/check-mongo-pool.mjs"`. Node 22 supports `--env-file`.
+scripts/check-mongo-pool.mjs"`. Node 22 supports `--env-file`.
 
 ## 3. Data Model Changes
 
@@ -90,15 +90,15 @@ None. No route or Server Action contract changes.
 
 ## 5. New / Modified Files
 
-| File | Change |
-|---|---|
-| `apps/web/src/service/database.service.ts` | Export `MONGODB_OPTIONS`; add `maxPoolSize`, `maxIdleTimeMS` + comment |
-| `apps/web/src/service/database.service.test.ts` | Assert the pool options reach `MongoClient` |
-| `apps/web/scripts/check-mongo-pool.mjs` | **New** — guarded concurrency check |
-| `apps/web/scripts/check-mongo-pool.test.mjs` | **New** — guard, tracker, options-sync tests |
-| `apps/web/package.json` | `mongo:pool-check` script |
-| `docs/architecture/likes-and-mongodb.md` | Pool-cap subsection + updated excerpt |
-| `.changeset/*.md` | Patch bump for `@idcr/web` (repo uses Changesets) |
+| File                                            | Change                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| `apps/web/src/service/database.service.ts`      | Export `MONGODB_OPTIONS`; add `maxPoolSize`, `maxIdleTimeMS` + comment |
+| `apps/web/src/service/database.service.test.ts` | Assert the pool options reach `MongoClient`                            |
+| `apps/web/scripts/check-mongo-pool.mjs`         | **New** — guarded concurrency check                                    |
+| `apps/web/scripts/check-mongo-pool.test.mjs`    | **New** — guard, tracker, options-sync tests                           |
+| `apps/web/package.json`                         | `mongo:pool-check` script                                              |
+| `docs/architecture/likes-and-mongodb.md`        | Pool-cap subsection + updated excerpt                                  |
+| `.changeset/*.md`                               | Patch bump for `@idcr/web` (repo uses Changesets)                      |
 
 ## 6. Component Hierarchy
 
@@ -133,7 +133,7 @@ None.
 
 1. **Pool options + unit test** — `database.service.ts`, `database.service.test.ts`. Verify:
    `pnpm --filter @idcr/web test`, `type-check`. Commit: `fix(ICR-157): cap the website Mongo pool at
-   10 connections`.
+10 connections`.
 2. **Pool check script + tests + package script** — `scripts/check-mongo-pool.{mjs,test.mjs}`,
    `package.json`. Verify: tests, lint; run the check against non-prod and capture the output. Commit:
    `test(ICR-157): add a guarded Mongo connection-pool check script`.

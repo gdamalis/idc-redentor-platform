@@ -24,7 +24,10 @@ const AUDIO_LANGUAGE_STRINGS = {
   },
 } as const;
 
-const PREACHED_BY = { "es-AR": "Predicado por", "en-US": "Preached by" } as const;
+const PREACHED_BY = {
+  "es-AR": "Predicado por",
+  "en-US": "Preached by",
+} as const;
 const INTERPRETED_BY = {
   "es-AR": "Interpretado por",
   "en-US": "Interpreted by",
@@ -68,9 +71,7 @@ test.describe("Sermon — bilingual audio-language notice", () => {
       // AC1: when a notice renders, it must be byte-identical to one of the three
       // known translations (never a partial/garbled string).
       const candidates = Object.values(AUDIO_LANGUAGE_STRINGS[locale]);
-      const noticePattern = new RegExp(
-        candidates.map(escapeRegExp).join("|"),
-      );
+      const noticePattern = new RegExp(candidates.map(escapeRegExp).join("|"));
       const notice = page.getByText(noticePattern);
       if (await notice.count()) {
         await expect(notice.first()).toBeVisible();

@@ -25,12 +25,10 @@ async function fetchEventBanner(
     db
       .collection<StoredEnvelope<EventBannerFields>>(COLLECTIONS.eventBanners)
       .findOne({ [`${snap}.machineName`]: name }),
-    db
-      .collection<StoredEnvelope<LocationFields>>(COLLECTIONS.globals)
-      .findOne({
-        [`${snap}.kind`]: GLOBAL_KIND.location,
-        [`${snap}.machineName`]: "location",
-      }),
+    db.collection<StoredEnvelope<LocationFields>>(COLLECTIONS.globals).findOne({
+      [`${snap}.kind`]: GLOBAL_KIND.location,
+      [`${snap}.machineName`]: "location",
+    }),
   ]);
 
   const fields = resolveSnapshot(bannerDoc, isDraftMode);
@@ -64,7 +62,7 @@ async function fetchEventBanner(
     },
     location,
     image: fields.image
-      ? toImageView(mediaMap.get(fields.image), locale) ?? null
+      ? (toImageView(mediaMap.get(fields.image), locale) ?? null)
       : null,
     sys: { id: bannerDoc._id.toHexString() },
     __typename: "EventBanner",

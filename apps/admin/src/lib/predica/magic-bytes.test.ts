@@ -66,7 +66,10 @@ describe("matchesMediaMagicBytes", () => {
     expect(
       matchesMediaMagicBytes(
         "audio/mp4",
-        new Uint8Array([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]),
+        new Uint8Array([
+          0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41,
+          0x20,
+        ]),
       ),
     ).toBe(true);
   });
@@ -81,9 +84,9 @@ describe("matchesMediaMagicBytes", () => {
     expect(matchesMediaMagicBytes("audio/mp4", html)).toBe(false);
 
     // Invalid MPEG sync bits (layer 00 -> FF F0)
-    expect(matchesMediaMagicBytes("audio/mpeg", new Uint8Array([0xff, 0xf0]))).toBe(
-      false,
-    );
+    expect(
+      matchesMediaMagicBytes("audio/mpeg", new Uint8Array([0xff, 0xf0])),
+    ).toBe(false);
   });
 });
 
@@ -111,7 +114,9 @@ describe("verifyBlobMagicBytes", () => {
 
   it("returns mismatch when remote bytes disagree with declared type", async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(new TextEncoder().encode("<!doctype html>"), { status: 206 }),
+      new Response(new TextEncoder().encode("<!doctype html>"), {
+        status: 206,
+      }),
     );
 
     const res = await verifyBlobMagicBytes(

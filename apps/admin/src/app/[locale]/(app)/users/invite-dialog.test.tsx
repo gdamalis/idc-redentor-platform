@@ -8,7 +8,8 @@ import { resetToasts } from "@src/test-utils/toasts";
 // `${namespace}.${key}` so assertions can target the exact message key
 // (mirrors permission-matrix.test.tsx's / login-form.test.tsx's mocking style).
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string) =>
+    `${namespace}.${key}`,
 }));
 
 const inviteUserAction = vi.fn();
@@ -37,8 +38,13 @@ async function openAndSubmit() {
     </>,
   );
 
-  await user.click(screen.getByRole("button", { name: "users.invite.trigger" }));
-  await user.type(screen.getByLabelText("users.invite.emailLabel"), "new@idcr.org");
+  await user.click(
+    screen.getByRole("button", { name: "users.invite.trigger" }),
+  );
+  await user.type(
+    screen.getByLabelText("users.invite.emailLabel"),
+    "new@idcr.org",
+  );
   await user.click(screen.getByRole("checkbox"));
   await user.click(screen.getByRole("button", { name: "users.invite.submit" }));
 
@@ -76,7 +82,9 @@ describe("InviteDialog — ICR-128 P1 outcome messaging", () => {
 
     await openAndSubmit();
 
-    expect(await screen.findByText("users.invite.resentSuccess")).toBeInTheDocument();
+    expect(
+      await screen.findByText("users.invite.resentSuccess"),
+    ).toBeInTheDocument();
   });
 
   it("raises a destructive toast — not a silent success — when the invite was saved but not delivered, and keeps the dialog open for a retry", async () => {
@@ -126,8 +134,12 @@ describe("InviteDialog — ICR-128 P2 fix: no stale outcome on reopen", () => {
     const user = await openAndSubmit();
     await screen.findByText("rbac.errors.invalid");
 
-    await user.click(screen.getByRole("button", { name: "users.invite.cancel" }));
-    await user.click(screen.getByRole("button", { name: "users.invite.trigger" }));
+    await user.click(
+      screen.getByRole("button", { name: "users.invite.cancel" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "users.invite.trigger" }),
+    );
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.queryByText("rbac.errors.invalid")).not.toBeInTheDocument();
@@ -142,11 +154,17 @@ describe("InviteDialog — ICR-128 P2 fix: no stale outcome on reopen", () => {
     const user = await openAndSubmit();
     await screen.findByText("users.invite.deliveryFailed");
 
-    await user.click(screen.getByRole("button", { name: "users.invite.cancel" }));
-    await user.click(screen.getByRole("button", { name: "users.invite.trigger" }));
+    await user.click(
+      screen.getByRole("button", { name: "users.invite.cancel" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "users.invite.trigger" }),
+    );
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("users.invite.emailLabel")).toHaveValue("");
-    expect(screen.getByRole("dialog").querySelector('[role="alert"]')).toBeNull();
+    expect(
+      screen.getByRole("dialog").querySelector('[role="alert"]'),
+    ).toBeNull();
   });
 });

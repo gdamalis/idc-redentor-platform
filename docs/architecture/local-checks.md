@@ -1,6 +1,6 @@
 # Local checks and the hosted pull-request pipeline
 
-> **Last reviewed:** 2026-12-24 (ICR-190).
+> **Last reviewed:** 2026-12-25 (ICR-134).
 
 Merges rest on checks run on the workstation (the commands in `yoke.config.json` → `commands`), not
 on hosted GitHub Actions runs, whose allowance is small. Per Yoke Spec DL-627 (ICR-262), **all 6
@@ -12,7 +12,7 @@ is added or changed, update this table and the matching local script in the same
 
 | Hosted step (workflow → job)                                                      | Local command (`commands.*`)             | Notes                                                                                                                                                                                                                             |
 | --------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pr.yml` → `eslint-tsc`: `pnpm run lint`                                          | `pnpm lint` (`commands.lint`)            | Same command: runs `turbo run lint` across workspace packages plus `pnpm run lint:claude-scripts` (`.claude/scripts/eslint.config.mjs` over `.claude/scripts/**/*.mjs`).                                                          |
+| `pr.yml` → `eslint-tsc`: `pnpm run lint`                                          | `pnpm lint` (`commands.lint`)            | Same command: runs `turbo run lint` across workspace packages, `pnpm run lint:claude-scripts` (`.claude/scripts/eslint.config.mjs` over `.claude/scripts/**/*.mjs`), and `pnpm run format:check` (`prettier --check .`).          |
 | `pr.yml` → `eslint-tsc`: `pnpm run type-check`                                    | `pnpm type-check` (`commands.typecheck`) | Same command.                                                                                                                                                                                                                     |
 | `pr.yml` → `eslint-tsc`: `pnpm test`                                              | `pnpm test:local` (`commands.test`)      | `turbo run test`, the first part of `test:local`.                                                                                                                                                                                 |
 | _(local-only, ICR-244)_ Design-system guardrails (`pnpm verify:design-system`)    | `pnpm test:local` (`commands.test`)      | Runs `tasks/specs/design-system/verify-artifacts.mjs` (static + `tokens.css` parity + rendered Chromium hit targets) and the code-level Vitest guardrails in `@idcr/ui`, `@idcr/web`, and `@idcr/admin` (`design-system.md` §11). |
@@ -25,14 +25,17 @@ is added or changed, update this table and the matching local script in the same
 | `claude-code-review.yml`, `claude.yml`                                            | none                                     | Hosted AI review and mention bot, advisory (manual `workflow_dispatch`). Under full autonomy yoke's own reviewers run locally.                                                                                                    |
 | `release.yml`: `changeset version` + `changeset tag` + atomic push                | none                                     | Triggered manually via `workflow_dispatch` when cutting package versions (`docs/architecture/versioning.md`).                                                                                                                     |
 
-## Manual-trigger guard
+## Manual-trigger and Prettier/lint-staged guards
 
 `apps/web/src/utils/__tests__/workflow-triggers.test.ts` (run by `pnpm test:local`) scans every
 `.github/workflows/*.{yml,yaml}` file using the same `on:` parsing and automatic-trigger rules as
 `plugins/yoke/lib/workflow-triggers.mjs` (allowing only `workflow_dispatch`, `workflow_call`,
 `release`, or tag-only `push`) and fails on any automatic trigger or unreadable `on:` syntax.
-`turbo.json` includes `$TURBO_ROOT$/.github/workflows/**` in `tasks.test.inputs` so workflow edits
-always invalidate the Turborepo test cache.
+`apps/web/src/utils/__tests__/prettier-lint-staged.test.ts` guards `.prettierignore` (including the
+static design-system HTML exclusions), the `pnpm run format:check` gate inside `pnpm lint`, and
+monorepo-wide `lint-staged` Prettier/ESLint routing. `turbo.json` includes both
+`$TURBO_ROOT$/.github/workflows/**` and `$TURBO_ROOT$/.prettierignore` in `tasks.test.inputs` so
+workflow and ignore edits always invalidate the Turborepo test cache.
 
 ## Secrets
 

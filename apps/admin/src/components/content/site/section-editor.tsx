@@ -147,7 +147,13 @@ export function SectionEditor({
       actionOverrides={actionOverrides}
       countMissingEn={countSectionMissingEn}
       customFieldErrorMap={customFieldErrorMap}
-      renderLocalizedFields={({ activeLocale, values, form, readOnly, getError }) => {
+      renderLocalizedFields={({
+        activeLocale,
+        values,
+        form,
+        readOnly,
+        getError,
+      }) => {
         const cfg = getSectionLayoutFieldConfig(values.layout, values);
         const headlineEs = values.headline?.["es-AR"] ?? "";
         const headlineVal = values.headline?.[activeLocale] ?? "";
@@ -178,7 +184,9 @@ export function SectionEditor({
                   id={`section-headline-${activeLocale}`}
                   disabled={readOnly}
                   value={headlineVal}
-                  placeholder={activeLocale === "en-US" ? headlineEs : undefined}
+                  placeholder={
+                    activeLocale === "en-US" ? headlineEs : undefined
+                  }
                   onChange={(e) =>
                     form.setField(
                       "headline",
@@ -252,7 +260,9 @@ export function SectionEditor({
               <Field
                 label={tSite("sections.body")}
                 fieldPath={`body.${activeLocale}`}
-                requiredToPublish={cfg.requireBodyEs && activeLocale === "es-AR"}
+                requiredToPublish={
+                  cfg.requireBodyEs && activeLocale === "es-AR"
+                }
                 requiredMarkLabel={requiredMark}
                 hint={tSite("sections.bodyHint")}
                 error={findRichTextFieldError(
@@ -273,7 +283,11 @@ export function SectionEditor({
                   onChange={(nextDoc) =>
                     form.setField(
                       "body",
-                      updateLocalizedRichText(values.body, activeLocale, nextDoc),
+                      updateLocalizedRichText(
+                        values.body,
+                        activeLocale,
+                        nextDoc,
+                      ),
                     )
                   }
                 />
@@ -408,7 +422,9 @@ export function SectionEditor({
                   accept="image"
                   value={values.image}
                   initialDoc={
-                    values.image ? (initialMediaById[values.image] ?? null) : null
+                    values.image
+                      ? (initialMediaById[values.image] ?? null)
+                      : null
                   }
                   canUpload={canManageMedia}
                   readOnly={readOnly}

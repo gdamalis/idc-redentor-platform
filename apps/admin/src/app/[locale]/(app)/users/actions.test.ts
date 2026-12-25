@@ -31,8 +31,8 @@ vi.mock("next/headers", () => ({
 
 const abortTransaction = vi.fn();
 const session = { abortTransaction };
-const withAdminTransaction = vi.fn((fn: (s: typeof session) => Promise<unknown>) =>
-  fn(session),
+const withAdminTransaction = vi.fn(
+  (fn: (s: typeof session) => Promise<unknown>) => fn(session),
 );
 vi.mock("@src/service/database.service", () => ({ withAdminTransaction }));
 
@@ -60,7 +60,9 @@ const appendAuditEntry = vi.fn();
 vi.mock("@src/service/rbac-audit.service", () => ({ appendAuditEntry }));
 
 const touchAdministrabilityGuard = vi.fn();
-vi.mock("@src/service/rbac-guard.service", () => ({ touchAdministrabilityGuard }));
+vi.mock("@src/service/rbac-guard.service", () => ({
+  touchAdministrabilityGuard,
+}));
 
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
@@ -80,7 +82,11 @@ const ACTOR = {
   email: "actor@idcr.org",
   preferredLocale: "es-AR" as const,
 };
-const AUTHORIZED = { ok: true as const, user: ACTOR, permissions: new Set(["users:manage"]) };
+const AUTHORIZED = {
+  ok: true as const,
+  user: ACTOR,
+  permissions: new Set(["users:manage"]),
+};
 const FORBIDDEN = { ok: false as const, reason: "forbidden" as const };
 
 // Real 24-hex-char ids — the schemas reject anything else, so a readable
@@ -183,7 +189,11 @@ describe("inviteUserAction", () => {
   it("creates the invite, audits it, revalidates, and sends the invitee email in the inviting admin's locale", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValueOnce([LEADER_ROLE]);
-    createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
+    createInvite.mockResolvedValueOnce({
+      ok: true,
+      inviteId: "inv1",
+      refreshed: false,
+    });
     const { inviteUserAction } = await loadActions();
 
     const result = await inviteUserAction(
@@ -191,7 +201,10 @@ describe("inviteUserAction", () => {
       formDataOf({ email: "New@IDCR.org", roleIds: [LEADER_ROLE_ID] }),
     );
 
-    expect(result).toEqual({ ok: true, data: { emailSent: true, refreshed: false } });
+    expect(result).toEqual({
+      ok: true,
+      data: { emailSent: true, refreshed: false },
+    });
     expect(createInvite).toHaveBeenCalledWith(
       expect.objectContaining({
         email: "new@idcr.org",
@@ -202,7 +215,11 @@ describe("inviteUserAction", () => {
       session,
     );
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.invite", targetId: "inv1", before: null }),
+      expect.objectContaining({
+        action: "user.invite",
+        targetId: "inv1",
+        before: null,
+      }),
       session,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/users", "page");
@@ -228,7 +245,11 @@ describe("inviteUserAction", () => {
   it("reports refreshed: true when createInvite refreshed an existing (live or expired) pending invite", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValueOnce([LEADER_ROLE]);
-    createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: true });
+    createInvite.mockResolvedValueOnce({
+      ok: true,
+      inviteId: "inv1",
+      refreshed: true,
+    });
     const { inviteUserAction } = await loadActions();
 
     const result = await inviteUserAction(
@@ -236,7 +257,10 @@ describe("inviteUserAction", () => {
       formDataOf({ email: "new@idcr.org", roleIds: [LEADER_ROLE_ID] }),
     );
 
-    expect(result).toEqual({ ok: true, data: { emailSent: true, refreshed: true } });
+    expect(result).toEqual({
+      ok: true,
+      data: { emailSent: true, refreshed: true },
+    });
   });
 
   // ICR-128 P2 fix (Codex finding): createInvite() no longer retries an
@@ -250,7 +274,11 @@ describe("inviteUserAction", () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValue([LEADER_ROLE]); // read again on the retry's fresh transaction
     createInvite.mockResolvedValueOnce({ ok: false, reason: "insert-race" });
-    createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: true });
+    createInvite.mockResolvedValueOnce({
+      ok: true,
+      inviteId: "inv1",
+      refreshed: true,
+    });
     const { inviteUserAction } = await loadActions();
 
     const result = await inviteUserAction(
@@ -258,7 +286,10 @@ describe("inviteUserAction", () => {
       formDataOf({ email: "new@idcr.org", roleIds: [LEADER_ROLE_ID] }),
     );
 
-    expect(result).toEqual({ ok: true, data: { emailSent: true, refreshed: true } });
+    expect(result).toEqual({
+      ok: true,
+      data: { emailSent: true, refreshed: true },
+    });
     expect(withAdminTransaction).toHaveBeenCalledTimes(2);
     expect(createInvite).toHaveBeenCalledTimes(2);
     // The losing first attempt aborts; the retry does not (it commits).
@@ -303,7 +334,11 @@ describe("inviteUserAction", () => {
   it("still reports ok:true when sendInviteEmail resolves false, but surfaces data.emailSent === false", async () => {
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValueOnce([LEADER_ROLE]);
-    createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
+    createInvite.mockResolvedValueOnce({
+      ok: true,
+      inviteId: "inv1",
+      refreshed: false,
+    });
     sendInviteEmail.mockResolvedValueOnce(false);
     const { inviteUserAction } = await loadActions();
 
@@ -312,7 +347,10 @@ describe("inviteUserAction", () => {
       formDataOf({ email: "new@idcr.org", roleIds: [LEADER_ROLE_ID] }),
     );
 
-    expect(result).toEqual({ ok: true, data: { emailSent: false, refreshed: false } });
+    expect(result).toEqual({
+      ok: true,
+      data: { emailSent: false, refreshed: false },
+    });
     // The invite was still created and audited — delivery failure never
     // rolls back the already-committed transaction.
     expect(createInvite).toHaveBeenCalledTimes(1);
@@ -320,10 +358,16 @@ describe("inviteUserAction", () => {
   });
 
   it("still reports success (with emailSent: false) when the email send itself throws", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     requirePermission.mockResolvedValueOnce(AUTHORIZED);
     listRoles.mockResolvedValueOnce([LEADER_ROLE]);
-    createInvite.mockResolvedValueOnce({ ok: true, inviteId: "inv1", refreshed: false });
+    createInvite.mockResolvedValueOnce({
+      ok: true,
+      inviteId: "inv1",
+      refreshed: false,
+    });
     sendInviteEmail.mockRejectedValueOnce(new Error("Resend outage"));
     const { inviteUserAction } = await loadActions();
 
@@ -332,7 +376,10 @@ describe("inviteUserAction", () => {
       formDataOf({ email: "new@idcr.org", roleIds: [LEADER_ROLE_ID] }),
     );
 
-    expect(result).toEqual({ ok: true, data: { emailSent: false, refreshed: false } });
+    expect(result).toEqual({
+      ok: true,
+      data: { emailSent: false, refreshed: false },
+    });
     consoleError.mockRestore();
   });
 });
@@ -437,7 +484,10 @@ describe("updateUserRolesAction", () => {
 
     const result = await updateUserRolesAction(
       undefined,
-      formDataOf({ userId: TARGET_USER_ID, roleIds: [ADMIN_ROLE_ID, LEADER_ROLE_ID] }),
+      formDataOf({
+        userId: TARGET_USER_ID,
+        roleIds: [ADMIN_ROLE_ID, LEADER_ROLE_ID],
+      }),
     );
 
     expect(result).toEqual({ ok: true, data: undefined });
@@ -447,7 +497,10 @@ describe("updateUserRolesAction", () => {
       session,
     );
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.roles.update", targetId: TARGET_USER_ID }),
+      expect.objectContaining({
+        action: "user.roles.update",
+        targetId: TARGET_USER_ID,
+      }),
       session,
     );
     expect(abortTransaction).not.toHaveBeenCalled();
@@ -464,7 +517,10 @@ describe("updateUserRolesAction", () => {
 // `require-action-permission.test.ts`.
 describe("updateUserStatusAction — session-level refusal redirects (P2 fix)", () => {
   it("redirects to /login on an unauthenticated refusal, with no write and no transaction", async () => {
-    requirePermission.mockResolvedValueOnce({ ok: false, reason: "unauthenticated" });
+    requirePermission.mockResolvedValueOnce({
+      ok: false,
+      reason: "unauthenticated",
+    });
     getLocale.mockResolvedValueOnce("es-AR");
     const { updateUserStatusAction } = await loadActions();
 
@@ -492,7 +548,10 @@ describe("updateUserStatusAction — session-level refusal redirects (P2 fix)", 
       ),
     ).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(redirect).toHaveBeenCalledWith({ href: "/no-access", locale: "es-AR" });
+    expect(redirect).toHaveBeenCalledWith({
+      href: "/no-access",
+      locale: "es-AR",
+    });
     expect(updateUserStatus).not.toHaveBeenCalled();
     expect(withAdminTransaction).not.toHaveBeenCalled();
   });
@@ -557,9 +616,16 @@ describe("updateUserStatusAction", () => {
     );
 
     expect(result).toEqual({ ok: true, data: undefined });
-    expect(updateUserStatus).toHaveBeenCalledWith(TARGET_USER_ID, "disabled", session);
+    expect(updateUserStatus).toHaveBeenCalledWith(
+      TARGET_USER_ID,
+      "disabled",
+      session,
+    );
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.disable", targetId: TARGET_USER_ID }),
+      expect.objectContaining({
+        action: "user.disable",
+        targetId: TARGET_USER_ID,
+      }),
       session,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/users", "page");
@@ -578,9 +644,16 @@ describe("updateUserStatusAction", () => {
     );
 
     expect(result).toEqual({ ok: true, data: undefined });
-    expect(updateUserStatus).toHaveBeenCalledWith(DISABLED_USER_ID, "active", session);
+    expect(updateUserStatus).toHaveBeenCalledWith(
+      DISABLED_USER_ID,
+      "active",
+      session,
+    );
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.enable", targetId: DISABLED_USER_ID }),
+      expect.objectContaining({
+        action: "user.enable",
+        targetId: DISABLED_USER_ID,
+      }),
       session,
     );
   });
@@ -591,7 +664,10 @@ describe("deleteUserAction", () => {
     requirePermission.mockResolvedValueOnce(FORBIDDEN);
     const { deleteUserAction } = await loadActions();
 
-    const result = await deleteUserAction(undefined, formDataOf({ userId: TARGET_USER_ID }));
+    const result = await deleteUserAction(
+      undefined,
+      formDataOf({ userId: TARGET_USER_ID }),
+    );
 
     expect(result).toEqual({ ok: false, reason: "forbidden" });
     expect(deleteUser).not.toHaveBeenCalled();
@@ -604,7 +680,10 @@ describe("deleteUserAction", () => {
     listUsers.mockResolvedValueOnce([ADMIN_USER]);
     const { deleteUserAction } = await loadActions();
 
-    const result = await deleteUserAction(undefined, formDataOf({ userId: GHOST_USER_ID }));
+    const result = await deleteUserAction(
+      undefined,
+      formDataOf({ userId: GHOST_USER_ID }),
+    );
 
     expect(result).toEqual({ ok: false, reason: "not-found" });
     expect(deleteUser).not.toHaveBeenCalled();
@@ -616,7 +695,10 @@ describe("deleteUserAction", () => {
     listUsers.mockResolvedValueOnce([ADMIN_USER]);
     const { deleteUserAction } = await loadActions();
 
-    const result = await deleteUserAction(undefined, formDataOf({ userId: ADMIN_USER_ID }));
+    const result = await deleteUserAction(
+      undefined,
+      formDataOf({ userId: ADMIN_USER_ID }),
+    );
 
     expect(result).toEqual({ ok: false, reason: "last-admin" });
     expect(deleteUser).not.toHaveBeenCalled();
@@ -630,12 +712,19 @@ describe("deleteUserAction", () => {
     listUsers.mockResolvedValueOnce([ADMIN_USER, TARGET_USER]);
     const { deleteUserAction } = await loadActions();
 
-    const result = await deleteUserAction(undefined, formDataOf({ userId: TARGET_USER_ID }));
+    const result = await deleteUserAction(
+      undefined,
+      formDataOf({ userId: TARGET_USER_ID }),
+    );
 
     expect(result).toEqual({ ok: true, data: undefined });
     expect(deleteUser).toHaveBeenCalledWith(TARGET_USER_ID, session);
     expect(appendAuditEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "user.delete", targetId: TARGET_USER_ID, after: null }),
+      expect.objectContaining({
+        action: "user.delete",
+        targetId: TARGET_USER_ID,
+        after: null,
+      }),
       session,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/users", "page");

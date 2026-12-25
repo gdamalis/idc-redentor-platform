@@ -38,7 +38,10 @@ export async function POST(request: NextRequest) {
   const json = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, reason: "invalid-body" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, reason: "invalid-body" },
+      { status: 400 },
+    );
   }
 
   const { idToken } = parsed.data;
@@ -47,12 +50,18 @@ export async function POST(request: NextRequest) {
   try {
     decoded = await getAdminAuth().verifyIdToken(idToken, true);
   } catch {
-    return NextResponse.json({ ok: false, reason: "invalid-token" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, reason: "invalid-token" },
+      { status: 401 },
+    );
   }
 
   const tokenAgeSeconds = Date.now() / 1000 - decoded.auth_time;
   if (tokenAgeSeconds > STALE_TOKEN_MAX_AGE_SECONDS) {
-    return NextResponse.json({ ok: false, reason: "stale-token" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, reason: "stale-token" },
+      { status: 401 },
+    );
   }
 
   const result = await resolveOrProvision(decoded);
@@ -69,7 +78,11 @@ export async function POST(request: NextRequest) {
     ok: true,
     preferredLocale: result.user.preferredLocale,
   });
-  response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, buildSessionCookieOptions());
+  response.cookies.set(
+    SESSION_COOKIE_NAME,
+    sessionCookie,
+    buildSessionCookieOptions(),
+  );
   return response;
 }
 
