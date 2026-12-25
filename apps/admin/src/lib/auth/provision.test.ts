@@ -1,29 +1,75 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { DecodedIdToken } from "firebase-admin/auth";
 
+const ensureAuthIndexes = vi.fn();
 const findUserByFirebaseUid = vi.fn();
 const createUserFromInvite = vi.fn();
+const isDuplicateKeyError = vi.fn(
+  (error: unknown) =>
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: number }).code === 11000,
+);
 const claimPendingInvite = vi.fn();
-const revertInviteClaim = vi.fn();
 const findAcceptedInviteByEmail = vi.fn();
+const ensureInviteProvisionFenceDocument = vi.fn();
+const touchInviteProvisionFence = vi.fn();
+
+const abortTransaction = vi.fn();
+const fakeSession = { abortTransaction };
+const withAdminTransaction = vi.fn(
+  async <T>(fn: (s: typeof fakeSession) => Promise<T>) => fn(fakeSession),
+);
+
+vi.mock("@src/service/database.service", () => ({
+  withAdminTransaction: (fn: (s: typeof fakeSession) => Promise<unknown>) =>
+    withAdminTransaction(fn),
+}));
 
 vi.mock("@src/service/user.service", () => ({
+  ensureAuthIndexes,
   findUserByFirebaseUid,
   createUserFromInvite,
+  isDuplicateKeyError,
 }));
 
 vi.mock("@src/service/invite.service", () => ({
   claimPendingInvite,
-  revertInviteClaim,
   findAcceptedInviteByEmail,
 }));
 
-beforeEach(() => vi.clearAllMocks());
+vi.mock("@src/service/invite-provision-fence.service", async () => {
+  const actual = await vi.importActual<
+    typeof import("@src/service/invite-provision-fence.service")
+  >("@src/service/invite-provision-fence.service");
+  return {
+    ensureInviteProvisionFenceDocument,
+    touchInviteProvisionFence,
+    isUidFenced: actual.isUidFenced,
+  };
+});
 
-// Defaults to a VERIFIED email — most tests below exercise the ordinary
-// first-time-provisioning happy path, which now requires `email_verified` to
-// be strictly `true` (finding P1). Tests for the unverified-email gate
-// itself override this explicitly.
+let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  ensureAuthIndexes.mockResolvedValue(undefined);
+  ensureInviteProvisionFenceDocument.mockResolvedValue(undefined);
+  abortTransaction.mockResolvedValue(undefined);
+  withAdminTransaction.mockImplementation(async (fn) => fn(fakeSession));
+  touchInviteProvisionFence.mockImplementation(async (email: string) => ({
+    _id: email,
+    version: 1,
+    fences: [],
+    updatedAt: new Date(),
+  }));
+  consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  consoleErrorSpy.mockRestore();
+});
+
 function decodedToken(overrides: Partial<DecodedIdToken> = {}): DecodedIdToken {
   return {
     uid: "uid1",
@@ -35,7 +81,7 @@ function decodedToken(overrides: Partial<DecodedIdToken> = {}): DecodedIdToken {
 }
 
 describe("resolveOrProvision", () => {
-  it("returns ok for a returning active user, leaving the invite path untouched", async () => {
+  it("returns ok for a returning active user, bypassing the fence transaction and invite path", async () => {
     const { resolveOrProvision } = await import("./provision");
     const user = { firebaseUid: "uid1", status: "active" };
     findUserByFirebaseUid.mockResolvedValueOnce(user);
@@ -43,11 +89,13 @@ describe("resolveOrProvision", () => {
     const result = await resolveOrProvision(decodedToken());
 
     expect(result).toEqual({ ok: true, user });
+    expect(withAdminTransaction).not.toHaveBeenCalled();
+    expect(touchInviteProvisionFence).not.toHaveBeenCalled();
     expect(claimPendingInvite).not.toHaveBeenCalled();
     expect(createUserFromInvite).not.toHaveBeenCalled();
   });
 
-  it("returns disabled for an existing disabled user, without touching invites", async () => {
+  it("returns disabled for an existing disabled user, bypassing the fence transaction and invites", async () => {
     const { resolveOrProvision } = await import("./provision");
     findUserByFirebaseUid.mockResolvedValueOnce({
       firebaseUid: "uid1",
@@ -57,37 +105,129 @@ describe("resolveOrProvision", () => {
     const result = await resolveOrProvision(decodedToken());
 
     expect(result).toEqual({ ok: false, reason: "disabled" });
+    expect(withAdminTransaction).not.toHaveBeenCalled();
     expect(claimPendingInvite).not.toHaveBeenCalled();
   });
 
-  it("provisions a new user seeded from the atomically-claimed invite on first sign-in", async () => {
+  it("provisions a new user atomically inside one withAdminTransaction (fence touch + claimPendingInvite + createUserFromInvite)", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    const callOrder: string[] = [];
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null) // fast-path pre-check
+      .mockImplementationOnce(async () => {
+        callOrder.push("findUserInTx");
+        return null;
+      });
+    touchInviteProvisionFence.mockImplementationOnce(async (email: string) => {
+      callOrder.push("touchFence");
+      return { _id: email, version: 1, fences: [], updatedAt: new Date() };
+    });
     const invite = { _id: "invite1", roleIds: ["r1"], locale: "en-US" };
-    claimPendingInvite.mockResolvedValueOnce(invite);
+    claimPendingInvite.mockImplementationOnce(async () => {
+      callOrder.push("claimInvite");
+      return invite;
+    });
     const createdUser = {
       firebaseUid: "uid1",
       roleIds: ["r1"],
       preferredLocale: "en-US",
     };
+    createUserFromInvite.mockImplementationOnce(async () => {
+      callOrder.push("createUser");
+      return createdUser;
+    });
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(callOrder).toEqual([
+      "touchFence",
+      "findUserInTx",
+      "claimInvite",
+      "createUser",
+    ]);
+    expect(touchInviteProvisionFence).toHaveBeenCalledWith(
+      "foo@bar.com",
+      fakeSession,
+    );
+    expect(findUserByFirebaseUid).toHaveBeenNthCalledWith(2, "uid1", fakeSession);
+    expect(claimPendingInvite).toHaveBeenCalledWith("foo@bar.com", fakeSession);
+    expect(createUserFromInvite).toHaveBeenCalledWith(
+      {
+        firebaseUid: "uid1",
+        email: "foo@bar.com",
+        roleIds: ["r1"],
+        preferredLocale: "en-US",
+      },
+      fakeSession,
+    );
+    expect(abortTransaction).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true, user: createdUser });
+  });
+
+  it("aborts the transaction and returns provisioning-conflict without claiming any invite when decoded.uid has a non-expired fence entry", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    const now = new Date();
+    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    touchInviteProvisionFence.mockResolvedValueOnce({
+      _id: "foo@bar.com",
+      version: 2,
+      fences: [
+        {
+          uid: "uid1",
+          token: "tok-1",
+          fencedAt: now,
+          expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+        },
+      ],
+      updatedAt: now,
+    });
+
+    const result = await resolveOrProvision(decodedToken());
+
+    expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
+    expect(abortTransaction).toHaveBeenCalledTimes(1);
+    expect(claimPendingInvite).not.toHaveBeenCalled();
+    expect(createUserFromInvite).not.toHaveBeenCalled();
+  });
+
+  it("provisions cleanly when a stale fence entry for decoded.uid has already expired (expiresAt <= now)", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    const now = new Date();
+    const expiredAt = new Date(now.getTime() - 1_000);
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    touchInviteProvisionFence.mockResolvedValueOnce({
+      _id: "foo@bar.com",
+      version: 2,
+      fences: [
+        {
+          uid: "uid1",
+          token: "tok-expired",
+          fencedAt: new Date(expiredAt.getTime() - 15 * 60 * 1000),
+          expiresAt: expiredAt,
+        },
+      ],
+      updatedAt: new Date(expiredAt.getTime() - 15 * 60 * 1000),
+    });
+    const invite = { _id: "invite1", roleIds: ["r1"], locale: "es-AR" };
+    claimPendingInvite.mockResolvedValueOnce(invite);
+    const createdUser = {
+      firebaseUid: "uid1",
+      roleIds: ["r1"],
+      preferredLocale: "es-AR",
+    };
     createUserFromInvite.mockResolvedValueOnce(createdUser);
 
     const result = await resolveOrProvision(decodedToken());
 
-    expect(claimPendingInvite).toHaveBeenCalledWith("foo@bar.com");
-    expect(createUserFromInvite).toHaveBeenCalledWith({
-      firebaseUid: "uid1",
-      email: "foo@bar.com",
-      roleIds: ["r1"],
-      preferredLocale: "en-US",
-    });
-    expect(revertInviteClaim).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: true, user: createdUser });
+    expect(abortTransaction).not.toHaveBeenCalled();
   });
 
   it("seeds the default locale (es-AR) when the invite carries none", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    findUserByFirebaseUid.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     claimPendingInvite.mockResolvedValueOnce({
       _id: "invite1",
       roleIds: [],
@@ -102,52 +242,31 @@ describe("resolveOrProvision", () => {
 
     expect(createUserFromInvite).toHaveBeenCalledWith(
       expect.objectContaining({ preferredLocale: "es-AR" }),
+      fakeSession,
     );
   });
 
-  it("creates nothing and returns no-invite when the null claim's re-read finds no user AND no accepted invite exists at all (Codex round-4/5 P1)", async () => {
+  it("creates nothing, aborts the transaction, and returns no-invite when no pending or accepted invite exists", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null); // initial existing-user check
+    findUserByFirebaseUid.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     claimPendingInvite.mockResolvedValueOnce(null);
-    findUserByFirebaseUid.mockResolvedValueOnce(null); // round-3 re-read after lost claim
-    findAcceptedInviteByEmail.mockResolvedValueOnce(null); // round-5: provably no accepted invite for this email
-
-    const result = await resolveOrProvision(decodedToken());
-
-    expect(result).toEqual({ ok: false, reason: "no-invite" });
-    expect(createUserFromInvite).not.toHaveBeenCalled();
-    expect(revertInviteClaim).not.toHaveBeenCalled();
-    expect(findUserByFirebaseUid).toHaveBeenCalledTimes(2);
-    expect(findAcceptedInviteByEmail).toHaveBeenCalledWith("foo@bar.com");
-  });
-
-  it("creates nothing and returns no-invite when only a revoked (or expired pending) invite exists for this email — provably no-invite (Codex round-4/5 P1)", async () => {
-    // findAcceptedInviteByEmail queries status: "accepted" directly, so a
-    // revoked (or expired-pending) invite doc for this email never matches
-    // and the mock correctly resolves null here — it's never a candidate.
-    const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    claimPendingInvite.mockResolvedValueOnce(null);
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
     findAcceptedInviteByEmail.mockResolvedValueOnce(null);
 
     const result = await resolveOrProvision(decodedToken());
 
     expect(result).toEqual({ ok: false, reason: "no-invite" });
+    expect(abortTransaction).toHaveBeenCalledTimes(1);
     expect(createUserFromInvite).not.toHaveBeenCalled();
+    expect(findAcceptedInviteByEmail).toHaveBeenCalledWith(
+      "foo@bar.com",
+      fakeSession,
+    );
   });
 
-  it("returns provisioning-conflict (never no-invite) when an accepted invite exists but no user was found yet — cannot prove no-invite (Codex round-4 P1)", async () => {
-    // A concurrent same-uid winner may have claimed this invite and be
-    // mid-provision (its own insertOne not yet visible to this read), or an
-    // unrelated uid accepted it earlier. Either way we cannot PROVE
-    // "never invited" — must resolve as `provisioning-conflict`, never
-    // `no-invite`, or a legitimately-invited user gets dead-ended at
-    // /no-access instead of being told to retry.
+  it("returns provisioning-conflict (never no-invite) when an accepted invite exists but no user was found for this uid", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    findUserByFirebaseUid.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     claimPendingInvite.mockResolvedValueOnce(null);
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
     findAcceptedInviteByEmail.mockResolvedValueOnce({
       _id: "invite1",
       email: "foo@bar.com",
@@ -158,87 +277,58 @@ describe("resolveOrProvision", () => {
     const result = await resolveOrProvision(decodedToken());
 
     expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
+    expect(abortTransaction).toHaveBeenCalledTimes(1);
     expect(createUserFromInvite).not.toHaveBeenCalled();
-    expect(revertInviteClaim).not.toHaveBeenCalled();
-  });
-
-  it("returns provisioning-conflict when an OLDER revoked invite AND a NEWER accepted invite both exist for the same email (Codex round-5 P1 regression)", async () => {
-    // This is exactly the defect findAcceptedInviteByEmail fixes: the
-    // round-4 `findInviteByEmail` queried by email alone (any status) and
-    // could resolve the older `revoked` doc instead of the newer `accepted`
-    // one — since {email, status} isn't unique — wrongly concluding
-    // `no-invite` for a legitimately re-invited (and already-provisioned)
-    // user. The mock stands in for a real Mongo `findOne({email,
-    // status:"accepted"})`, which finds the accepted doc regardless of how
-    // many revoked docs also share this email.
-    const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    claimPendingInvite.mockResolvedValueOnce(null);
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    findAcceptedInviteByEmail.mockResolvedValueOnce({
-      _id: "invite2-reinvited",
-      email: "foo@bar.com",
-      roleIds: ["r1"],
-      status: "accepted",
-    });
-
-    const result = await resolveOrProvision(decodedToken());
-
-    expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
-    expect(createUserFromInvite).not.toHaveBeenCalled();
-    expect(revertInviteClaim).not.toHaveBeenCalled();
   });
 
   it("treats an email mismatch (no accepted invite for the normalized email) as no-invite", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    findUserByFirebaseUid.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     claimPendingInvite.mockResolvedValueOnce(null);
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
     findAcceptedInviteByEmail.mockResolvedValueOnce(null);
 
     await resolveOrProvision(decodedToken({ email: "someone-else@bar.com" }));
 
-    expect(claimPendingInvite).toHaveBeenCalledWith("someone-else@bar.com");
-    expect(findAcceptedInviteByEmail).toHaveBeenCalledWith("someone-else@bar.com");
+    expect(claimPendingInvite).toHaveBeenCalledWith(
+      "someone-else@bar.com",
+      fakeSession,
+    );
+    expect(findAcceptedInviteByEmail).toHaveBeenCalledWith(
+      "someone-else@bar.com",
+      fakeSession,
+    );
   });
 
-  it("re-reads by uid and returns the concurrent winner's active user when claimPendingInvite loses the race (Codex round-3 P1)", async () => {
-    // Two concurrent same-uid first-login exchanges: both see no existing
-    // user, both call claimPendingInvite — only one wins. The loser must
-    // resolve to the winner's user, NOT no-invite (which would make the
-    // client delete the winner's just-provisioned Firebase credential too).
+  it("observes a concurrent same-uid winner inside the serialized transaction and returns its active user without claiming an invite", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null); // initial existing-user check: neither has a User yet
-    claimPendingInvite.mockResolvedValueOnce(null); // this call lost the race
     const winnerUser = {
       firebaseUid: "uid1",
       status: "active",
       preferredLocale: "en-US",
     };
-    findUserByFirebaseUid.mockResolvedValueOnce(winnerUser); // re-read finds the winner's User
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null) // initial fast-path check
+      .mockResolvedValueOnce(winnerUser); // inside serialized tx
 
     const result = await resolveOrProvision(decodedToken());
 
     expect(result).toEqual({ ok: true, user: winnerUser });
+    expect(abortTransaction).toHaveBeenCalledTimes(1);
+    expect(claimPendingInvite).not.toHaveBeenCalled();
     expect(createUserFromInvite).not.toHaveBeenCalled();
-    expect(revertInviteClaim).not.toHaveBeenCalled();
-    expect(findUserByFirebaseUid).toHaveBeenNthCalledWith(1, "uid1");
-    expect(findUserByFirebaseUid).toHaveBeenNthCalledWith(2, "uid1");
   });
 
-  it("returns disabled (not ok) when the concurrent winner's user is disabled", async () => {
+  it("returns disabled (not ok) when the concurrent winner's user observed inside the transaction is disabled", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    claimPendingInvite.mockResolvedValueOnce(null);
-    findUserByFirebaseUid.mockResolvedValueOnce({
-      firebaseUid: "uid1",
-      status: "disabled",
-    });
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ firebaseUid: "uid1", status: "disabled" });
 
     const result = await resolveOrProvision(decodedToken());
 
     expect(result).toEqual({ ok: false, reason: "disabled" });
-    expect(createUserFromInvite).not.toHaveBeenCalled();
+    expect(abortTransaction).toHaveBeenCalledTimes(1);
+    expect(claimPendingInvite).not.toHaveBeenCalled();
   });
 
   it("returns no-invite without any DB lookup when the token carries no email", async () => {
@@ -248,10 +338,10 @@ describe("resolveOrProvision", () => {
 
     expect(result).toEqual({ ok: false, reason: "no-invite" });
     expect(findUserByFirebaseUid).not.toHaveBeenCalled();
-    expect(claimPendingInvite).not.toHaveBeenCalled();
+    expect(withAdminTransaction).not.toHaveBeenCalled();
   });
 
-  it("rejects an unverified email on first sign-in even with a matching invite, creating nothing", async () => {
+  it("rejects an unverified email on first sign-in without opening a fence transaction or touching invites", async () => {
     const { resolveOrProvision } = await import("./provision");
     findUserByFirebaseUid.mockResolvedValueOnce(null);
 
@@ -260,9 +350,10 @@ describe("resolveOrProvision", () => {
     );
 
     expect(result).toEqual({ ok: false, reason: "email-unverified" });
+    expect(withAdminTransaction).not.toHaveBeenCalled();
+    expect(touchInviteProvisionFence).not.toHaveBeenCalled();
     expect(claimPendingInvite).not.toHaveBeenCalled();
     expect(createUserFromInvite).not.toHaveBeenCalled();
-    expect(revertInviteClaim).not.toHaveBeenCalled();
   });
 
   it("treats a missing email_verified claim as unverified (fail closed)", async () => {
@@ -274,82 +365,69 @@ describe("resolveOrProvision", () => {
     );
 
     expect(result).toEqual({ ok: false, reason: "email-unverified" });
-    expect(createUserFromInvite).not.toHaveBeenCalled();
+    expect(withAdminTransaction).not.toHaveBeenCalled();
   });
 
-  it("provisions a new user on first sign-in when the email IS verified (happy path stays green)", async () => {
+  it("returns provisioning-conflict (leaving invite rollback to transaction abort) when createUserFromInvite fails with a non-duplicate error", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
+    findUserByFirebaseUid.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     claimPendingInvite.mockResolvedValueOnce({
       _id: "invite1",
       roleIds: ["r1"],
       locale: "en-US",
+      acceptedAt: new Date(),
     });
-    const createdUser = { firebaseUid: "uid1", preferredLocale: "en-US" };
-    createUserFromInvite.mockResolvedValueOnce(createdUser);
-
-    const result = await resolveOrProvision(
-      decodedToken({ email_verified: true }),
-    );
-
-    expect(createUserFromInvite).toHaveBeenCalled();
-    expect(result).toEqual({ ok: true, user: createdUser });
-  });
-
-  it("re-reads and returns the concurrently-created user (E11000 idempotency is user.service's job)", async () => {
-    const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    claimPendingInvite.mockResolvedValueOnce({
-      _id: "invite1",
-      roleIds: [],
-      locale: "es-AR",
-    });
-    const existing = { firebaseUid: "uid1", preferredLocale: "es-AR" };
-    createUserFromInvite.mockResolvedValueOnce(existing);
-
-    const result = await resolveOrProvision(decodedToken());
-
-    expect(result).toEqual({ ok: true, user: existing });
-    expect(revertInviteClaim).not.toHaveBeenCalled();
-  });
-
-  it("reverts the claim (with its acceptedAt) and returns provisioning-conflict when createUserFromInvite fails for a non-duplicate reason after a successful claim", async () => {
-    const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    const acceptedAt = new Date("2026-01-01T00:00:00.000Z");
-    const invite = { _id: "invite1", roleIds: ["r1"], locale: "en-US", acceptedAt };
-    claimPendingInvite.mockResolvedValueOnce(invite);
     createUserFromInvite.mockRejectedValueOnce(new Error("mongo write failed"));
 
     const result = await resolveOrProvision(decodedToken());
 
-    expect(revertInviteClaim).toHaveBeenCalledWith("invite1", acceptedAt);
     expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
   });
 
-  it("reverts the claim and returns provisioning-conflict (never rethrows) on a duplicate-key error that survives createUserFromInvite's own recovery (Codex round-4 P2)", async () => {
-    // createUserFromInvite already retries E11000 internally by re-reading
-    // the user by firebaseUid (covered in user.service.test.ts); it only
-    // rethrows that error when its own re-read ALSO comes back empty — which
-    // happens precisely when the duplicate came from the EMAIL unique index
-    // (a re-invited address whose stale Mongo row still holds that email
-    // under a different/old firebaseUid), not the firebaseUid index. By the
-    // time this error reaches provision.ts, no user was created under THIS
-    // firebaseUid — reverting the claim is always correct, and the outcome
-    // is transient/ambiguous, never destructive.
+  it("re-reads by firebaseUid on an E11000 transaction abort and returns the concurrently-created user if it matches our uid", async () => {
     const { resolveOrProvision } = await import("./provision");
-    findUserByFirebaseUid.mockResolvedValueOnce(null);
-    const acceptedAt = new Date("2026-01-01T00:00:00.000Z");
-    const invite = { _id: "invite1", roleIds: ["r1"], locale: "en-US", acceptedAt };
-    claimPendingInvite.mockResolvedValueOnce(invite);
-    const duplicateKeyError = Object.assign(new Error("duplicate"), {
-      code: 11000,
+    const existing = {
+      firebaseUid: "uid1",
+      status: "active",
+      preferredLocale: "es-AR",
+    };
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null) // fast-path
+      .mockResolvedValueOnce(null) // inside tx
+      .mockResolvedValueOnce(existing); // post-E11000 re-read
+    claimPendingInvite.mockResolvedValueOnce({
+      _id: "invite1",
+      roleIds: ["r1"],
+      locale: "es-AR",
+      acceptedAt: new Date(),
     });
-    createUserFromInvite.mockRejectedValueOnce(duplicateKeyError);
+    createUserFromInvite.mockRejectedValueOnce(
+      Object.assign(new Error("duplicate"), { code: 11000 }),
+    );
 
     const result = await resolveOrProvision(decodedToken());
 
-    expect(revertInviteClaim).toHaveBeenCalledWith("invite1", acceptedAt);
+    expect(result).toEqual({ ok: true, user: existing });
+  });
+
+  it("returns provisioning-conflict on an E11000 transaction abort when the duplicate came from the email unique index (no row for our uid)", async () => {
+    const { resolveOrProvision } = await import("./provision");
+    findUserByFirebaseUid
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    claimPendingInvite.mockResolvedValueOnce({
+      _id: "invite1",
+      roleIds: ["r1"],
+      locale: "en-US",
+      acceptedAt: new Date(),
+    });
+    createUserFromInvite.mockRejectedValueOnce(
+      Object.assign(new Error("duplicate"), { code: 11000 }),
+    );
+
+    const result = await resolveOrProvision(decodedToken());
+
     expect(result).toEqual({ ok: false, reason: "provisioning-conflict" });
   });
 });
