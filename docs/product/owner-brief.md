@@ -48,9 +48,9 @@ run's pending brief and moved here in one docs pull request at the end of a run.
   with no website call-site or pixel change; document them as the scale and add `display`, `small`,
   and a new 11px `2xs` step (admin media-picker `text-[10px]` badge folds into `2xs`). Visual QA
   captures staging screenshots of `/`, `/community`, `/blog/[slug]`, and `/predicas/[slug]` (light
-  - dark, 1440px + 375px) before merge and compares staging after merge against them. `Spinner`
-    takes its screen-reader text as a prop (keeping `@idcr/ui` free of `next-intl`); `IconCard`
-    stays app-local because it depends on website motion components.
+  and dark, 1440px and 375px) before merge and compares staging after merge against them. `Spinner`
+  takes its screen-reader text as a prop (keeping `@idcr/ui` free of `next-intl`); `IconCard`
+  stays app-local because it depends on website motion components.
 - 2026-12-11 ICR-248: **Start in parallel with `ICR-247`; shared `ThemeToggle` keeps each app's
   current look; browser QA runs on both previews before merge.** Rebase on `main` and merge only
   after `ICR-247` merges. Shared `ThemeToggle` keeps each app's current look via variants (website
@@ -247,7 +247,8 @@ run's pending brief and moved here in one docs pull request at the end of a run.
   from the shared error type, and the runtime known-key fallback to `ERROR_UNEXPECTED` stays
   because the wire is untrusted, keeping zero runtime behaviour change. Cites `ICR-152` Original
   request (Scope bullet 3 and Out of scope "zero runtime behaviour change").
-- 2026-12-24 ICR-152: **Risk hint raised to sensitive (diff touches `apps/web/src/app/api/**`and`apps/web/src/service/**`).** Both paths are listed in `risk.sensitivePaths`, so the ticket
+- 2026-12-24 ICR-152: **Risk hint raised to sensitive** (diff touches `apps/web/src/app/api/**`
+  and `apps/web/src/service/**`). Both paths are listed in `risk.sensitivePaths`, so the ticket
   carries `Risk hint: sensitive` instead of the original light QA depth suggestion. This raises,
   never lowers, the tier; `tier.mjs` still classifies from the real diff. AC 2 was also restated
   naming message keys by constant because the original JSON examples were scrubbed to placeholders;
