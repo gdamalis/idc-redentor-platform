@@ -16,8 +16,11 @@
     "verify:trace": "node scripts/verify-pdf-trace.mjs"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": "eslint --fix",
-    "*.{json,md,css}": "prettier --write"
+    "*.{ts,tsx,js,jsx,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,css,yaml,yml}": "prettier --write"
   },
   "dependencies": {
     "@idcr/content": "workspace:*",
