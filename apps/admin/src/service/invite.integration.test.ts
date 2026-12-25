@@ -17,17 +17,27 @@ const {
   requirePermissionMock,
   revalidatePathMock,
   sendInviteEmailMock,
+  firebaseAuthMock,
   afterListRolesHook,
   seenListRolesSessions,
 } = vi.hoisted(() => ({
   requirePermissionMock: vi.fn(),
   revalidatePathMock: vi.fn(),
   sendInviteEmailMock: vi.fn().mockResolvedValue(true),
+  firebaseAuthMock: {
+    getUserByEmail: vi.fn(),
+    createUser: vi.fn(),
+    generatePasswordResetLink: vi.fn(),
+  },
   afterListRolesHook: {
     current: null as (() => Promise<void>) | null,
   },
   seenListRolesSessions: [] as Array<ClientSession | undefined>,
 }));
+
+// `server-only` throws under plain Node module resolution (no "react-server"
+// condition), and `users/actions.ts` reaches it through `invite-firebase.ts`.
+vi.mock("server-only", () => ({}));
 
 vi.mock("@src/lib/rbac/require-permission", () => ({
   requirePermission: requirePermissionMock,
@@ -55,6 +65,10 @@ vi.mock("@src/service/auth-email", () => ({
   sendInviteEmail: sendInviteEmailMock,
 }));
 
+vi.mock("@src/lib/firebase/admin", () => ({
+  getAdminAuth: () => firebaseAuthMock,
+}));
+
 vi.mock("@src/service/role.service", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@src/service/role.service")>();
@@ -63,7 +77,8 @@ vi.mock("@src/service/role.service", async (importOriginal) => {
     listRoles: async (...args: Parameters<typeof actual.listRoles>) => {
       seenListRolesSessions.push(args[0]);
       const roles = await actual.listRoles(...args);
-      const hook = afterListRolesHook.current;
+      // Only in-transaction reads: `inviteUserAction`'s pre-check has no session.
+      const hook = args[0] ? afterListRolesHook.current : null;
       if (hook) {
         afterListRolesHook.current = null;
         await hook();
@@ -171,6 +186,7 @@ beforeEach(async () => {
   await harness.reset();
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
 });
 
 afterAll(async () => {
@@ -690,6 +706,14 @@ describe("createInvite E11000 error-mapping and inviteUserAction retry wiring (d
     if (!winner.ok) return;
     const concurrentWinnerId = winner.inviteId;
 
+    const inviteUrl = "https://firebase.test/action?mode=resetPassword";
+    vi.stubEnv("NEXT_PUBLIC_ADMIN_BASE_URL", "https://admin.test");
+    firebaseAuthMock.getUserByEmail.mockRejectedValue({
+      code: "auth/user-not-found",
+    });
+    firebaseAuthMock.createUser.mockResolvedValue({ uid: "fb-action-race" });
+    firebaseAuthMock.generatePasswordResetLink.mockResolvedValue(inviteUrl);
+
     seenListRolesSessions.length = 0;
 
     afterListRolesHook.current = async () => {
@@ -727,14 +751,28 @@ describe("createInvite E11000 error-mapping and inviteUserAction retry wiring (d
       ok: true,
       data: { emailSent: true, refreshed: true },
     });
+    // The pre-transaction role check reads without a session (ICR-182 AC 1).
     // Attempt 1 hit genuine partial-unique-index E11000 -> insert-race and
     // aborted; Attempt 2 ran in a brand-new withAdminTransaction (distinct
     // ClientSession, not a driver retry on the same session) and executed the
     // real untouched `findOneAndUpdate` upsert to refresh in place.
-    expect(seenListRolesSessions).toHaveLength(2);
-    expect(seenListRolesSessions[0]).toBeDefined();
+    expect(seenListRolesSessions).toHaveLength(3);
+    expect(seenListRolesSessions[0]).toBeUndefined();
     expect(seenListRolesSessions[1]).toBeDefined();
-    expect(seenListRolesSessions[0]).not.toBe(seenListRolesSessions[1]);
+    expect(seenListRolesSessions[2]).toBeDefined();
+    expect(seenListRolesSessions[1]).not.toBe(seenListRolesSessions[2]);
+
+    // The Mongo retry must not repeat Firebase work (ICR-182 AC 4).
+    expect(firebaseAuthMock.getUserByEmail).toHaveBeenCalledTimes(1);
+    expect(firebaseAuthMock.createUser).toHaveBeenCalledExactlyOnceWith({
+      email: "action-race@idcr.org",
+      emailVerified: true,
+    });
+    expect(
+      firebaseAuthMock.generatePasswordResetLink,
+    ).toHaveBeenCalledExactlyOnceWith("action-race@idcr.org", {
+      url: "https://admin.test/es-AR/login",
+    });
 
     // Pending invite was updated in place to Attempt 2's roleIds, keeping the
     // winner's `_id`.
@@ -756,7 +794,12 @@ describe("createInvite E11000 error-mapping and inviteUserAction retry wiring (d
     expect(audits).toHaveLength(1);
     expect(audits[0]?.action).toBe("user.invite");
     expect(audits[0]?.targetId).toBe(concurrentWinnerId);
-    expect(sendInviteEmailMock).toHaveBeenCalledTimes(1);
+    expect(audits[0]?.after).toMatchObject({ firebaseAction: "created" });
+    expect(sendInviteEmailMock).toHaveBeenCalledExactlyOnceWith({
+      to: "action-race@idcr.org",
+      inviteUrl,
+      locale: "es-AR",
+    });
     expect(revalidatePathMock).toHaveBeenCalledTimes(1);
   });
 });
