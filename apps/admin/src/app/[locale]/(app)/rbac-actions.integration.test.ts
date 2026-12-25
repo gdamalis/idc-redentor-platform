@@ -33,6 +33,10 @@ const {
   },
 }));
 
+// `server-only` throws under plain Node module resolution (no "react-server"
+// condition), and `users/actions.ts` reaches it through `invite-firebase.ts`.
+vi.mock("server-only", () => ({}));
+
 vi.mock("@src/lib/rbac/require-permission", () => ({
   requirePermission: requirePermissionMock,
 }));
