@@ -139,57 +139,56 @@ Given a verified `DecodedIdToken`:
    — nothing to match, so nothing is looked up.
 2. `findUserByFirebaseUid(decoded.uid)` — a **returning** user. `active` ⇒ `{ ok:true, user }`
    (invite untouched); `disabled` ⇒ `{ ok:false, reason:"disabled" }`.
-3. First sign-in (no matching `AdminUser` yet): after gating on `decoded.email_verified === true`
-   (unverified sign-ins and returning users both bypass the fence transaction completely — zero
-   overhead and zero unverified DoS), `resolveOrProvision` runs the per-email UID-fence check,
-   concurrent-winner check, `claimPendingInvite`, and `createUserFromInvite` inside **one**
-   `withAdminTransaction`:
-   - **Per-email UID fence (`touchInviteProvisionFence`, `src/service/invite-provision-fence.service.ts`)**:
-     touches and increments `{ _id: normalizedEmail }` in `invite_provision_fences` (pre-ensured
-     outside the transaction via `$setOnInsert`, with a 7-day document-level cleanup TTL on
-     `updatedAt` matching `INVITE_EXPIRY_MS`). Touching this shared single document inside
-     `session` forces MongoDB WiredTiger `WriteConflict` serialization against
-     `reconcileInvitedFirebaseAccount`'s orphan-fencing transaction for the same email, prunes
-     already-expired fence entries (`$pull: { fences: { expiresAt: { $lte: now } } }`), and
-     **never extends `updatedAt` on existing documents or any fence entry's `expiresAt`**
-     (`$setOnInsert: { updatedAt: now }` only). If `isUidFenced(fence, decoded.uid)` is true
-     (`fence.fences` holds any non-expired `{ uid, token, fencedAt, expiresAt }` entry with
-     `expiresAt > now` for `decoded.uid`), `resolveOrProvision` aborts the transaction immediately
-     (leaving any pending invite untouched and creating zero `AdminUser`) and returns
-     `{ ok: false, reason: "provisioning-conflict" }` (409, retryable). Each fence entry has a
-     fixed, non-renewable 15-minute `expiresAt` (`FENCE_ENTRY_TTL_MS`, 3× Vercel's hard 5-minute
-     serverless function ceiling) paired with a 1-minute pre-delete wall-clock safety margin in
-     `invite-firebase.ts`, so no in-flight `deleteUser` can outlive its fence while a failed or
-     ambiguous `deleteUser` automatically recovers after 15 minutes even if sign-in retries occur
-     every minute in between.
-   - **Serialized concurrent-winner check**: re-reads `findUserByFirebaseUid(decoded.uid, session)`
-     inside the same serialized snapshot. If a concurrent same-uid exchange won ahead of us, aborts
-     and resolves like the returning-user path (`active` ⇒ `ok`, `disabled` ⇒
-     `{ ok:false, reason:"disabled" }`).
-   - **Atomic invite claim**: `claimPendingInvite(email, session)` atomically finds and accepts a
-     pending, unexpired invite in a single `findOneAndUpdate` (filter: pending + unexpired +
-     normalized email; update: `status: "accepted"`, stamps `acceptedAt`; `returnDocument: "after"`).
-     If no pending invite matched, `resolveOrProvision` queries
-     `findAcceptedInviteByEmail(email, session)` (filtering `status: "accepted"` directly so an
-     older revoked doc can never shadow a newer accepted one) before aborting:
-     - an accepted invite exists ⇒ cannot prove "never invited" (Codex round-4/5 P1
-       provable-negative distinction) ⇒ `{ ok: false, reason: "provisioning-conflict" }`;
-     - no accepted invite exists ⇒ provably `{ ok: false, reason: "no-invite" }`, and nothing is
-       written.
+3. First sign-in (no matching `AdminUser` yet): `claimPendingInvite(email)` **atomically** finds
+   and accepts a pending, unexpired invite in a single `findOneAndUpdate` (filter: pending +
+   unexpired + normalized email; update: `status: "accepted"`, stamps `acceptedAt`;
+   `returnDocument: "after"`). Folding the find and the accept into one Mongo operation closes a
+   TOCTOU window a separate read-then-write left open: an invite revoked or expired **between** the
+   two steps could otherwise still provision a user. No match can mean a genuine `no-invite`
+   (expired/revoked/mismatched) — **or** a lost race: a concurrent same-uid exchange claimed this
+   exact invite and provisioned the `AdminUser` a moment earlier. `resolveOrProvision` re-reads
+   `findUserByFirebaseUid(decoded.uid)` before concluding anything; if the concurrent winner's user
+   now exists it resolves exactly like the returning-user path (step 2 — `active` ⇒ `ok`,
+   `disabled` ⇒ `{ ok:false, reason:"disabled" }`).
 
-   - **Atomic `AdminUser` insert and rollback**: `createUserFromInvite(..., session)` inserts the
-     `AdminUser` (seeding `roleIds` and `preferredLocale` from the invite) in the same transaction.
-     If the insert throws for any reason (e.g. an `E11000` on the `email` unique index or a
-     transient write failure), `withAdminTransaction` aborts the transaction automatically, rolling
-     back the invite claim atomically so no invite is ever stranded `"accepted"` without an
-     `AdminUser`. Outside the aborted transaction, an `E11000` re-reads `findUserByFirebaseUid`
-     once (resolving to the concurrent same-uid winner if present) and otherwise returns
-     `{ ok: false, reason: "provisioning-conflict" }`.
+   **The provable-negative distinction (Codex round-4 P1 fix).** That re-read alone is NOT proof of
+   `no-invite` — it's a point-in-time check with no synchronization against the concurrent winner's
+   `insertOne`, so the loser can observe an empty re-read while the winner is still mid-
+   `createUserFromInvite`. A `no-invite` response is destructive downstream (the client deletes the
+   Firebase credential on it — see below), so it may **only** be returned when the negative is
+   provable. When the re-read comes back empty, `resolveOrProvision` looks up the invite by email
+   in ANY status (`findInviteByEmail`) and branches:
+   - `status === "accepted"` ⇒ someone claimed it — a concurrent winner still mid-provision, or an
+     earlier acceptance by an unrelated `firebaseUid`. Either way "never invited" cannot be proven:
+     `{ ok:false, reason:"provisioning-conflict" }` — transient, never destructive.
+   - no invite doc at all, or one that's `revoked`/expired `pending` ⇒ provably `no-invite`, safe
+     for the client's cleanup, and **nothing is written**.
 
-   Zero Firebase Admin SDK calls run inside `withAdminTransaction`. Outside a transaction,
-   `createUserFromInvite` retains its `E11000` same-uid idempotency helper, and `invite.service.ts`
-   retains its guarded `revertInviteClaim` helper; `resolveOrProvision` itself relies on atomic
-   transaction abort instead of out-of-band claim reversion.
+   A claimed invite creates the `AdminUser` (seeding `roleIds` and `preferredLocale` from the
+   invite — see below) and returns `{ ok:true, user }`. **Codex round-4 P2 fix**: if that create
+   throws for ANY reason, the claim is unconditionally reverted via
+   `revertInviteClaim(invite._id, invite.acceptedAt)` and `{ ok:false,
+reason:"provisioning-conflict" }` is returned — `provision.ts` no longer special-cases or rethrows
+   a duplicate-key (E11000) error. `createUserFromInvite`'s own internal E11000 recovery already
+   returns the existing user when the duplicate resolves to OUR `firebaseUid` (see below), so that
+   success path never reaches this catch; an error here can only mean either a non-duplicate write
+   failure, or a duplicate whose internal re-read (by `firebaseUid`) also came back empty — which
+   happens precisely when the duplicate came from the **email** unique index (a re-invited address
+   whose stale Mongo row still holds that email under a different/old `firebaseUid`, or a recreated
+   Firebase account with a new uid). In every such case WE created no user, so reverting the claim
+   is always correct — the prior behavior (rethrowing E11000 unconditionally) 500'd the request and
+   left the invite stranded `"accepted"` with no `AdminUser`. The revert's own `updateOne` is
+   **conditional**, guarded by `{ _id, status: "accepted", acceptedAt }` (the exact triple this
+   claim itself set), not `_id` alone. An `_id`-only revert would blindly overwrite whatever the
+   invite's CURRENT status is; the guard means a newer transition that happened between the claim
+   and this revert — e.g. an admin concurrently revoking the invite — can never be clobbered back
+   to `"pending"` (which would make a revoked invite usable again). A mismatched filter simply
+   matches zero documents — a safe no-op — instead of a blind revert.
+
+A duplicate-key error (E11000) on the `users.firebaseUid` unique index during the create — two
+concurrent first sign-ins racing for the SAME `firebaseUid` — is treated by `createUserFromInvite`
+itself as "someone else just provisioned this user": re-read via `findUserByFirebaseUid` and return
+that, rather than surfacing the conflict. `provision.ts` never sees this success case.
 
 ### `provisioning-conflict`: the non-destructive catch-all
 
@@ -234,110 +233,11 @@ cleanup was removed** after an expert review, deliberately, and must not be re-a
    leaving the credential in place creates no path to inherit an invite that wasn't earned.
 
 **The one legitimate concern the cleanup was trying to address — a pre-existing Firebase account
-for an address that's about to be invited — is handled server-side at invite CREATION, never at
-sign-in (ICR-182).** `src/lib/auth/invite-firebase.ts`'s `reconcileInvitedFirebaseAccount` runs
-inside `inviteUserAction` (`(app)/users/actions.ts`) after permission, Zod, and pre-transaction
-role-existence checks, and strictly **before** `withAdminTransaction`:
-
-0. **Fail-fast base URL check** → validates and trims `NEXT_PUBLIC_ADMIN_BASE_URL` before calling
-   `getAdminAuth()` or mutating Firebase Auth; a blank value returns
-   `{ ok: false, reason: "link-generation-failed" }` with zero Firebase calls.
-1. **No Firebase account (`auth/user-not-found`)** → `createUser({ email, emailVerified: true })`
-   (satisfying `resolveOrProvision`'s `decoded.email_verified === true` gate by construction) →
-   `action: "created"`.
-2. **Existing verified account (`emailVerified === true`)** (e.g. a prior refused Google sign-in or
-   a refreshed pending invite) → checks `isUidFencedForEmail(email, uid)` (`fences: { $elemMatch:
-{ uid, expiresAt: { $gt: now } } }`): if no non-expired fence entry exists (the normal case, or
-   after a prior failed delete's fixed 15-minute fence expires), reuses without calling
-   `deleteUser` → `action: "reused"`; if still actively fenced by an in-flight or recently failed
-   orphan deletion, fails closed (`{ ok: false, reason: "provision-failed" }`) without calling
-   `deleteUser` so a verified account is never blindly deleted.
-3. **Existing unverified account (`emailVerified !== true`)** → uses a **serializable per-email
-   token-scoped UID-fencing protocol** in MongoDB (`invite_provision_fences`,
-   `src/service/invite-provision-fence.service.ts`), with a fixed, non-renewable 15-minute
-   per-entry expiry (`FENCE_ENTRY_TTL_MS = 15 * 60 * 1000`, 3× Vercel's hard 5-minute serverless
-   function ceiling; never extended by sign-in retries) plus a 7-day document-level cleanup TTL on
-   `updatedAt`, keeping ALL Firebase Admin SDK calls strictly **outside** `withAdminTransaction`:
-   - **Pre-fence fresh Firebase read (`auth.getUser(uid)`)** (outside Mongo transactions): confirms
-     the account still exists, still matches the normalized email, and still has
-     `emailVerified !== true`. If `emailVerified` flipped to `true`, reuses if not fenced (or fails
-     closed with `provision-failed` if still fenced, never deleting a verified account); if vanished
-     (`auth/user-not-found`), fails closed (`provision-failed`); if lookup errors or email no longer
-     matches, fails closed (`lookup-failed`).
-
-   - **Pure-MongoDB fence + linkage transaction (`withAdminTransaction`, zero Firebase calls)**:
-     1. Generates a per-call `randomUUID()` fence token and calls
-        `fenceUidForEmail(email, existing.uid, fenceToken, session)` (`$inc: { version: 1 }`,
-        `$addToSet: { fences: { uid, token, fencedAt, expiresAt } }`, `$set: { updatedAt: now }`) on
-        `{ _id: normalizedEmail }`, forcing WiredTiger `WriteConflict` serialization against
-        `resolveOrProvision`'s transaction for the same email.
-     2. Checks BOTH `findUserByFirebaseUid(existing.uid, session)` and
-        `findUserByEmail(email, session)` inside the same serialized snapshot (covering both
-        `active` and `disabled` accounts so a disabled user's `firebaseUid` join key is never
-        broken).
-     3. If EITHER `AdminUser` exists → calls `await session.abortTransaction()` (rolling back the
-        fence so `existing.uid` is NOT blocked) and reuses (`action: "reused"`, never calling
-        `deleteUser`). Any Mongo error fails closed (`lookup-failed`) without calling `deleteUser`.
-     4. If NEITHER exists → commits. `{ uid, token, fencedAt, expiresAt }` is now durably recorded
-        in `fences` until its fixed, non-renewable `expiresAt` (15 minutes), so `existing.uid`
-        cannot be bound to an `AdminUser` by `resolveOrProvision` while deletion is in flight, while
-        automatically recovering after 15 minutes on a failed or ambiguous `deleteUser` regardless of
-        how many sign-in retries happen in between.
-
-   - **Post-fence `auth.getUser(uid)` re-check + pre-delete safety margin + orphan replacement
-     (strictly outside `withAdminTransaction`)**: immediately after the fence transaction commits
-     and immediately before `auth.deleteUser(existing.uid)`, re-reads `auth.getUser(existing.uid)`:
-     - If `auth/user-not-found` → account was already deleted concurrently; keeps the fence intact
-       and proceeds directly to replacement creation / `auth/email-already-exists` race handling.
-     - If any other error or `normalizeEmail(postFence.email) !== email` → aborts deletion,
-       best-effort pulls ONLY this caller's `{ uid, token }` via `unfenceUidTokenForEmail`, and
-       returns `{ ok: false, reason: "lookup-failed" }`.
-     - If `postFence.emailVerified === true` → the account verified its email during the MongoDB
-       transaction (including any `WriteConflict` retries) before `deleteUser` ran; aborts deletion
-       and pulls ONLY this caller's `{ uid, token }` via `unfenceUidTokenForEmail`:
-       - `stillFenced === false` (no other reconciler holds a non-expired fence on this UID) →
-         reuses `existing.uid` (`action: "reused"`).
-       - `stillFenced === true` (another concurrent reconciler still holds its own non-expired fence
-         token and may be actively deleting `existing.uid`) → keeps the other caller's fence intact
-         and fails closed (`{ ok: false, reason: "provision-failed" }`) without reusing or deleting.
-       - Unfence error → fails closed (`{ ok: false, reason: "lookup-failed" }`).
-
-     - **Pre-delete wall-clock safety margin (`DELETE_SAFETY_MARGIN_MS = 60_000`)**: immediately
-       before calling `auth.deleteUser(existing.uid)`, verifies
-       `Date.now() + DELETE_SAFETY_MARGIN_MS < fenceExpiresAt.getTime()`. If the process stalled
-       ≥14 minutes before issuing `deleteUser`, aborts deletion cleanly (best-effort
-       `unfenceUidTokenForEmail`) and returns `{ ok: false, reason: "provision-failed" }` instead of
-       calling `deleteUser` near fence expiry.
-     - Only when `postFence.emailVerified === false && normalizeEmail(postFence.email) === email`
-       and strictly inside the safety margin calls `auth.deleteUser(existing.uid)` (tolerating
-       `auth/user-not-found` if a concurrent reconciler already deleted it; failing closed with
-       `provision-failed` on unexpected errors) followed by
-       `auth.createUser({ email, emailVerified: true })` (producing a brand-new unfenced UID, or
-       resolving `auth/email-already-exists` via one re-read if a concurrent reconciler already
-       created the replacement) → `action: "recreated"`, leaving
-       `{ uid, token, fencedAt, expiresAt }` fenced until its fixed 15-minute expiry and never
-       blindly verifying an untrusted self-registered account whose password an attacker may hold.
-
-   - **Firebase Admin SDK boundary**: `firebase-admin/auth`'s `deleteUser(uid)` offers no
-     conditional or compare-and-swap (CAS) precondition parameter. The residual sub-millisecond RPC
-     gap between the post-fence `auth.getUser(uid)` check and `auth.deleteUser(uid)` is bounded by
-     the durable MongoDB UID fence (which prevents any concurrent `resolveOrProvision` from binding
-     the fenced UID to an `AdminUser` or consuming an invite) and `apps/admin`'s invite-only,
-     no-email-change, Mongo-authoritative architecture (uninvited Firebase accounts are inert with
-     no `AdminUser` row, and `apps/admin` exposes no self-service email-change flow).
-
-4. **Concurrent `createUser` race (`auth/email-already-exists`)** → re-read `getUserByEmail(email)`
-   once: reuse if verified (and not fenced) or Mongo-linked, otherwise return `{ ok: false, reason:
-"provision-failed" }` without entering an unbounded delete/create loop.
-
-Every reconciled account then calls `generatePasswordResetLink(email, { url:
-"${NEXT_PUBLIC_ADMIN_BASE_URL}/${locale}/login" })` (trailing slashes stripped from the base URL),
-so the invite email carries a working password-set link. `getAdminAuth()` is invoked lazily inside
-`reconcileInvitedFirebaseAccount` (never at import time) so offline builds with blank `FIREBASE_*`
-env vars remain unaffected. Any Firebase reconciliation or link-generation failure fails closed
-(`{ ok: false, reason: "provision-failed" }` from `inviteUserAction`) with zero Mongo `Invite`
-writes, zero audit records, and zero emails sent. `login-form.tsx` remains untouched with zero
-client-side `deleteUser` calls.
+for an address that's about to be invited — belongs to invite CREATION, not sign-in.** A later
+ticket must handle it server-side, at the point an admin creates an `Invite`: look the email up
+with the Admin SDK (`getUserByEmail`) and either reuse the existing credential (set
+`emailVerified`, send a password-set link) or deliberately delete-and-recreate it — never as a side
+effect of a refused sign-in. See `tasks/specs/ICR-127-admin-firebase-auth.md` § 11 Open Questions.
 
 **`disabled` and `provisioning-conflict` were never destructive either way.** A `disabled` user's
 account is a real, provisioned `AdminUser` an admin deliberately disabled (e.g. offboarding) — its
@@ -410,12 +310,7 @@ build `{ subject, html, text }` from `getTranslations({ locale, namespace: "auth
 rendering in **both** `es-AR` and `en-US`.
 
 - **Invite email** locale is **`invite.locale`** (not the sender's UI locale) — an English-first
-  invitee gets an English email whose `inviteUrl` is a Firebase password-set link generated via
-  `getAdminAuth().generatePasswordResetLink(...)` (inside `reconcileInvitedFirebaseAccount`,
-  ICR-182) with `actionCodeSettings.url` pointing back at
-  `${NEXT_PUBLIC_ADMIN_BASE_URL}/{locale}/login`. Firebase's own email is never triggered, and if
-  link generation fails (or `NEXT_PUBLIC_ADMIN_BASE_URL` is blank), `inviteUserAction` fails closed
-  with `provision-failed` rather than falling back to a bare `/{locale}/login` URL.
+  invitee gets an English email that links to `/en-US/login`.
 - **Password-reset email** locale is the requester's current UI locale (the person on
   `/reset-password` right now).
 - The reset link itself comes from `getAdminAuth().generatePasswordResetLink(...)`
@@ -436,9 +331,6 @@ Every auth outcome in this flow is a return value:
 
 - `SessionResult` (`src/service/types.ts`) — the discriminated union threaded through
   `resolveOrProvision`, `getCurrentUser`, and the session route.
-- `ReconcileInvitedFirebaseResult` (`src/lib/auth/invite-firebase.ts`) — the discriminated union
-  returned by server-side invite reconciliation (`created` / `reused` / `recreated` vs.
-  `lookup-failed` / `provision-failed` / `link-generation-failed`).
 - `verifySession(cookie, checkRevoked)` returns `DecodedIdToken | null` — never throws past its own
   try/catch.
 - `requestPasswordReset` / `setPreferredLocale` return `{ ok: boolean }` (or `{ ok: true }` always,

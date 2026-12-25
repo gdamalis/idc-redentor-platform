@@ -284,8 +284,7 @@
     },
     "errors": {
       "notFound": "No encontramos a ese usuario. Puede que ya haya sido eliminado.",
-      "conflict": "Ya hay una invitación pendiente para ese email.",
-      "provisionFailed": "No pudimos preparar la cuenta de acceso para ese email. Intentá de nuevo en unos momentos."
+      "conflict": "Ya hay una invitación pendiente para ese email."
     }
   },
   "rbac": {

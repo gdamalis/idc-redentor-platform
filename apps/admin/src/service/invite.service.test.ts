@@ -149,18 +149,6 @@ describe("findAcceptedInviteByEmail", () => {
     expect(query).toEqual({ email: "reinvited@bar.com", status: "accepted" });
     expect(invite?.status).toBe("accepted");
   });
-
-  it("forwards an optional ClientSession when provided", async () => {
-    const { findAcceptedInviteByEmail } = await import("./invite.service");
-    findOne.mockResolvedValueOnce(null);
-    const session = { id: "tx" } as unknown as import("mongodb").ClientSession;
-
-    expect(await findAcceptedInviteByEmail("foo@bar.com", session)).toBeNull();
-    expect(findOne).toHaveBeenCalledWith(
-      { email: "foo@bar.com", status: "accepted" },
-      { session },
-    );
-  });
 });
 
 describe("claimPendingInvite", () => {
@@ -202,17 +190,6 @@ describe("claimPendingInvite", () => {
     const result = await claimPendingInvite("foo@bar.com");
 
     expect(result).toBeNull();
-  });
-
-  it("forwards an optional ClientSession when provided", async () => {
-    const { claimPendingInvite } = await import("./invite.service");
-    findOneAndUpdate.mockResolvedValueOnce(null);
-    const session = { id: "tx" } as unknown as import("mongodb").ClientSession;
-
-    await claimPendingInvite("foo@bar.com", session);
-
-    const options = findOneAndUpdate.mock.calls[0]?.[2];
-    expect(options).toEqual({ returnDocument: "after", session });
   });
 });
 
