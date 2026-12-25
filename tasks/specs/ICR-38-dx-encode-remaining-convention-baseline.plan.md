@@ -10,49 +10,63 @@ Spec: [`ICR-38-dx-encode-remaining-convention-baseline.md`](./ICR-38-dx-encode-r
 > - Leave `<mainRepoRoot>/.yoke/runs/_project/owner-brief-pending.md` untouched (emptied only after merge per `yoke/skills/orchestrate/SKILL.md` § 4).
 > - Prettier Markdown hygiene (`ICR-134` lesson): backtick all globs, file paths, and identifiers with underscores (`@lib/content/*`, `apps/web/src/app/api/*`, `visitor_id`, etc.) and verify with `pnpm format:check` after every edit.
 
-## Checkpoint 1 — Encode remaining §10 conventions in `CLAUDE.md` & refresh `docs/architecture/code-patterns-and-conventions.md` (AC1, AC2)
+## Checkpoint 1 — Encode remaining §10 conventions in `CLAUDE.md` (AC1)
 
 - **Files touched:**
   - `CLAUDE.md`
-  - `docs/architecture/code-patterns-and-conventions.md`
 - **Work:**
-  1. In `CLAUDE.md` `## Code Conventions`:
+  1. In `CLAUDE.md` `### Content & data paths` (line 107):
+     - Tighten the ASCII diagram `Reads:` line from `→ RSC pages/components` to `→ RSC pages/layout` so it aligns with the fetch-in-page rule.
+  2. In `CLAUDE.md` `## Code Conventions`:
      - Update the **Functional-first — avoid classes** bullet to cite `apps/web/src/service/like.service.ts` (`LikesOutcome`) explicitly as the discriminated-union failure-return example (`{ ok: true; ... } | { ok: false; reason: ... }`) and note the factory + adapter + `interface` + env-switch pattern for pluggable integrations (per `apps/web/src/service/mailing.service.ts`).
-     - Add explicit bullets for the four unwritten §10 conventions:
+     - Tighten the **RSC-first** bullet (`CLAUDE.md:149`) to explicitly encode §10 #2: RSC-by-default — add `'use client'` only when a component needs a React hook or browser API (i18n alone on the server is not a reason), pushing the client boundary to the leaf (keeping error boundaries and Suspense for async work).
+     - Extend the **Naming** bullet (`CLAUDE.md:152`) to explicitly encode §10 #9's naming suffix and prop conventions: `get*` (`get*.ts`) for content getters in `apps/web/lib/content/`, `*.service.ts`, `*.adapter.ts`, `*.template.ts`, `*Variants` for CVA helpers, `on*` callback props, and `Readonly<>` page/metadata props (alongside the existing auxiliary-verb booleans, `handle*` event handlers, lowercase-dash directories, and named exports for components).
+     - Add explicit bullets for the four remaining unwritten §10 conventions:
        - **Fetch-in-page, render-in-component:** RSC pages (and the locale layout for shared chrome) fetch via `@lib/content/*` getters and pass typed props (`content`, `posts`, `sermons`) down; presentational components never fetch CMS content.
        - **Locale layout owns `<html>`/`<body>`, providers, and chrome:** `apps/web/src/app/[locale]/layout.tsx` renders `<html>`/`<body>`, fonts, providers (`ThemeProvider`, `NextIntlClientProvider`), GTM/consent/analytics, and site chrome (nav, footer, subscribe banner) fetched once; `apps/web/src/app/layout.tsx` stays bare (no `<html>`/`<body>`, mounting only `ThemeHeadBridge` + `{children}`).
        - **SSR-safe browser-only reads via `useSyncExternalStore`:** use `useSyncExternalStore` with an explicit server snapshot (e.g. `apps/web/src/hooks/use-consent-preference.ts`, `apps/web/src/components/features/blog-post-details/ShareButton.tsx`) whenever client code reads browser-only APIs (`localStorage`, `navigator.share`), avoiding hydration mismatches.
        - **SEO metadata via builders:** build page, article, and sermon metadata and JSON-LD through `@lib/metadata` (`buildPageMetadata`, `buildArticleMetadata`, `buildBreadcrumbJsonLd`, etc.) and `@lib/sermonMetadata` (`buildSermonMetadata`, `buildSermonJsonLd`) with hreflang alternates from `buildLocaleAlternates()` — avoid ad-hoc inline `Metadata` objects in pages.
-     - Update `CLAUDE.md` `## Documentation` bullet for `code-patterns-and-conventions.md` from `validated 2026-07-20` / `payload for ICR-38` to `validated 2026-12-25` and note that the §10 baseline is now encoded in `CLAUDE.md` (`ICR-38`).
-     - Confirm zero mentions of `Headless UI`, `Heroicons`, `react-hook-form`, or `@hookform/resolvers` in `CLAUDE.md`.
-  2. In `docs/architecture/code-patterns-and-conventions.md`:
-     - Update header metadata (`**Validated:** 2026-12-25`), section heading (`## Validation status & ticket map (2026-12-25)`), internal links (`#validation-status--ticket-map-2026-12-25`), and footer snapshot note.
-     - Add all post-2026-07-20 resolutions to `### ✅ Resolved since 2026-06-22 — do NOT re-fix`:
-       - `§3` / `§9` / `§11.1` UI seam & design-system convergence (`ICR-240`, `ICR-241`, `ICR-37`, `ICR-244`, `ICR-247`–`ICR-251`; note `buildOgImage` `||` remains a minor quirk).
-       - `§11.10` Hardcoded `"website"` DB name (`ICR-153` — `getWebsiteDb(client)` in `database.service.ts`; `COLLECTIONS` and `SITE_CONTENT_CACHE_TAG` in `@idcr/content`).
-       - `§6.3` MongoDB `maxPoolSize` (`ICR-157`).
-       - `§5.4` Typed `/api/subscribe` response contract (`ICR-152` — `subscribe.types.ts` + `subscribe.types.test-d.ts`).
-       - `§4` `ShareButton` `useSyncExternalStore` hydration check (`ICR-99`; runtime-zone #418s in `ICR-103`).
-       - `§3.5` Framer Motion `LazyMotion` + `m` isolation (`ICR-27`).
-       - Repo-wide Prettier formatting and local `format:check` gate (`ICR-134`).
-       - `§10` Convention baseline encoded in `CLAUDE.md` (`ICR-38`).
-     - Replace `### 🔴 Still open` with an accurate `### 🟡 Remaining live observations & open tickets` table reflecting live `main`:
-       - Remaining live observations (no active cleanup ticket): sequential getters in home page (4) and locale layout (3) (`ICR-31`/`ICR-42` canceled); `contact.service.ts` still throws while `like.service.ts` returns `LikesOutcome`; **6** API routes in `apps/web/src/app/api/` (`cron/likes-retention`, `likes`, `preview`, `preview/exit`, `revalidate`, `subscribe`) with mixed `NextRequest`/`Request` and `NextResponse.json`/`Response`; inline `Metadata` in `predicas/page.tsx` and `[topic]/page.tsx`; `buildOgImage` `||` in `apps/web/lib/metadata.ts` lines 42–43.
-       - Open tickets: `ICR-102` (Todo — relocate `PostActions`/`LikeButton`/`ShareButton` out of `blog-post-details/`), `ICR-24` (CMS-driven `/who-is-jesus` page), and **`ICR-182`** (remains open / In Testing in `apps/admin` after `PR #214` reverted `PR #202` `cbf5f7e`).
-     - Refresh `### 🆕 New findings` (remove stale `"to unify under ICR-34"` from item 5), `### Finding → ticket map`, and all stale inline status notes + §10/§11 annotations (`§2.3`, `§3.2`, `§5.2`, `§5.4`, `§5.6`, `§6.3`, `§6.4`, `§8.2`, `§8.5`, `§9`, `§10`, `§11`):
-       - Zero occurrences of `Contentful`.
-       - Zero references to closed `ICR-34`, `ICR-35`, or `ICR-36`.
-       - Zero already-resolved tickets (`ICR-153`, `ICR-99`, `ICR-37`, `ICR-23`, `ICR-30`, `ICR-32`, `ICR-33`, `ICR-152`, `ICR-157`, `ICR-38`) listed as open.
-       - API route count corrected from 5/7 to **6**.
+  3. In `CLAUDE.md` `## Documentation`:
+     - Update the bullet for `code-patterns-and-conventions.md` from `validated 2026-07-20` / `payload for ICR-38` to `validated 2026-12-25` and note that the §10 baseline is now encoded in `CLAUDE.md` (`ICR-38`).
+  4. Confirm zero mentions of `Headless UI`, `Heroicons`, `react-hook-form`, `@hookform/resolvers`, or `RSC pages/components` in `CLAUDE.md`.
 - **Verification steps:**
-  - `grep -En "Headless UI|Heroicons|react-hook-form|@hookform/resolvers" CLAUDE.md` (expect 0 matches)
-  - `grep -En "LikesOutcome|useSyncExternalStore|sermonMetadata|Fetch-in-page|Locale layout" CLAUDE.md` (expect matches for all 5)
-  - `grep -En "ICR-34|ICR-35|ICR-36|Contentful|2026-07-20" docs/architecture/code-patterns-and-conventions.md` (expect 0 matches)
+  - `grep -En "Headless UI|Heroicons|react-hook-form|@hookform/resolvers|RSC pages/components" CLAUDE.md` (expect 0 matches)
+  - `grep -En "LikesOutcome|useSyncExternalStore|sermonMetadata|Fetch-in-page|Locale layout|RSC pages/layout|leaf|\\.service\\.ts|\\.adapter\\.ts|\\.template\\.ts|\\*Variants|Readonly<>" CLAUDE.md` (expect matches for all items)
+  - `pnpm format:check && pnpm lint && pnpm type-check`
+- **Commit message:** `docs(ICR-38): encode remaining §10 conventions in CLAUDE.md`
+
+## Checkpoint 2 — Refresh `docs/architecture/code-patterns-and-conventions.md` (AC2)
+
+- **Files touched:**
+  - `docs/architecture/code-patterns-and-conventions.md`
+- **Work:**
+  1. Update header metadata (`**Validated:** 2026-12-25`), section heading (`## Validation status & ticket map (2026-12-25)`), internal links (`#validation-status--ticket-map-2026-12-25`), and footer snapshot note.
+  2. Add all post-2026-07-20 resolutions to `### ✅ Resolved since 2026-06-22 — do NOT re-fix`:
+     - `§3` / `§9` / `§11.1` UI seam & design-system convergence (`ICR-240`, `ICR-241`, `ICR-37`, `ICR-244`, `ICR-247`–`ICR-251`; note `buildOgImage` `||` remains a minor quirk).
+     - `§11.10` Hardcoded `"website"` DB name (`ICR-153` — `getWebsiteDb(client)` in `database.service.ts`; `COLLECTIONS` and `SITE_CONTENT_CACHE_TAG` in `@idcr/content`).
+     - `§6.3` MongoDB `maxPoolSize` (`ICR-157`).
+     - `§5.4` Typed `/api/subscribe` response contract (`ICR-152` — `subscribe.types.ts` + `subscribe.types.test-d.ts`).
+     - `§4` `ShareButton` `useSyncExternalStore` hydration check (`ICR-99`; runtime-zone #418s in `ICR-103`).
+     - `§3.5` Framer Motion `LazyMotion` + `m` isolation (`ICR-27`).
+     - Repo-wide Prettier formatting and local `format:check` gate (`ICR-134`).
+     - `§10` Convention baseline encoded in `CLAUDE.md` (`ICR-38`).
+  3. Replace `### 🔴 Still open` with an accurate `### 🟡 Remaining live observations & open tickets` table reflecting live `main`:
+     - Remaining live observations (no active cleanup ticket): sequential getters in home page (4) and locale layout (3) (`ICR-31`/`ICR-42` canceled); `contact.service.ts` still throws while `like.service.ts` returns `LikesOutcome`; **6** API routes in `apps/web/src/app/api/` (`cron/likes-retention`, `likes`, `preview`, `preview/exit`, `revalidate`, `subscribe`) with mixed `NextRequest`/`Request` and `NextResponse.json`/`Response`; inline `Metadata` in `predicas/page.tsx` and `[topic]/page.tsx`; `buildOgImage` `||` in `apps/web/lib/metadata.ts` lines 42–43.
+     - Open tickets: `ICR-102` (Todo — relocate `PostActions`/`LikeButton`/`ShareButton` out of `blog-post-details/`), `ICR-24` (CMS-driven `/who-is-jesus` page), and **`ICR-182`** (remains open / In Testing in `apps/admin` after `PR #214` reverted `PR #202` `cbf5f7e`).
+  4. Refresh `### 🆕 New findings` (remove stale `"to unify under ICR-34"` from item 5), `### Finding → ticket map`, and all stale inline status notes + §10/§11 annotations (`§2.3`, `§3.2`, `§5.2`, `§5.4`, `§5.6`, `§6.3`, `§6.4`, `§8.2`, `§8.5`, `§9`, `§10`, `§11`):
+     - Zero occurrences of `Contentful`.
+     - Zero references to closed `ICR-34`, `ICR-35`, or `ICR-36`.
+     - Remove non-existent `ICR-96` citations on lines 39, 152, and 525 while keeping `ICR-20` (Backlog) for the future Landing Page resolver.
+     - Zero already-resolved tickets (`ICR-153`, `ICR-99`, `ICR-37`, `ICR-23`, `ICR-30`, `ICR-32`, `ICR-33`, `ICR-152`, `ICR-157`, `ICR-38`) listed as open.
+     - API route count corrected from 5/7 to **6**.
+- **Verification steps:**
+  - `grep -En "ICR-34|ICR-35|ICR-36|ICR-96|Contentful|2026-07-20" docs/architecture/code-patterns-and-conventions.md` (expect 0 matches)
+  - `grep -n "ICR-20" docs/architecture/code-patterns-and-conventions.md` (expect matches — `ICR-20` preserved as Backlog)
   - `grep -n "ICR-182" docs/architecture/code-patterns-and-conventions.md` (expect match noting `PR #214` revert)
   - `pnpm format:check && pnpm lint && pnpm type-check`
-- **Commit message:** `docs(ICR-38): encode remaining conventions in CLAUDE.md and refresh code-patterns doc`
+- **Commit message:** `docs(ICR-38): refresh code-patterns-and-conventions validation status`
 
-## Checkpoint 2 — Land pending owner brief entries, remove `## Lessons` from `owner-brief.md`, update `docs/product/README.md`, and preserve lessons in `<mainRepoRoot>/tasks/lessons.md` (AC3)
+## Checkpoint 3 — Land pending owner brief entries, remove `## Lessons` from `owner-brief.md`, update `docs/product/README.md`, and preserve lessons in `<mainRepoRoot>/tasks/lessons.md` (AC3)
 
 - **Files touched:**
   - `docs/product/owner-brief.md`
@@ -102,7 +116,7 @@ Spec: [`ICR-38-dx-encode-remaining-convention-baseline.md`](./ICR-38-dx-encode-r
   - `pnpm format:check && pnpm lint && pnpm type-check`
 - **Commit message:** `docs(ICR-38): land pending owner brief entries and enforce canon rule 15`
 
-## Checkpoint 3 — Final verification & diff audit (AC4)
+## Checkpoint 4 — Final verification & diff audit (AC4)
 
 - **Files touched:** None (verification-only checkpoint; no changeset per `docs/architecture/versioning.md`; no Playwright e2e spec for a docs-only ticket).
 - **Verification steps:**
