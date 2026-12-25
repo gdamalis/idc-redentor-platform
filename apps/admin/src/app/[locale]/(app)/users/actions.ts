@@ -12,7 +12,6 @@ import {
   updateUserStatus,
 } from "@src/service/user.service";
 import { createInvite } from "@src/service/invite.service";
-import { reconcileInvitedFirebaseAccount } from "@src/lib/auth/invite-firebase";
 import { sendInviteEmail } from "@src/service/auth-email";
 import { appendAuditEntry } from "@src/service/rbac-audit.service";
 import { touchAdministrabilityGuard } from "@src/service/rbac-guard.service";
@@ -115,38 +114,10 @@ export async function inviteUserAction(
     return { ok: false, reason: "invalid", fieldErrors: toFieldErrors(parsed.error) };
   }
 
-  // Pre-transaction role-existence check (ICR-182 AC 1): reject nonexistent
-  // roleIds BEFORE calling Firebase Admin SDK so unauthorized, invalid, or
-  // bogus-role requests make zero external Firebase calls. The transaction
-  // below still re-verifies role existence against its own snapshot in case a
-  // role is concurrently deleted in the gap.
-  const preCheckRoles = await listRoles();
-  const preCheckRoleIds = new Set(preCheckRoles.map((r) => r._id.toHexString()));
-  if (!parsed.data.roleIds.every((id) => preCheckRoleIds.has(id))) {
-    return { ok: false, reason: "not-found" };
-  }
-
   // The invitee's `preferredLocale` is seeded from `Invite.locale` (R18) —
   // the inviting admin's own locale is the sensible default here, since
   // there is no other signal for what language the invitee prefers yet.
   const locale = authz.user.preferredLocale;
-
-  // Reconcile the invitee's Firebase Auth account and generate the
-  // password-set link OUTSIDE `withAdminTransaction` (ICR-182 AC 1–5):
-  // external network calls must never live inside Mongo's retryable
-  // transaction callback, and an `insert-race` retry below must not repeat
-  // Firebase work. If reconciliation or link generation fails, bail out with
-  // zero Mongo writes, zero audit entries, and zero emails.
-  const firebase = await reconcileInvitedFirebaseAccount({
-    email: parsed.data.email,
-    locale,
-  });
-  if (!firebase.ok) {
-    console.error("[users:invite] Firebase invite reconciliation failed", {
-      reason: firebase.reason,
-    });
-    return { ok: false, reason: "provision-failed" };
-  }
 
   const attemptInviteTransaction = async (
     session: ClientSession,
@@ -187,11 +158,7 @@ export async function inviteUserAction(
         action: "user.invite",
         targetId: created.inviteId,
         before: null,
-        after: {
-          email: parsed.data.email,
-          roleIds: parsed.data.roleIds,
-          firebaseAction: firebase.action,
-        },
+        after: { email: parsed.data.email, roleIds: parsed.data.roleIds },
       },
       session,
     );
@@ -224,7 +191,7 @@ export async function inviteUserAction(
   try {
     emailSent = await sendInviteEmail({
       to: parsed.data.email,
-      inviteUrl: firebase.inviteUrl,
+      inviteUrl: `${process.env.NEXT_PUBLIC_ADMIN_BASE_URL}/${locale}/login`,
       locale,
     });
   } catch (error) {

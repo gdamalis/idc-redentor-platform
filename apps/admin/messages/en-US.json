@@ -284,8 +284,7 @@
     },
     "errors": {
       "notFound": "We couldn't find that user. They may have already been removed.",
-      "conflict": "There's already a pending invitation for that email address.",
-      "provisionFailed": "We couldn't prepare the sign-in account for that email. Please try again in a moment."
+      "conflict": "There's already a pending invitation for that email address."
     }
   },
   "rbac": {

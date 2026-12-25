@@ -67,38 +67,21 @@ const USERS_CONTEXT_KEYS: ReadonlySet<RbacErrorMessageKey> = new Set([
 ]);
 
 /**
- * Failure reasons that only exist on `/users` (Firebase account reconciliation
- * during invite creation, ICR-182) and therefore live only in `users.errors.*`
- * — never in the shared `rbac.errors.*` catalog so `/roles` screens stay
- * untouched and never look up a Firebase-only key.
- */
-type UsersOnlyErrorMessageKey = "provisionFailed";
-
-const USERS_ONLY_ERROR_MESSAGE_KEYS: Partial<
-  Record<ActionFailureReason, UsersOnlyErrorMessageKey>
-> = {
-  "provision-failed": "provisionFailed",
-};
-
-/**
  * The `/users` screens' variant of the shared `rbacErrorMessageKey()`
- * lookup (P2 fix): resolves `notFound`/`conflict` (and `/users`-only
- * `provisionFailed`) from `users.errors.*` instead of `rbac.errors.*`, while
- * every other reason still resolves from the shared `rbac.errors.*` catalog —
- * ONE key→reason mapping (`RBAC_ERROR_MESSAGE_KEYS` above) stays
- * authoritative; only the *namespace* a caller reads from is parameterized.
- * `role-list.tsx`/`permission-matrix.tsx` (the `/roles` screens) don't need
- * this — they keep calling `rbacErrorMessageKey()` / `useRbacErrorResolver("roles")`
- * against `rbac.errors` directly, unchanged.
+ * lookup (P2 fix): resolves `notFound`/`conflict` from `users.errors.*`
+ * instead of `rbac.errors.*`, while every other reason still resolves from
+ * the shared `rbac.errors.*` catalog — ONE key→reason mapping
+ * (`RBAC_ERROR_MESSAGE_KEYS` above) stays authoritative; only the
+ * *namespace* a caller reads from is parameterized. `role-list.tsx`/
+ * `permission-matrix.tsx` (the `/roles` screens) don't need this — they
+ * keep calling `rbacErrorMessageKey()` plus their own `rbac.errors`
+ * translator directly, unchanged.
  */
 export function useUsersRbacErrorMessage<T>(
   result: ActionResult<T> | undefined,
 ): string | null {
   const tErrors = useTranslations("rbac.errors");
   const tUsersErrors = useTranslations("users.errors");
-  if (!result || result.ok) return null;
-  const usersOnlyKey = USERS_ONLY_ERROR_MESSAGE_KEYS[result.reason];
-  if (usersOnlyKey) return tUsersErrors(usersOnlyKey);
   const key = rbacErrorMessageKey(result);
   if (!key) return null;
   return USERS_CONTEXT_KEYS.has(key) ? tUsersErrors(key) : tErrors(key);
@@ -108,18 +91,12 @@ export function useUsersRbacErrorMessage<T>(
  * The same lookup as `rbacErrorMessageKey` / `useUsersRbacErrorMessage`, but
  * returned as a function so `useToastingAction` can resolve the failure text
  * AFTER the action settles (the result does not exist yet when the hook is
- * called). `scope` picks which screen's copy `notFound`/`conflict` read from
- * and enables `/users`-only keys like `provision-failed`.
+ * called). `scope` picks which screen's copy `notFound`/`conflict` read from.
  */
 export function useRbacErrorResolver(scope: "roles" | "users") {
   const tErrors = useTranslations("rbac.errors");
   const tUsersErrors = useTranslations("users.errors");
   return <T>(result: ActionResult<T>): string | null => {
-    if (result.ok) return null;
-    if (scope === "users") {
-      const usersOnlyKey = USERS_ONLY_ERROR_MESSAGE_KEYS[result.reason];
-      if (usersOnlyKey) return tUsersErrors(usersOnlyKey);
-    }
     const key = rbacErrorMessageKey(result);
     if (!key) return null;
     return scope === "users" && USERS_CONTEXT_KEYS.has(key)

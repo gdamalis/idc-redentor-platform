@@ -204,16 +204,11 @@ export async function findPendingInvite(email: string): Promise<Invite | null> {
  * finds the accepted doc whenever one exists, regardless of how many other
  * (revoked/expired) docs also match this email.
  */
-export async function findAcceptedInviteByEmail(
-  email: string,
-  session?: ClientSession,
-): Promise<Invite | null> {
+export async function findAcceptedInviteByEmail(email: string): Promise<Invite | null> {
   await ensureAuthIndexes();
-  const invites = getAdminDb().collection(INVITES_COLLECTION);
-  const query = { email: normalizeEmail(email), status: "accepted" };
-  const doc = session
-    ? await invites.findOne(query, { session })
-    : await invites.findOne(query);
+  const doc = await getAdminDb()
+    .collection(INVITES_COLLECTION)
+    .findOne({ email: normalizeEmail(email), status: "accepted" });
 
   return doc ? inviteSchema.parse(doc) : null;
 }
@@ -241,12 +236,8 @@ export interface ClaimedInvite extends Invite {
  */
 export async function claimPendingInvite(
   email: string,
-  session?: ClientSession,
 ): Promise<ClaimedInvite | null> {
   await ensureAuthIndexes();
-  const options = session
-    ? { returnDocument: "after" as const, session }
-    : { returnDocument: "after" as const };
   const doc = await getAdminDb()
     .collection(INVITES_COLLECTION)
     .findOneAndUpdate(
@@ -256,7 +247,7 @@ export async function claimPendingInvite(
         expiresAt: { $gt: new Date() },
       },
       { $set: { status: "accepted", acceptedAt: new Date() } },
-      options,
+      { returnDocument: "after" },
     );
 
   if (!doc) return null;
