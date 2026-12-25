@@ -39,6 +39,13 @@ interface InviteDialogProps {
  * `Dialog.Title` is present (required for an accessible modal — see
  * `@idcr/ui`'s `Dialog`).
  *
+ * Non-`invalid` failures (including `provision-failed` when server-side
+ * Firebase reconciliation or password-set link generation fails, ICR-182)
+ * surface as destructive toasts via `useToastingAction` +
+ * `useRbacErrorResolver("users")` while keeping the dialog open for retry —
+ * distinct from `users.invite.deliveryFailed`, which indicates the invite was
+ * saved in Mongo but Resend delivery failed.
+ *
  * **ICR-128 P1 fix.** This used to close itself unconditionally on
  * `state.ok`, which is exactly how a swallowed email-delivery failure became
  * a silent success: the admin saw the dialog close and had no way to know

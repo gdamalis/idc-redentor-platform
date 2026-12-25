@@ -144,7 +144,8 @@ export type ActionFailureReason =
   | "system-role"
   | "invalid"
   | "not-found"
-  | "conflict";
+  | "conflict"
+  | "provision-failed";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
