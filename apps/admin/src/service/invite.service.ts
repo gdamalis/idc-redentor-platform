@@ -206,11 +206,14 @@ export async function findPendingInvite(email: string): Promise<Invite | null> {
  */
 export async function findAcceptedInviteByEmail(
   email: string,
+  session?: ClientSession,
 ): Promise<Invite | null> {
   await ensureAuthIndexes();
-  const doc = await getAdminDb()
-    .collection(INVITES_COLLECTION)
-    .findOne({ email: normalizeEmail(email), status: "accepted" });
+  const invites = getAdminDb().collection(INVITES_COLLECTION);
+  const query = { email: normalizeEmail(email), status: "accepted" };
+  const doc = session
+    ? await invites.findOne(query, { session })
+    : await invites.findOne(query);
 
   return doc ? inviteSchema.parse(doc) : null;
 }
@@ -238,8 +241,12 @@ export interface ClaimedInvite extends Invite {
  */
 export async function claimPendingInvite(
   email: string,
+  session?: ClientSession,
 ): Promise<ClaimedInvite | null> {
   await ensureAuthIndexes();
+  const options = session
+    ? { returnDocument: "after" as const, session }
+    : { returnDocument: "after" as const };
   const doc = await getAdminDb()
     .collection(INVITES_COLLECTION)
     .findOneAndUpdate(
@@ -249,7 +256,7 @@ export async function claimPendingInvite(
         expiresAt: { $gt: new Date() },
       },
       { $set: { status: "accepted", acceptedAt: new Date() } },
-      { returnDocument: "after" },
+      options,
     );
 
   if (!doc) return null;

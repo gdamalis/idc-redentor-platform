@@ -84,10 +84,13 @@ transactions, and stays strictly compatible with `ServerApiVersion.v1` (`strict:
    guards browser globals for Node tests.
 2. **Mock only Next / auth / email edges**: when testing Server Actions (`roles/actions.ts`,
    `users/actions.ts`), mock only `requirePermission`, `revalidatePath`, `next/headers`,
-   `next-intl/server`, `@src/i18n/routing`, and `sendInviteEmail`. Let `requireActionPermission`,
-   actions, `database.service.ts`, `role.service.ts`, `user.service.ts`, `invite.service.ts`,
-   `rbac-guard.service.ts`, `rbac-audit.service.ts`, and `last-admin.ts` run real against the
-   replica set.
+   `next-intl/server`, `@src/i18n/routing`, `sendInviteEmail`, and Firebase Admin's `getAdminAuth`
+   (`@src/lib/firebase/admin`, only when the test calls `inviteUserAction`). Any suite that imports
+   `users/actions.ts` also needs `vi.mock("server-only", () => ({}))`: the package throws under plain
+   Node resolution, so the Node environment alone does not avoid it. Let `requireActionPermission`,
+   actions, `invite-firebase.ts`, `database.service.ts`, `role.service.ts`, `user.service.ts`,
+   `invite.service.ts`, `rbac-guard.service.ts`, `rbac-audit.service.ts`, and `last-admin.ts` run
+   real against the replica set.
 3. **Clean teardown (zero open handles)**: `harness.stop()` calls `closeAdminClient()` (which
    closes the cached `MongoClient` and clears both closure and dev-HMR `globalThis` refs), resets
    module-level `indexesPromise` memos (`resetAuthIndexesCache()`, `resetRbacIndexesCache()`,
