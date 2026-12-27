@@ -1,7 +1,7 @@
 # ICR-270: Plan
 
-Spec: [`ICR-270-update-vitest-to-4-1.md`](./ICR-270-update-vitest-to-4-1.md). Written for option B;
-the ruling on the spec's open question comes first. Run everything from the worktree root.
+Spec: [`ICR-270-update-vitest-to-4-1.md`](./ICR-270-update-vitest-to-4-1.md). Follows option B, per
+the spec's ruling on AC3. Run everything from the worktree root.
 
 ## Checkpoint 1: move Vitest to 4.1.11
 
@@ -10,8 +10,6 @@ the ruling on the spec's open question comes first. Run everything from the work
   1. Re-lock in two passes. A single pass with `^4.1.11` resolves to 4.1.12.
      - Set `vitest` to exactly `4.1.11` in the four files, then run `pnpm install --lockfile-only`.
      - Set it to `^4.1.11` in the four files, then run `pnpm install --lockfile-only` again.
-     - _If option A is ruled instead:_ apply the diff from `bdd9ffd2` to the tree printed by
-       `git merge-tree --write-tree bdd9ffd2 29551915`.
   2. Run `pnpm install --frozen-lockfile`.
   3. No documents and no changeset (see the spec). Record a lesson only if the work teaches one;
      otherwise report `nothing learned`.
