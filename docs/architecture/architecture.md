@@ -43,7 +43,7 @@ idc-redentor-platform/
 │   │   │   │   ├── contact.service.ts       # contact collection
 │   │   │   │   ├── contact-form-email.service.ts
 │   │   │   │   ├── mailing.service.ts       # adapter selector (MAIL_PROVIDER)
-│   │   │   │   ├── mailing/{sendgrid,resend}.adapter.ts
+│   │   │   │   ├── mailing/resend.adapter.ts
 │   │   │   │   ├── post-notification.service.ts
 │   │   │   │   └── subscribe.ts             # client → /api/subscribe
 │   │   │   ├── templates/                   # HTML email templates + engine

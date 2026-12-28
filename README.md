@@ -24,7 +24,7 @@ Pre-requisites:
 
 - [Node.js](https://nodejs.org/) `22.x` (see `.nvmrc` — 22.14.0)
 - [pnpm](https://pnpm.io/) `10.x` (`corepack enable` uses the version pinned in `package.json`)
-- MongoDB, Resend/SendGrid, and (for `apps/admin`) Firebase + Vercel Blob credentials (ask @gdamalis)
+- MongoDB, Resend, and (for `apps/admin`) Firebase + Vercel Blob credentials (ask @gdamalis)
 
 > **Monorepo:** this repo is a **pnpm + Turborepo** workspace with **`apps/web/`** (public website), **`apps/admin/`** (Ministry Admin Panel), and shared packages under **`packages/`** (`@idcr/config`, `@idcr/ui`, `@idcr/content`). Run the commands below from the **repo root** — they proxy through Turbo.
 

@@ -1,5 +1,4 @@
 import type { EmailAdapter, EmailContent } from "./mailing/types";
-import { createSendGridAdapter } from "./mailing/sendgrid.adapter";
 import { createResendAdapter } from "./mailing/resend.adapter";
 
 export const FROM_EMAIL = "no-reply@notifications.idcredentor.org";
@@ -18,16 +17,11 @@ function getEmailAdapter(): EmailAdapter {
   }
 
   switch (provider) {
-    case "sendgrid":
-      emailAdapter = createSendGridAdapter();
-      break;
     case "resend":
       emailAdapter = createResendAdapter();
       break;
     default:
-      throw new Error(
-        `Invalid MAIL_PROVIDER: ${provider}. Must be 'sendgrid' or 'resend'`,
-      );
+      throw new Error(`Invalid MAIL_PROVIDER: ${provider}. Must be 'resend'`);
   }
 
   return emailAdapter;

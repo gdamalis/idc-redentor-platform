@@ -32,7 +32,6 @@
     "@idcr/content": "workspace:*",
     "@idcr/ui": "workspace:*",
     "@next/third-parties": "^16.1.6",
-    "@sendgrid/mail": "^8.1.6",
     "@sentry/nextjs": "^10.75.2",
     "@tailwindcss/postcss": "^4.1.16",
     "@vercel/analytics": "^1.5.0",

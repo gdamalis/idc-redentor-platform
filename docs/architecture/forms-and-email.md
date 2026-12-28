@@ -4,10 +4,10 @@
 
 > **Purpose:** End-to-end map of the two public form flows — the **contact form** (persist + notify by
 > email) and the **newsletter subscribe** (Resend — locale-aware since ICR-44) — plus the
-> SendGrid/Resend email adapter, the template engine, the publish→broadcast notification flow
+> Resend email adapter, the template engine, the publish→broadcast notification flow
 > (ICR-44), and the spam/PII discipline that applies because these are the only paths that handle
 > personal data.
-> **Last reviewed:** 2026-12-24
+> **Last reviewed:** 2026-12-28
 
 ## Two flows, one principle
 
@@ -106,18 +106,17 @@ src/app/api/subscribe/route.ts
 
 ## Email adapter (transactional)
 
-Transactional email (currently just the contact-form notification) goes through a small adapter so the provider can be swapped by config.
+Transactional email (currently just the contact-form notification) goes through a small adapter so another provider can be added and selected by config. Resend is the only one today.
 
 ```
 src/service/mailing.service.ts          sendEmail(content) + FROM_EMAIL default
    │  reads process.env.MAIL_PROVIDER
-   ├── "sendgrid" → src/service/mailing/sendgrid.adapter.ts  (@sendgrid/mail)
    └── "resend"   → src/service/mailing/resend.adapter.ts    (resend)
 ```
 
-- **`mailing.service.ts`** lazily constructs and caches the adapter on first `sendEmail`. If `MAIL_PROVIDER` is unset, or set to anything other than `sendgrid` / `resend`, it throws — fail loud rather than silently dropping mail.
+- **`mailing.service.ts`** lazily constructs and caches the adapter on first `sendEmail`. If `MAIL_PROVIDER` is unset, or set to anything other than `resend` (the removed `sendgrid` now throws like any unknown value), it throws — fail loud rather than silently dropping mail.
 - The `from` address defaults to `process.env.FROM_EMAIL` (falling back to the hard-coded `no-reply@notifications.idcredentor.org` constant). Set `FROM_EMAIL` to a domain you've authenticated with the chosen provider (SPF/DKIM) or delivery will suffer.
-- Each adapter (`createSendGridAdapter` / `createResendAdapter`) throws on construction if its API key (`SENDGRID_API_KEY` / `RESEND_API_KEY`) is missing, and returns `false` from `sendEmail` on send failure (logged, never thrown back to the action).
+- The adapter (`createResendAdapter`) throws on construction if `RESEND_API_KEY` is missing, and returns `false` from `sendEmail` on send failure (logged, never thrown back to the action).
 - The Resend client resolves API-level failures (refused sender, validation, quota) as `{ error }` instead of rejecting, so the Resend adapter checks `error`, logs only its `name` and `message` (never addresses or content) and returns `false`. A thrown error (e.g. network failure) is still logged in full and returns `false`. The contact form then logs `Email sending failed` and still reports success, since the message is already saved.
 - The shared contract is `EmailContent { to, from?, subject, text, html }` and `EmailAdapter { sendEmail(content): Promise<boolean> }` (`src/service/mailing/types.ts`). To add a provider, write one more adapter implementing `EmailAdapter` and add a `case` in `getEmailAdapter`.
 
@@ -136,17 +135,16 @@ src/service/mailing.service.ts          sendEmail(content) + FROM_EMAIL default
 
 > All of these are **required at runtime**. Never put real values in docs or commits; reference names only.
 
-| Variable                               | Used by                                               | In `.env.example`? |
-| -------------------------------------- | ----------------------------------------------------- | :----------------: |
-| `MAIL_PROVIDER` (`sendgrid`\|`resend`) | `mailing.service.ts`                                  |         ✅         |
-| `CONTACT_FORM_RECIPIENT_EMAIL`         | `contact-form-email.service.ts`                       |         ✅         |
-| `FROM_EMAIL`                           | `mailing.service.ts`                                  |         ✅         |
-| `SENDGRID_API_KEY`                     | `sendgrid.adapter.ts` (if provider=sendgrid)          |         ✅         |
-| `RESEND_API_KEY`                       | `resend.adapter.ts` (if provider=resend) + newsletter |         ✅         |
-| `MONGODB_URI`                          | `contact.service.ts`                                  |         ✅         |
-| `RESEND_AUDIENCE_ID_ES_AR`             | `/api/subscribe` → `resendAudience.ts` (`es-AR`)      |         ✅         |
-| `RESEND_AUDIENCE_ID_EN_US`             | `/api/subscribe` → `resendAudience.ts` (`en-US`)      |         ✅         |
-| `RESEND_AUDIENCE_ID`                   | legacy single-audience fallback (default locale only) |         ✅         |
+| Variable                       | Used by                                               | In `.env.example`? |
+| ------------------------------ | ----------------------------------------------------- | :----------------: |
+| `MAIL_PROVIDER` (`resend`)     | `mailing.service.ts`                                  |         ✅         |
+| `CONTACT_FORM_RECIPIENT_EMAIL` | `contact-form-email.service.ts`                       |         ✅         |
+| `FROM_EMAIL`                   | `mailing.service.ts`                                  |         ✅         |
+| `RESEND_API_KEY`               | `resend.adapter.ts` (if provider=resend) + newsletter |         ✅         |
+| `MONGODB_URI`                  | `contact.service.ts`                                  |         ✅         |
+| `RESEND_AUDIENCE_ID_ES_AR`     | `/api/subscribe` → `resendAudience.ts` (`es-AR`)      |         ✅         |
+| `RESEND_AUDIENCE_ID_EN_US`     | `/api/subscribe` → `resendAudience.ts` (`en-US`)      |         ✅         |
+| `RESEND_AUDIENCE_ID`           | legacy single-audience fallback (default locale only) |         ✅         |
 
 ## Broadcast engine (ICR-29)
 

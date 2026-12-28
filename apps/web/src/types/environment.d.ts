@@ -19,12 +19,9 @@ declare namespace NodeJS {
     BROADCAST_POSTAL_ADDRESS: string;
 
     // Mail Provider
-    MAIL_PROVIDER: "sendgrid" | "resend";
+    MAIL_PROVIDER: "resend";
     CONTACT_FORM_RECIPIENT_EMAIL: string;
     FROM_EMAIL: string;
-
-    // SendGrid
-    SENDGRID_API_KEY: string;
 
     // Resend
     RESEND_API_KEY: string;

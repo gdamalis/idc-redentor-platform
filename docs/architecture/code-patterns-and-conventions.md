@@ -395,9 +395,6 @@ let emailAdapter: EmailAdapter | null = null;
 function getEmailAdapter(): EmailAdapter {
   if (emailAdapter) return emailAdapter;
   switch (process.env.MAIL_PROVIDER) {
-    case "sendgrid":
-      emailAdapter = createSendGridAdapter();
-      break;
     case "resend":
       emailAdapter = createResendAdapter();
       break;
@@ -489,7 +486,7 @@ Nullish coalescing is the norm where a value can be missing; the only stray `||`
 
 ### 8.6 Ambient env typing
 
-🟡 `environment.d.ts` augments `NodeJS.ProcessEnv` with literal unions for constrained vars (`VERCEL_ENV?: 'production'|'preview'|'development'`, `MAIL_PROVIDER: 'sendgrid'|'resend'`). Great DX, but it types most vars as required `string` though they're `undefined` at runtime — which is why services still hand-check `if (!process.env.X) throw`. The type "lies" about runtime presence.
+🟡 `environment.d.ts` augments `NodeJS.ProcessEnv` with literal unions for constrained vars (`VERCEL_ENV?: 'production'|'preview'|'development'`, `MAIL_PROVIDER: 'resend'`). Great DX, but it types most vars as required `string` though they're `undefined` at runtime — which is why services still hand-check `if (!process.env.X) throw`. The type "lies" about runtime presence.
 
 > **Status 2026-12-25:** HOLDS. The file grew (Sentry/predica/broadcast vars) but the typed-augmentation pattern is unchanged.
 

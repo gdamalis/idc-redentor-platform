@@ -121,7 +121,7 @@ Writes:    MongoDB (website*) → src/service/database.service.ts → likes / co
 
 ### Email & newsletter
 
-- **Transactional email** uses an adapter pattern: `src/service/mailing.service.ts` selects `src/service/mailing/{sendgrid,resend}.adapter.ts` by the `MAIL_PROVIDER` env var. HTML bodies come from `src/templates/`.
+- **Transactional email** uses an adapter pattern: `src/service/mailing.service.ts` selects the adapter by the `MAIL_PROVIDER` env var; Resend (`src/service/mailing/resend.adapter.ts`) is the only one. HTML bodies come from `src/templates/`.
 - **Newsletter** is **Resend** — contacts added to a **per-locale audience** via `/api/subscribe` → `src/service/subscribe.service.ts` → `resendAudience.ts` (client helper `src/service/subscribe.ts`).
 - See `docs/architecture/forms-and-email.md` for the contact + subscribe flows and the spam/PII discipline.
 
@@ -193,7 +193,7 @@ Sessions are named after the active Linear ticket automatically.
 | `WEBSITE_REVALIDATE_SECRET`    | `x-vercel-reval-key` for `POST /api/revalidate`                                                                        |         ✅         |
 | `CONTENT_PREVIEW_SECRET`       | HMAC-SHA256 signing secret for `GET /api/preview` (must match `apps/admin`)                                            |         ✅         |
 | `CRON_SECRET`                  | Bearer token Vercel sends to `GET /api/cron/likes-retention`; required in Production, the route returns 401 without it |         ✅         |
-| `MAIL_PROVIDER`                | `sendgrid` or `resend` — selects the email adapter                                                                     |         ✅         |
+| `MAIL_PROVIDER`                | `resend` (the only accepted value) — selects the email adapter                                                         |         ✅         |
 | `CONTACT_FORM_RECIPIENT_EMAIL` | Where contact-form notifications are sent                                                                              |         ✅         |
 | `FROM_EMAIL`                   | From address for transactional email                                                                                   |         ✅         |
 | `RESEND_API_KEY`               | **Newsletter** (Resend contacts) + the `resend` mail adapter                                                           |         ✅         |
@@ -206,13 +206,6 @@ Sessions are named after the active Linear ticket automatically.
 > (`WEBSITE_MONGODB_URI`, `BLOB_READ_WRITE_TOKEN` — admin only, never on `apps/web`,
 > `WEBSITE_REVALIDATE_URL`, `WEBSITE_REVALIDATE_SECRET`, `CONTENT_PREVIEW_SECRET`,
 > `CRON_SECRET` for `GET /api/content/pdf-worker`, and `PREDICA_INGEST_TOKEN`).
-
-### Conditionally required (by `MAIL_PROVIDER`)
-
-| Variable           | Purpose                                                            | In `.env.example`? |
-| ------------------ | ------------------------------------------------------------------ | :----------------: |
-| `SENDGRID_API_KEY` | Required when `MAIL_PROVIDER=sendgrid`                             |         ✅         |
-| `RESEND_API_KEY`   | Required when `MAIL_PROVIDER=resend` (also required by newsletter) |         ✅         |
 
 ### Optional / injected
 
@@ -298,7 +291,7 @@ This file is the one source of project rules for every agent tool (Claude Code, 
   - `admin-bootstrap.md` — the one-time `seed:admin` bootstrap: why an invite-only panel needs it, the six guards, the `MONGODB_URI`-path requirement and the silent `test` fallback, why re-running is safe, and the Google-sign-in-only constraint on the first sign-in.
   - `admin-navigation.md` — `apps/admin`'s responsive nav (ICR-126) and completed PWA shell (ICR-125): the single `NAV_ITEMS` module and its adaptive 5-flat/4+More `splitNavItems()` rule, why `NavLink` takes pre-rendered `children` and never a `NavItem`, why `usePathname` must come from `@src/i18n/routing`, permission filtering in `AppShell`, the `fixed` tab bar + `main`-padding layout choice, maskable + iOS icons, `viewport-fit=cover` + `apple-mobile-web-app-capable`, zero-dependency PII-safe `/sw.js`, static `/offline/{es-AR,en-US}` route, `proxy.ts` bypasses, and sign-out runtime cache cleanup.
   - `i18n.md` — next-intl setup, locales, message files, the `src/proxy.ts` middleware, locale alternates/hreflang.
-  - `forms-and-email.md` — contact + subscribe flows, the SendGrid/Resend adapter, templates, spam/PII handling.
+  - `forms-and-email.md` — contact + subscribe flows, the Resend adapter, templates, spam/PII handling.
   - `likes-and-mongodb.md` — the cached Mongo client, `website*` DB collections (`likes`, `contact`, `broadcast_log`, `content_pdf_jobs`, and content collections), visitor de-dup, write safety.
   - `seo-and-metadata.md` — `lib/metadata.ts`, the `seo_entries` collection (`getSeo`), OG/Twitter cards, JSON-LD, dynamic `sitemap.xml`, locale alternates.
   - `observability-sentry.md` — `@sentry/nextjs` across server/edge/client, the `options.ts` single source of truth, the `/monitoring` tunnel vs. CSP/proxy-matcher traps, and the locked PII posture.
