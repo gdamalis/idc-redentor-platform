@@ -61,25 +61,23 @@ code, the code wins.
 | Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                                | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `src/instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                                                                                          |
 | Vercel Blob serves site images, sermon **audio + PDFs** direct to the browser; MongoDB Atlas stores site text                      | `apps/web/lib/content/getSermons.ts` (`audio.url`, `pdfSummary.url` served from Vercel Blob `*.public.blob.vercel-storage.com`) → `SermonDetails.tsx` `src={sermon.audio.url}`, `PdfDownloadButton.tsx` `href={pdfSummary.url}`                                               |
 
-**Only these five are named — deliberately, and two others are not.** SendGrid and Mailchimp both exist in
-the codebase, and both are excluded from the policy on purpose:
+**Only these five are named, deliberately.** SendGrid and Mailchimp were once in the codebase. Both are
+gone, and both are left out of the policy on purpose:
 
-- **SendGrid** — the alternate transactional-email adapter (`apps/web/src/service/mailing/sendgrid.adapter.ts`).
-  `SENDGRID_API_KEY` is set in **no** Vercel environment (Production, Preview, staging, Development), so the
-  adapter physically cannot send mail: it is dead config. The live provider is Resend.
-- **Mailchimp** — the legacy newsletter integration. No code path reads it any more, and the dependency plus
-  its `MAILCHIMP_*` env vars were **removed in ICR-110**. It is gone, not merely unused.
+- **SendGrid** — the former alternate transactional-email provider. Its adapter, its package and its
+  `SENDGRID_API_KEY` entries in Vercel were **removed in ICR-277**. The only email provider is Resend.
+- **Mailchimp** — the legacy newsletter integration. No code path reads it any more, and the dependency
+  plus its `MAILCHIMP_*` env vars were **removed in ICR-110**.
 
-Naming either in the policy would disclose a data flow that **does not occur** — the same category of false
-statement this document exists to remove. If SendGrid is ever given a live API key, the policy must name it
-**before** that key is set.
+Naming either in the policy would disclose a data flow that **does not occur** — the same category of
+false statement this document exists to remove. If another email provider is ever added, the policy must
+name it **before** its key is set.
 
 ## Maintenance triggers
 
 This copy becomes wrong — and must be revised — if any of the following happen:
 
-- The mail provider changes away from **Resend** — e.g. SendGrid is given a live `SENDGRID_API_KEY`, or a
-  new provider is added.
+- The mail provider changes away from **Resend**, or another provider is added.
 - The contact TTL (730 days) changes, or the `contact_createdAt_ttl` index is dropped.
 - The `_visitor_id` cookie lifetime changes (the likes window follows it, see `visitor-cookie.ts`).
 - The `likes-retention` cron is removed, or fails for more than a few days.

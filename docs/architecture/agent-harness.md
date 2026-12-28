@@ -321,7 +321,7 @@ guardrails:
   `~/.config/yoke/credentials.json`, not `qa-env.json`.
 - **Both staging envs are `no-POST`**, but it means something different in each.
   - `qa.env.staging` (website): no live happy-path POST to `/api/subscribe` or the contact Server
-    Action — SendGrid/Resend are presumed LIVE on staging unless sandbox creds exist, so forms are
+    Action — Resend is presumed LIVE on staging unless sandbox creds exist, so forms are
     tested only up to the network boundary; full end-to-end form POST is **DEFERRED**.
   - `qa.env.stagingAdmin`: `no-POST` bars **third-party / irreversible** side effects — sending a real
     invite email, writing congregant PII, mutating roles, disabling or deleting a user. It does **not**

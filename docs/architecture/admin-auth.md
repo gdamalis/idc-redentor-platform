@@ -405,7 +405,7 @@ is only ever _applied_ at login and _updated_ by the switcher.
 `apps/admin/src/service/mailing/{types,resend.adapter}.ts` are copied verbatim from
 `apps/web`'s equivalents (the design gate chose a copy over a shared package for this ticket — see
 the spec's design-gate decisions). `mailing.service.ts` is a slim, **Resend-only** wrapper (no
-`MAIL_PROVIDER` switch — admin never uses SendGrid). `src/templates/{invite,password-reset}.template.ts`
+`MAIL_PROVIDER` switch). `src/templates/{invite,password-reset}.template.ts`
 build `{ subject, html, text }` from `getTranslations({ locale, namespace: "auth.email.*" })`,
 rendering in **both** `es-AR` and `en-US`.
 
