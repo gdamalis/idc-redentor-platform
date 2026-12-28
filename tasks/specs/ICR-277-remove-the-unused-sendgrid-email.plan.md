@@ -53,13 +53,14 @@ time, but commit one after the other, because they share one git index. Checkpoi
 - **Privacy notes**, replacing the text from "Only these five are named" up to "## Maintenance triggers":
 
   ```md
-  **Only these five are named, deliberately.** SendGrid and Mailchimp were once in the codebase. Both are
-  gone, and both are left out of the policy on purpose:
+  **Only these five are named, deliberately.** SendGrid and Mailchimp were once in the codebase. No code
+  uses either any more, and both are left out of the policy on purpose:
 
   - **SendGrid** — the former alternate transactional-email provider. Its adapter, its package and its
     `SENDGRID_API_KEY` entries in Vercel were **removed in ICR-277**. The only email provider is Resend.
-  - **Mailchimp** — the legacy newsletter integration. No code path reads it any more, and the dependency
-    plus its `MAILCHIMP_*` env vars were **removed in ICR-110**.
+  - **Mailchimp** — the legacy newsletter integration. No code path reads it any more. ICR-110 removed the
+    dependency and the `MAILCHIMP_*` declarations from the repository, but not the variables set in Vercel.
+    Removing those unused variables and closing the account is tracked in **ICR-156**.
 
   Naming either in the policy would disclose a data flow that **does not occur** — the same category of
   false statement this document exists to remove. If another email provider is ever added, the policy must

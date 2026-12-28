@@ -61,13 +61,14 @@ code, the code wins.
 | Sentry also receives **sampled performance/navigation** data on ordinary visits, not only on errors                                | `apps/web/src/utils/sentry/options.ts:93` (`tracesSampleRate`, always non-zero); `src/instrumentation-client.ts:8` (`onRouterTransitionStart = Sentry.captureRouterTransitionStart`)                                                                                          |
 | Vercel Blob serves site images, sermon **audio + PDFs** direct to the browser; MongoDB Atlas stores site text                      | `apps/web/lib/content/getSermons.ts` (`audio.url`, `pdfSummary.url` served from Vercel Blob `*.public.blob.vercel-storage.com`) → `SermonDetails.tsx` `src={sermon.audio.url}`, `PdfDownloadButton.tsx` `href={pdfSummary.url}`                                               |
 
-**Only these five are named, deliberately.** SendGrid and Mailchimp were once in the codebase. Both are
-gone, and both are left out of the policy on purpose:
+**Only these five are named, deliberately.** SendGrid and Mailchimp were once in the codebase. No code
+uses either any more, and both are left out of the policy on purpose:
 
 - **SendGrid** — the former alternate transactional-email provider. Its adapter, its package and its
   `SENDGRID_API_KEY` entries in Vercel were **removed in ICR-277**. The only email provider is Resend.
-- **Mailchimp** — the legacy newsletter integration. No code path reads it any more, and the dependency
-  plus its `MAILCHIMP_*` env vars were **removed in ICR-110**.
+- **Mailchimp** — the legacy newsletter integration. No code path reads it any more. ICR-110 removed the
+  dependency and the `MAILCHIMP_*` declarations from the repository, but not the variables set in Vercel.
+  Removing those unused variables and closing the account is tracked in **ICR-156**.
 
 Naming either in the policy would disclose a data flow that **does not occur** — the same category of
 false statement this document exists to remove. If another email provider is ever added, the policy must
