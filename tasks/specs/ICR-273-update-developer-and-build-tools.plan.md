@@ -14,7 +14,7 @@ come out and the lockfile lands on it, pin the spec's version, re-lock, restore 
 - **Files:** root `package.json`, the four workspace `package.json` files, `pnpm-lock.yaml`.
 - **Steps:**
   1. In the four workspaces set `vitest` to `^4.1.12`, and in `apps/web` also `@vitest/coverage-v8`.
-  2. In `pnpm.overrides` set `undici@>=7` to `^7.30.1`. After `websocket-driver` add
+  2. In `pnpm.overrides` set `undici@>=7` to `^7.30.4`. After `websocket-driver` add
      `"parse5": "^8.1.1"` and `"vite": "~8.1.7"`.
   3. For one re-lock only, add `"vite": "~8.1.7"` to `devDependencies` in the four workspaces and run
      `pnpm install --lockfile-only`. Remove those four lines and run it again.
@@ -25,7 +25,7 @@ come out and the lockfile lands on it, pin the spec's version, re-lock, restore 
 ## Checkpoint 2: lint, commit and build tools
 
 - **Files:** root `package.json`, `pnpm-lock.yaml`.
-- **Steps:** set `js-yaml` to `^4.3.2`. Add these after `websocket-driver`, keeping the new entries in
+- **Steps:** set `js-yaml` to `^4.3.3`. Add these after `websocket-driver`, keeping the new entries in
   alphabetical order, then run `pnpm install --lockfile-only` and `pnpm install --frozen-lockfile`:
 
   ```json
@@ -50,12 +50,21 @@ come out and the lockfile lands on it, pin the spec's version, re-lock, restore 
 
 - **Files:** root `package.json`, `pnpm-lock.yaml`.
 - **Steps:**
-  1. Remove `minimatch@>=9 <10` and `brace-expansion@>=2 <3`. Add `"glob@>=9 <15": "^14.0.6"` and
-     `"minimatch@>=9 <12": "^11.0.8"`.
-  2. Run `pnpm install --lockfile-only` twice; the second run must change nothing. Then run
-     `pnpm install --frozen-lockfile`.
+  1. Remove `minimatch@>=9 <10` and `brace-expansion@>=2 <3`. Add `"glob@>=9 <15": "^14.0.9"`, and for one
+     re-lock only these exact pins, because newer `minimatch` releases exist:
+
+     ```json
+     "minimatch@>=9 <12": "11.0.25",
+     "@isaacs/nonrecursive-glob-match": "1.1.13",
+     ```
+
+  2. Run `pnpm install --lockfile-only`. Then set `minimatch@>=9 <12` to `^11.0.25`, remove the helper's pin,
+     and run it twice more. pnpm keeps a locked version that satisfies its range, so 11.0.25 stays and the
+     last run changes nothing. Then run `pnpm install --frozen-lockfile`. Do not use `pnpm update` or
+     delete the lockfile: either would take the newest release.
   3. No documents and no changeset (see the spec). Record a lesson only if the work teaches one that the
      spec does not already hold; otherwise report `nothing learned`.
+
 - **Verify, on this final commit:**
   - AC1: `node $TOOLS/alerts-check.cjs .` prints `still matching 0`. On the base it prints 68.
   - AC2 and AC3: this lists `cross-spawn` 7.1.2, `vite` 8.1.7, and the three Vitest packages at 4.1.12,
@@ -66,6 +75,8 @@ come out and the lockfile lands on it, pin the spec's version, re-lock, restore 
       grep -E "^  '?(vite|vitest|cross-spawn|@vitest/(mocker|coverage-v8))@"
     ```
 
+  - Pins held: `grep -E "^  '?(minimatch|glob|@isaacs/nonrecursive-glob-match)@" pnpm-lock.yaml` shows only
+    `minimatch` 3.1.5 and 11.0.25, `glob` 14.0.9 and the helper 1.1.13, besides the override lines.
   - AC4: with no `.env` or `.env.local` in the apps, run `pnpm type-check`, `pnpm lint`, `pnpm test:local`
     and `pnpm build:local`, one at a time. `git diff --stat de50c6c -- '*.png'` prints nothing.
   - Forced majors: `node $TOOLS/parents-probe.cjs . apps/web/.next` prints the same result for each parent
@@ -114,7 +125,7 @@ Both apps need a walk, because `package.json` changes in both.
 ## If `main` moves before the merge
 
 Bring in the new `main`, take its `pnpm-lock.yaml` whole, keep this ticket's `package.json` changes, and
-re-lock with checkpoint 1's temporary Vite step. Do not merge the lockfile by hand. Then repeat checkpoint
+re-lock with checkpoint 1's temporary Vite step and checkpoint 3's temporary pins. Do not merge the lockfile by hand. Then repeat checkpoint
 3's checks, the reviews and the preview QA.
 
 ## After the merge
