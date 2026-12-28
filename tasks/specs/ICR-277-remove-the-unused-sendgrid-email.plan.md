@@ -115,8 +115,9 @@ time, but commit one after the other, because they share one git index. Checkpoi
 
 3. **Delete the key:** remove both `SENDGRID_API_KEY` entries from `idc-redentor-web`. Yoke will hold the
    command; ask the owner to type `approve`, then run it again unchanged.
-4. **AC6 and AC7:** both listings show no `SENDGRID_API_KEY`, which also makes the privacy notes true. On
-   2026-12-28 the first showed two entries and the second none.
+4. **AC6 and AC7:** both listings show no `SENDGRID_API_KEY`, which also makes the SendGrid privacy note
+   true. Before the deletion, on 2026-12-28, the first showed two entries and the second none. The
+   Mailchimp note is corrected in round 2 (see the spec).
 
    ```sh
    vercel env ls --project idc-redentor-web --scope divine-lab

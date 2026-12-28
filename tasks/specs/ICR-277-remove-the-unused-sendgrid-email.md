@@ -1,8 +1,8 @@
 # ICR-277: Remove the unused SendGrid email provider
 
 Deletes the SendGrid adapter, its package, its two root overrides and every current mention of it as
-an option. Resend stays as it is. The key in Vercel is deleted right after the merge, in the same run.
-Plan:
+an option. Resend stays as it is. The key in Vercel was deleted after round 1 merged. Round 2 corrects one
+privacy note. Plan:
 [`ICR-277-remove-the-unused-sendgrid-email.plan.md`](./ICR-277-remove-the-unused-sendgrid-email.plan.md).
 
 ## Acceptance criteria, as read
@@ -23,8 +23,9 @@ Plan:
    page loads and the form renders, in both languages. The form is not submitted.
 6. **No key in Vercel.** Verified after the merge, once the runner has deleted the two entries:
    `vercel env ls` shows no `SENDGRID_API_KEY` in `idc-redentor-web` or `idc-redentor-admin`.
-7. **Privacy notes.** The text in this change describes the state after that deletion. It is confirmed
-   together with criterion 6.
+7. **Privacy notes.** The maintainer notes match what is really set in Vercel, for Mailchimp as well as
+   SendGrid. The SendGrid note is confirmed together with criterion 6; the Mailchimp note is corrected in
+   round 2.
 
 ## Files
 
@@ -113,6 +114,19 @@ wait for a production release: the code now in production builds the SendGrid ad
 **Owner steps, for the final report only:** revoke the key inside the SendGrid account, since deleting it
 from Vercel does not switch it off; and remove the `SENDGRID_API_KEY` line from local `.env.local` files.
 
+## Round 2
+
+Round 1 merged as `2f576b1` (PR #221). Both `SENDGRID_API_KEY` entries were then deleted from Vercel, with
+the owner's approval, and `vercel env ls` shows none in either project.
+
+The privacy notes still said that ICR-110 had removed the `MAILCHIMP_*` environment variables. It removed
+only their declarations in the repository; four are still set in Vercel. The product judge ruled that
+criterion 7 covers this note too, so round 2 corrects it.
+
+- **Files:** `docs/product/privacy-policy.md` (maintainer notes only), this spec and its plan.
+- **Not changed:** code, packages, tests and settings.
+- **Out of scope:** the `MAILCHIMP_*` entries in Vercel. ICR-156 removes them.
+
 ## Production steps
 
 ### At release time
@@ -122,3 +136,9 @@ None.
 ### Not at release time
 
 None.
+
+## Preserves behaviour
+
+This declaration covers round 2 only: it changes documents and nothing else, so the behaviour of the website
+and the admin app must not change. Round 1 did change behaviour, and its tests were proven to fail on the
+old code (redproof record `c1edd64a4e07589ce1094b857d5c1cda`, pass, at `094c31f`).
